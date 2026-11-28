@@ -19,11 +19,12 @@ automated, and none of it has been run yet.
     exists the card says "This Cockpit agent cannot change this fan setting
     yet." and changes nothing. With the argument the change comes back as a
     plan, the card shows it, and only "Confirm" applies it.
-  - **Wake re-assert is new and unproven on hardware.** After sleep the agent
-    re-applies the display overrides (boost, warmth) and a charge limit it applied
-    itself (`docs/agent-protocol.md`, "Wake"). Check after waking the Mac: is the
-    boost still on, is the warmth still there, does `pmset -g batt` still say the
-    battery is not charging at the limit?
+  - **Wake re-assert: warmth checked on hardware, boost and charge limit not yet.**
+    After sleep the agent re-applies the display overrides (boost, warmth) and a
+    charge limit it applied itself (`docs/agent-protocol.md`, "Wake"). On
+    2026-11-28 (M4 Pro, v0.13.2) warmth was still in the gamma table after a real
+    sleep and wake (#423). Still to check after waking the Mac: is the boost still
+    on, does `pmset -g batt` still say the battery is not charging at the limit?
   - **AI usage:** the app passes its enabled providers to the agent's `ai-usage`
     (`providers`), which asks symbrain for those only; the consent-based
     recorded-history readers and the snapshot cache are not available through the agent.
