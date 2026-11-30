@@ -21,7 +21,7 @@ libc = "=0.2.191"
 # Moves files to the Trash through NSFileManager (MIT).
 trash = "=5.4.0"
 # Info.plist of app bundles (MIT).
-plist = "=1.10.4"
+plist = "=1.10.5"
 # Keychain access for the clipboard key (MIT OR Apache-2.0); default features off.
 security-framework = { version = "=3.7.0", default-features = false }
 core-foundation = "=0.10.1"
