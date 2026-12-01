@@ -24,6 +24,11 @@
   and the last usage stays instead of turning into provider errors.
 
 ### Fixed
+- The app no longer crashes when a request is written while the agent stops or fails (#462).
+  The request wrote to the agent's stdin after releasing the lock, while a stop or failure
+  closed the same handle; writing to a just-closed handle raises an exception Swift cannot
+  catch. Writes and the close are now serialized, a write after the close is refused, the
+  close never blocks its caller, and concurrent requests no longer interleave on the pipe.
 - AI usage shows the consent-based recorded history again (#454). Since the app reads usage
   through the Cockpit agent, the history of the providers the user consented to (Grok,
   opencode, Claude, Codex) was never requested, and a history in the agent's reply would

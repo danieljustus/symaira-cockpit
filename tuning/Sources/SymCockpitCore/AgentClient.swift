@@ -274,6 +274,7 @@ public final class AgentClient: @unchecked Sendable {
     private let onStateChange: @Sendable (AgentState) -> Void
 
     private let lock = NSLock()
+    private let stdinGate = AgentStdinGate()
     private var currentState: AgentState = .stopped
     private var process: Process?
     private var stdin: FileHandle?
@@ -364,7 +365,7 @@ public final class AgentClient: @unchecked Sendable {
             entry.timer.cancel()
             entry.continuation.resume(throwing: AgentFailure.notRunning)
         }
-        try? stdin?.close()
+        stdinGate.close(stdin)
         if let process {
             DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
                 if process.isRunning { process.terminate() }
@@ -480,6 +481,7 @@ public final class AgentClient: @unchecked Sendable {
         let mine = generation
         self.process = process
         self.stdin = stdinPipe.fileHandleForWriting
+        stdinGate.opened(stdinPipe.fileHandleForWriting)
         lineBuffer = Data()
         stderrTail = Data()
         stopping = false
@@ -552,8 +554,10 @@ public final class AgentClient: @unchecked Sendable {
             entry.timer.cancel()
             entry.continuation.resume(throwing: failure)
         }
-        try? stdin?.close()
+        // Terminate first: a write blocked on a full pipe then ends with EPIPE, and
+        // the close queued behind it runs.
         if let process, process.isRunning { process.terminate() }
+        stdinGate.close(stdin)
         setState(.failed(failure))
     }
 
@@ -592,11 +596,12 @@ public final class AgentClient: @unchecked Sendable {
                 "jsonrpc": .string("2.0"), "id": .number(Double(id)),
                 "method": .string(method), "params": params,
             ])
-            do {
-                var line = try JSONEncoder().encode(frame)
-                line.append(0x0A)
-                try stdin.write(contentsOf: line)
-            } catch {
+            guard var line = try? JSONEncoder().encode(frame) else {
+                resolve(id, .failure(AgentFailure.notRunning))
+                return
+            }
+            line.append(0x0A)
+            if !stdinGate.write(line, to: stdin) {
                 resolve(id, .failure(AgentFailure.notRunning))
             }
         }
@@ -682,5 +687,48 @@ public final class AgentClient: @unchecked Sendable {
         currentState = state
         lock.unlock()
         if changed { onStateChange(state) }
+    }
+}
+
+/// Serializes writes to the agent's stdin with its close (#462). Closing a
+/// `FileHandle` while another thread writes to it raises an Objective-C
+/// exception that `try` cannot catch, which aborted the app. A write after the
+/// close is refused instead, and one frame is written at a time.
+final class AgentStdinGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var open: FileHandle?
+
+    func opened(_ handle: FileHandle) {
+        lock.withLock { open = handle }
+    }
+
+    /// Writes `data` unless `handle` was closed; false on a closed handle or a write error.
+    func write(_ data: Data, to handle: FileHandle) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard open === handle else { return false }
+        do {
+            try handle.write(contentsOf: data)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Closes `handle` without blocking the caller: with a write in flight the
+    /// close runs right after it, and no later write reaches the handle.
+    func close(_ handle: FileHandle?) {
+        guard let handle else { return }
+        if lock.try() {
+            closeLocked(handle)
+            lock.unlock()
+        } else {
+            DispatchQueue.global().async { [self] in lock.withLock { closeLocked(handle) } }
+        }
+    }
+
+    private func closeLocked(_ handle: FileHandle) {
+        if open === handle { open = nil }
+        try? handle.close()
     }
 }
