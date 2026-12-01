@@ -40,6 +40,12 @@ struct NotchHUDView: View {
     let openCockpitTitle: String
     /// A click on the strip: opens the card, or closes it again.
     let onToggle: () -> Void
+    /// The silhouette while the HUD is pulled off the bezel (#375), the bezel
+    /// contact relative to the strip's top centre, and how pointed the free
+    /// drop still is. Resting values draw the plain bezel shape.
+    var liquid: HUDLiquidState = .resting
+    var pull: CGSize = .zero
+    var point: CGFloat = 0
 
     private var isExpanded: Bool { presentation == .expanded }
 
@@ -53,7 +59,6 @@ struct NotchHUDView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
             background
-                .clipShape(shape)
                 .overlay(
                     // Only the bottom edge is drawn: the top edge is the
                     // physical bezel, and a line there would give the illusion
@@ -103,14 +108,29 @@ struct NotchHUDView: View {
     /// Collapsed, the fill has to be the cutout's own black or the seam shows.
     /// Expanded content uses the shared opaque surface. Only the camera strip
     /// stays black; theme selection must never expose a seam around the cutout.
+    ///
+    /// The black is the liquid silhouette *filled*, not a view clipped to it:
+    /// while the HUD is pulled down its neck reaches above the frame, up to the
+    /// bezel, and a clip would cut it off. At rest it is the bezel shape.
     private var background: some View {
         ZStack {
-            Color.black
+            liquidShape.fill(HUDBezel.black)
             if isExpanded {
                 SymairaTheme.surfaceOpaque(for: colorScheme)
                     .padding(.top, menuBarHeight)
+                    .clipShape(shape)
             }
         }
+    }
+
+    private var liquidShape: HUDLiquidShape {
+        HUDLiquidShape(
+            liquid: liquid,
+            pull: pull,
+            point: point,
+            flareRadius: HUDBezel.cornerRadius,
+            innerRadius: shape.innerRadius
+        )
     }
 
     // MARK: - Items

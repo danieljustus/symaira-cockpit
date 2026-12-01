@@ -53,6 +53,12 @@ struct HUDDockView: View {
     /// stick where it was dropped. See ``HUDDragPhysics``.
     @GestureState private var drag: HUDDragState = .resting
 
+    /// Whether the drop has rounded out after pinching off (#375). The
+    /// reference shows the egg turning into a circle in about 50 ms, so this
+    /// runs on time, not on pointer distance: a pointer that stops right after
+    /// the pinch still sees the shape settle.
+    @State private var roundedOut = false
+
     private static let stageSpace = "symaira.hud.stage"
 
     var body: some View {
@@ -77,6 +83,7 @@ struct HUDDockView: View {
                 // `drag.isActive` is what lets one modifier do both.
                 .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.offset)
                 .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.stretch)
+                .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.liquid)
         }
         .frame(width: metrics.frame.width, height: metrics.frame.height, alignment: .topLeading)
         .coordinateSpace(.named(Self.stageSpace))
@@ -163,7 +170,12 @@ struct HUDDockView: View {
                     openPanel: openPanel,
                     openCockpit: openCockpit,
                     openCockpitTitle: openCockpitTitle,
-                    onToggle: onToggle
+                    onToggle: onToggle,
+                    // Reduce Motion keeps the translation and drops the
+                    // deformation: the HUD moves, it does not turn liquid.
+                    liquid: reduceMotion ? .resting : drag.liquid,
+                    pull: CGSize(width: -drag.offset.width, height: -drag.offset.height),
+                    point: roundedOut ? 0 : 1
                 )
             } else {
                 edge
@@ -189,10 +201,28 @@ struct HUDDockView: View {
                 state = HUDDragPhysics.resolve(translation: value.translation, dock: dock)
             }
             .onChanged { value in
+                let detached = HUDDragPhysics.resolve(translation: value.translation, dock: dock).isDetached
+                if detached, !roundedOut {
+                    withAnimation(.easeOut(duration: 0.05)) { roundedOut = true }
+                } else if !detached, roundedOut {
+                    roundedOut = false
+                }
                 onDragChanged(globalPoint(value.location))
             }
             .onEnded { value in
-                onDragEnded(globalPoint(value.location))
+                roundedOut = false
+                // The pointer's momentum decides, not only its last position: a
+                // flick carries the HUD toward where it was heading, a slow
+                // release short of the detach distance settles back home.
+                let release = HUDDragPhysics.release(
+                    translation: value.translation,
+                    predictedEndTranslation: value.predictedEndTranslation
+                )
+                let drop = CGPoint(
+                    x: value.startLocation.x + release.dropTranslation.width,
+                    y: value.startLocation.y + release.dropTranslation.height
+                )
+                onDragEnded(globalPoint(drop))
             }
     }
 

@@ -71,26 +71,17 @@ final class HUDDragPhysicsTests: XCTestCase {
         XCTAssertLessThan(state.offset.height, 20)
     }
 
-    /// Pulling a notch HUD straight down elongates it and necks it, which is
-    /// what "it stretches before it comes off" means in numbers.
-    func testPullingTheNotchDownStretchesItVerticallyAndNecksIt() {
+    /// Pulling the notch HUD down does not scale it (#375): it stays attached
+    /// to the bezel and its silhouette necks instead.
+    func testPullingTheNotchDownNecksItInsteadOfScalingIt() {
         let state = HUDDragPhysics.resolve(
             translation: translation(0, HUDDragPhysics.detachDistance - 1),
             dock: .notch
         )
-        XCTAssertGreaterThan(state.stretch.height, 1)
-        XCTAssertLessThan(state.stretch.width, 1)
-    }
-
-    /// Sliding it *along* the bezel is not peeling it off, so it barely
-    /// deforms — the pull has almost no component away from the anchor.
-    func testSlidingTheNotchSidewaysBarelyStretchesIt() {
-        let state = HUDDragPhysics.resolve(
-            translation: translation(HUDDragPhysics.detachDistance - 1, 0),
-            dock: .notch
-        )
-        XCTAssertEqual(state.stretch.height, 1, accuracy: 0.001)
-        XCTAssertEqual(state.stretch.width, 1, accuracy: 0.001)
+        XCTAssertEqual(state.stretch, CGSize(width: 1, height: 1))
+        XCTAssertLessThan(state.liquid.neckWidth, 0.4)
+        XCTAssertFalse(state.liquid.isPinchedOff)
+        XCTAssertFalse(state.isDetached)
     }
 
     /// An edge dock is anchored on a side, so the axes swap: pulling it inward
@@ -106,12 +97,12 @@ final class HUDDragPhysicsTests: XCTestCase {
 
     func testStretchNeverExceedsTheDeclaredMaximum() {
         for distance in stride(from: CGFloat(0), through: HUDDragPhysics.detachDistance, by: 0.5) {
-            let state = HUDDragPhysics.resolve(translation: translation(0, distance), dock: .notch)
+            let state = HUDDragPhysics.resolve(translation: translation(-distance, 0), dock: .right(.center))
             XCTAssertLessThanOrEqual(
-                state.stretch.height,
+                state.stretch.width,
                 1 + HUDDragPhysics.maxStretch + 0.0001
             )
-            XCTAssertGreaterThan(state.stretch.width, 0, "the HUD collapsed to nothing")
+            XCTAssertGreaterThan(state.stretch.height, 0, "the HUD collapsed to nothing")
         }
     }
 
@@ -184,5 +175,101 @@ final class HUDDragPhysicsTests: XCTestCase {
         for dock in HUDDock.edgeCases {
             XCTAssertFalse(dock.stretchesVertically, "\(dock.storageKey) stretched the wrong way")
         }
+    }
+
+    // MARK: - The drop leaving the bezel (#375)
+
+    private func liquid(_ progress: CGFloat) -> HUDLiquidState {
+        HUDDragPhysics.resolve(
+            translation: translation(0, progress * HUDDragPhysics.detachDistance),
+            dock: .notch
+        ).liquid
+    }
+
+    /// The stages run in the reference's order as the pull grows.
+    func testTheStagesFollowTheReferenceInOrder() {
+        let stages = stride(from: CGFloat(0), through: 1.2, by: 0.01).map(HUDLiquidState.stage(progress:))
+        XCTAssertEqual(stages, stages.sorted(), "a stage came back after a later one")
+        XCTAssertEqual(
+            Set(stages),
+            [.resting, .lens, .halfDome, .capsule, .pear, .pinchedOff]
+        )
+    }
+
+    /// Small pull: attached over the full width, no translation of a rigid
+    /// shape; the neck narrows only late, to about a fifth before pinch-off.
+    func testTheAttachmentStaysFullWidthAndNarrowsOnlyLate() {
+        XCTAssertEqual(liquid(0), .resting)
+        XCTAssertEqual(liquid(0.2).neckWidth, 1, accuracy: 0.001, "lens: full-width contact")
+        XCTAssertEqual(liquid(0.4).neckWidth, 1, accuracy: 0.001, "half dome: still full width")
+        XCTAssertLessThan(liquid(0.62).neckWidth, 1, "capsule: the neck starts")
+        XCTAssertEqual(liquid(0.82).neckWidth, 0.4, accuracy: 0.001, "pear: about 40 %")
+        XCTAssertEqual(liquid(0.999).neckWidth, HUDLiquidState.pinchNeck, accuracy: 0.01, "pear: about 20 %")
+        XCTAssertTrue(liquid(1).isPinchedOff)
+        XCTAssertFalse(liquid(0.999).isPinchedOff)
+    }
+
+    /// Every parameter moves one way only while attached: narrower, less flare,
+    /// further down the side, rounder at the bottom.
+    func testTheSilhouetteChangesMonotonicallyWhileAttached() {
+        var previous = liquid(0)
+        for progress in stride(from: CGFloat(0.005), to: 1, by: 0.005) {
+            let state = liquid(progress)
+            XCTAssertLessThanOrEqual(state.neckWidth, previous.neckWidth + 1e-9)
+            XCTAssertLessThanOrEqual(state.flare, previous.flare + 1e-9)
+            XCTAssertGreaterThanOrEqual(state.shoulder, previous.shoulder - 1e-9)
+            XCTAssertGreaterThanOrEqual(state.bottomRounding, previous.bottomRounding - 1e-9)
+            previous = state
+        }
+    }
+
+    /// No jumps while attached: a quarter point of pointer travel never moves
+    /// any parameter by more than a few percent, and the offset stays
+    /// continuous across the detach threshold.
+    func testTheSilhouetteAndOffsetAreContinuousUpToThePinch() {
+        let step: CGFloat = 0.25 / HUDDragPhysics.detachDistance
+        var previous = liquid(0)
+        for progress in stride(from: step, to: 1, by: step) {
+            let state = liquid(progress)
+            for (a, b) in [(state.neckWidth, previous.neckWidth), (state.flare, previous.flare),
+                           (state.shoulder, previous.shoulder), (state.bottomRounding, previous.bottomRounding)] {
+                XCTAssertLessThan(abs(a - b), 0.05, "jump at progress \(progress)")
+            }
+            previous = state
+        }
+        let before = HUDDragPhysics.resolve(translation: translation(0, HUDDragPhysics.detachDistance - 0.001), dock: .notch)
+        let after = HUDDragPhysics.resolve(translation: translation(0, HUDDragPhysics.detachDistance), dock: .notch)
+        XCTAssertEqual(before.offset.height, after.offset.height, accuracy: 0.01)
+        XCTAssertTrue(after.isDetached)
+        XCTAssertEqual(after.liquid, .pinchedOff)
+    }
+
+    /// The edge docks keep their plain stretch; the drop is the notch's.
+    func testTheEdgeDocksKeepTheirShape() {
+        let state = HUDDragPhysics.resolve(translation: translation(-20, 0), dock: .left(.center))
+        XCTAssertEqual(state.liquid, .resting)
+        let detached = HUDDragPhysics.resolve(translation: translation(80, 0), dock: .left(.center))
+        XCTAssertEqual(detached.liquid, .resting)
+    }
+
+    // MARK: - Release uses the pointer's velocity
+
+    func testASlowReleaseShortOfTheThresholdSettlesBackIntoTheDock() {
+        let release = HUDDragPhysics.release(translation: translation(0, 20), predictedEndTranslation: translation(0, 22))
+        XCTAssertEqual(release, HUDDragRelease(detaches: false, dropTranslation: .zero))
+    }
+
+    func testAFastFlickDetachesBeforeTheThresholdAndLandsWhereItWasHeading() {
+        let release = HUDDragPhysics.release(translation: translation(0, 20), predictedEndTranslation: translation(-300, 400))
+        XCTAssertTrue(release.detaches)
+        XCTAssertEqual(release.dropTranslation, translation(-300, 400))
+    }
+
+    func testADetachedReleaseLandsAtThePointerWhenItIsNotMovingOn() {
+        let release = HUDDragPhysics.release(translation: translation(0, 120), predictedEndTranslation: translation(0, 121))
+        XCTAssertEqual(release.dropTranslation, translation(0, 121))
+        let stopped = HUDDragPhysics.release(translation: translation(0, 120), predictedEndTranslation: translation(0, 60))
+        XCTAssertTrue(stopped.detaches)
+        XCTAssertEqual(stopped.dropTranslation, translation(0, 120), "momentum never pulls the drop back")
     }
 }

@@ -94,4 +94,7 @@ struct HUDBezelShape: InsettableShape {
 /// the four edge docks are visibly the same object parked in different places.
 enum HUDBezel {
     static let cornerRadius: CGFloat = 10
+    /// The bezel's own black. Not a theme colour: the HUD continues the
+    /// hardware cutout, so any other value shows a seam around the camera.
+    static let black = Color.black
 }

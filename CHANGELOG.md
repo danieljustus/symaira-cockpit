@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+- Notch HUD drag (#375): pulling the HUD off the notch now deforms it like a drop instead
+  of stretching it. It stays attached over its full width through a flat lens and a half
+  dome, grows a neck (capsule, then a pear narrowing to about 40 % and 20 %), pinches off
+  after 38 pt and rounds out in 50 ms. A slow release before the pinch runs the stages back
+  into the notch; a flick detaches early and lands where it was heading. Reduce Motion
+  keeps the move and drops the deformation.
+
 ## [0.14.0] (2026-12-01)
 
 ### Added

@@ -19,17 +19,22 @@ public struct HUDDragState: Equatable, Sendable {
     /// Whether a drag is in progress at all. The view reads this to choose
     /// between following the pointer and springing home.
     public var isActive: Bool
+    /// The notch HUD's silhouette while it is pulled off the bezel (#375).
+    /// Resting for the edge docks, which keep the plain ``stretch``.
+    public var liquid: HUDLiquidState
 
     public init(
         offset: CGSize = .zero,
         stretch: CGSize = CGSize(width: 1, height: 1),
         isDetached: Bool = false,
-        isActive: Bool = false
+        isActive: Bool = false,
+        liquid: HUDLiquidState = .resting
     ) {
         self.offset = offset
         self.stretch = stretch
         self.isDetached = isDetached
         self.isActive = isActive
+        self.liquid = liquid
     }
 
     /// The HUD sitting in its dock, untouched.
@@ -130,7 +135,19 @@ public enum HUDDragPhysics {
         // spring in the view is what takes the stretch back out, so returning
         // to 1×1 here is a target rather than a jump.
         guard !detached else {
-            return HUDDragState(offset: offset, isDetached: true, isActive: true)
+            return HUDDragState(
+                offset: offset, isDetached: true, isActive: true,
+                liquid: dock == .notch ? .pinchedOff : .resting
+            )
+        }
+
+        // The notch HUD does not scale: it stays attached to the bezel and its
+        // silhouette runs through the stages of a drop leaving the edge.
+        if dock == .notch {
+            return HUDDragState(
+                offset: offset, isActive: true,
+                liquid: HUDLiquidState.attached(progress: distance / detachDistance)
+            )
         }
 
         // Only the component of the pull that runs *away* from the anchored
@@ -145,6 +162,43 @@ public enum HUDDragPhysics {
             : CGSize(width: 1 + elongation, height: squeeze)
 
         return HUDDragState(offset: offset, stretch: stretch, isActive: true)
+    }
+}
+
+// MARK: - Release
+
+/// What letting go of the HUD does, judged from the pointer's momentum.
+public struct HUDDragRelease: Equatable, Sendable {
+    /// Whether the HUD leaves its dock. False springs it straight home.
+    public var detaches: Bool
+    /// Where the drop lands, relative to where the drag started: the projected
+    /// end of a flick, not the last pointer sample. Zero when snapping back.
+    public var dropTranslation: CGSize
+
+    public init(detaches: Bool, dropTranslation: CGSize) {
+        self.detaches = detaches
+        self.dropTranslation = dropTranslation
+    }
+}
+
+public extension HUDDragPhysics {
+    /// Decide the release from the pointer's velocity as well as its position.
+    ///
+    /// `predictedEndTranslation` is where the gesture would come to rest with
+    /// its current momentum (SwiftUI's `DragGesture.Value`). A fast flick that
+    /// has not yet reached ``detachDistance`` still carries the HUD off, toward
+    /// where the flick was heading; a slow release short of it settles back
+    /// into the dock, running the drop's stages in reverse.
+    static func release(translation: CGSize, predictedEndTranslation: CGSize) -> HUDDragRelease {
+        let reached = hypot(translation.width, translation.height) >= detachDistance
+        let projected = hypot(predictedEndTranslation.width, predictedEndTranslation.height)
+        guard reached || projected >= detachDistance else {
+            return HUDDragRelease(detaches: false, dropTranslation: .zero)
+        }
+        // Momentum only ever carries the drop further along, never back.
+        let drop = projected > hypot(translation.width, translation.height)
+            ? predictedEndTranslation : translation
+        return HUDDragRelease(detaches: true, dropTranslation: drop)
     }
 }
 
