@@ -149,6 +149,26 @@ final class AgentViewModelTests: XCTestCase {
         XCTAssertEqual((call?["params"] as? [String: Any])?["providers"] as? [String], ["q"])
     }
 
+    /// #454: the recorded-history consent travels with the request, for selected
+    /// providers only, and `history_only` only where history is consented.
+    func testAIUsageCarriesTheHistoryConsentOfSelectedProvidersOnly() async {
+        let session = makeSession()
+        await session.start()
+        defer { session.stop() }
+        _ = await AIUsageViewModel.usage(from: session, selected: ["q", "claude"],
+                                         history: ["claude", "codex"], historyOnly: ["claude", "codex"])
+        let call = requests("call").last { $0["command"] as? String == "ai-usage" }
+        let params = call?["params"] as? [String: Any]
+        XCTAssertEqual(params?["providers"] as? [String], ["claude", "q"])
+        XCTAssertEqual(params?["history"] as? [String], ["claude"])
+        XCTAssertEqual(params?["history_only"] as? [String], ["claude"])
+
+        _ = await AIUsageViewModel.usage(from: session, selected: ["q"], history: ["claude"])
+        let plain = requests("call").last { $0["command"] as? String == "ai-usage" }?["params"] as? [String: Any]
+        XCTAssertNil(plain?["history"], "no consent for a selected provider: no history argument")
+        XCTAssertNil(plain?["history_only"])
+    }
+
     func testAIUsageWithNothingSelectedAsksTheAgentNothing() async {
         let session = makeSession()
         await session.start()

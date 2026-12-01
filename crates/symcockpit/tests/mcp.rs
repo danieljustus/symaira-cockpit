@@ -484,6 +484,65 @@ fn ai_usage_providers_argument_narrows_the_symbrain_call() {
     assert_eq!(runner.calls.borrow().len(), 1);
 }
 
+/// Recorded-history consent is the app's (#454): the app agent's `run_spec`
+/// passes it to symbrain, while an MCP client sending the same arguments gets
+/// no history flag and no history.
+#[test]
+fn ai_usage_history_consent_reaches_symbrain_only_from_the_app() {
+    let mut f = fixture();
+    let report = r#"{"schema_version":1,"providers":[{"id":"claude","display_name":"Claude","configured":true,"auth_status":{"status":"available","detail":"x"},"error":"","snapshot":{"provider_id":"claude","meters":[],"fetched_at":"2026-11-20T10:00:00Z","source":"oauth"},"history":{"status":"no_data"}}]}"#;
+    let runner = std::rc::Rc::new(symcockpit_testkit::symbrain::FakeSymbrain::replying(report));
+    f.app.services.usage_runner = Box::new(SharedRunner(runner.clone()));
+    let args = json!({"providers": ["claude"], "history": ["claude"], "history_only": ["claude"]});
+    let flags = |call: usize| -> Vec<String> {
+        runner.calls.borrow()[call]
+            .1
+            .keys()
+            .filter(|k| k.contains("_HISTORY"))
+            .cloned()
+            .collect()
+    };
+
+    let mcp: Value = serde_json::from_str(text_of(&f.call("get_ai_usage", args.clone()))).unwrap();
+    assert!(mcp[0].get("history").is_none(), "{mcp}");
+    assert!(flags(0).is_empty(), "MCP cannot opt in: {:?}", flags(0));
+
+    let config = Config::default();
+    let ctx = Context {
+        config: &config,
+        paths: &f.app.paths,
+        data_dir: &f.app.paths.data_dir,
+        data_dir_override: None,
+        env: &f.app.env,
+        services: &f.app.services,
+    };
+    let spec = symcockpit_contract::commands()
+        .iter()
+        .find(|c| c.name == "ai-usage")
+        .unwrap();
+    let app = Server::new(&f.app, &ctx)
+        .run_spec(spec, args.as_object().unwrap())
+        .unwrap();
+    assert_eq!(app[0]["history"], json!({"status": "no_data"}));
+    assert_eq!(
+        flags(1),
+        [
+            "SYMBRAIN_USAGE_CLAUDE_HISTORY",
+            "SYMBRAIN_USAGE_CLAUDE_HISTORY_ONLY"
+        ]
+    );
+
+    // A provider without recorded history is a usage error, not a silent read.
+    let bad = Server::new(&f.app, &ctx).run_spec(
+        spec,
+        json!({"providers": ["openrouter"], "history": ["openrouter"]})
+            .as_object()
+            .unwrap(),
+    );
+    assert!(bad.is_err());
+    assert_eq!(runner.calls.borrow().len(), 2);
+}
+
 struct SharedRunner(std::rc::Rc<symcockpit_testkit::symbrain::FakeSymbrain>);
 
 impl symcockpit_core::ai_usage::UsageRunner for SharedRunner {

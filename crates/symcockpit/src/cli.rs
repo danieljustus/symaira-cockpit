@@ -580,6 +580,7 @@ fn parse(command: &str, rest: &[String]) -> Result<Step, Error> {
                     providers: options
                         .provider
                         .map(|p| std::collections::BTreeSet::from([p])),
+                    history: Default::default(),
                 },
             )
         }

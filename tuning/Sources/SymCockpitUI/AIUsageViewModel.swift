@@ -78,28 +78,48 @@ final class AIUsageViewModel {
 
     /// The usage comes from the agent's `ai-usage`. `providers` is only the
     /// catalog's metadata (names, configuration hints): no credential is read here.
-    /// Not available through the agent yet: the recorded-history readers
-    /// (consent-based Grok/opencode/Claude/Codex history) and the on-disk snapshot cache.
+    /// The consent-based recorded history (Grok, opencode, Claude, Codex) travels
+    /// with the request (#454); not available through the agent yet: the on-disk
+    /// snapshot cache.
     convenience init(
         session: AgentSession, preferences: AIUsagePreferences,
         providers: [any AIUsageProvider] = SymBrainUsageProvider.catalog()
     ) {
         self.init(providers: providers, preferences: preferences,
+            fetchEstimatedHistory: { selected, _, grok, opencode, claude, claudeOnly, codex, codexOnly in
+                let history = Set([grok ? "grok" : nil, opencode ? "opencode" : nil,
+                                   claude ? "claude" : nil, codex ? "codex" : nil].compactMap { $0 })
+                let historyOnly = Set([claude && claudeOnly ? "claude" : nil, codex && codexOnly ? "codex" : nil].compactMap { $0 })
+                return await Self.usage(from: session, selected: selected, history: history, historyOnly: historyOnly)
+            },
             fetch: { selected, _ in await Self.usage(from: session, selected: selected) })
     }
 
     /// Asks the agent for the selected providers only (`providers`), so symbrain never
     /// discovers or queries a provider the user did not enable (#394). Nothing selected:
     /// no request at all. Rows outside the selection are still dropped as a second guard.
-    nonisolated static func usage(from session: AgentSession, selected: Set<String>) async -> [AIUsageService.ProviderResult] {
+    /// `history` / `historyOnly` carry the user's recorded-history consent; only
+    /// selected providers are sent, and only consented rows keep a history.
+    nonisolated static func usage(from session: AgentSession, selected: Set<String>,
+                                  history: Set<String> = [], historyOnly: Set<String> = []) async -> [AIUsageService.ProviderResult] {
         guard !selected.isEmpty else { return [] }
-        let providers = AgentJSON.array(selected.sorted().map { .string($0) })
-        switch await session.perform("ai-usage", params: ["providers": providers]) {
+        let ids = { (set: Set<String>) in AgentJSON.array(set.intersection(selected).sorted().map { .string($0) }) }
+        var params: [String: AgentJSON] = ["providers": ids(selected)]
+        let consented = history.intersection(selected)
+        if !consented.isEmpty {
+            params["history"] = ids(consented)
+            let only = historyOnly.intersection(consented)
+            if !only.isEmpty { params["history_only"] = ids(only) }
+        }
+        switch await session.perform("ai-usage", params: params) {
         case .done(let json):
             guard let all = try? AgentDecoding.decode([AIUsageService.ProviderResult].self, from: json) else {
                 return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: "AI usage could not be read from the Cockpit agent.") }
             }
-            return all.filter { selected.contains($0.providerID) }
+            return all.filter { selected.contains($0.providerID) }.map { result in
+                guard result.history != nil, !consented.contains(result.providerID) else { return result }
+                return .init(providerID: result.providerID, snapshot: result.snapshot, error: result.error, accounts: result.accounts)
+            }
         case .failed(let message, _):
             return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: SecretRedactor.redact(message)) }
         case .needsConfirmation:

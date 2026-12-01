@@ -91,7 +91,7 @@ pub fn run_read(app: &App, ctx: &Context, req: &Request) -> Result<Option<Output
         }
         "profile.list" => Ok(Some(Output::Json(profiles::list_json(ctx.data_dir)))),
         "ai-usage" => {
-            let Params::AiUsage { providers } = &req.params else {
+            let Params::AiUsage { providers, history } = &req.params else {
                 return Err(Error::Failed("ai-usage: missing provider".into()));
             };
             let results = ai_usage::usage_report(
@@ -99,6 +99,7 @@ pub fn run_read(app: &App, ctx: &Context, req: &Request) -> Result<Option<Output
                 ctx.env,
                 providers.as_ref(),
                 &app.services.vault_entry_paths,
+                history,
             );
             Ok(Some(if req.json {
                 Output::Json(results)

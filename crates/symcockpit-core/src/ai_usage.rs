@@ -7,10 +7,13 @@
 //! `symbrain` resolves itself. The process runner is a port, so tests use a
 //! fake and nothing here can reach a keychain.
 //!
+//! Recorded history (#454) is opt-in per provider: only the app agent passes
+//! the user's consent (`history`, `history_only`); the CLI and MCP never set
+//! it, and inherited `SYMBRAIN_USAGE_*_HISTORY` flags never grant it.
+//!
 //! Left out on purpose (documented v0.12 differences): the on-disk snapshot
-//! cache (so every call asks symbrain, like `--force`), the stale-snapshot
-//! fallback that depends on it, and the recorded-history extension (it needs
-//! per-provider consent flags no read command sets).
+//! cache (so every call asks symbrain, like `--force`) and the stale-snapshot
+//! fallback that depends on it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -164,19 +167,92 @@ fn looks_like_unsupported_selection(stderr: &[u8]) -> bool {
     .any(|p| text.contains(p))
 }
 
+/// Providers whose local recorded history symbrain reads on consent
+/// (`SYMBRAIN_USAGE_<ID>_HISTORY`, `SymBrainUsageClient.childEnvironment`).
+pub const HISTORY_PROVIDERS: [&str; 4] = ["claude", "codex", "grok", "opencode"];
+/// Providers that can return the history without a quota fetch (`_HISTORY_ONLY`).
+pub const HISTORY_ONLY_PROVIDERS: [&str; 2] = ["claude", "codex"];
+
+/// The user's recorded-history consent for one read. Empty by default: the
+/// CLI and MCP never consent, only the app passes its preferences.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct HistoryConsent {
+    pub history: BTreeSet<String>,
+    /// A subset of `history`: skip the quota fetch for these.
+    pub history_only: BTreeSet<String>,
+}
+
+impl HistoryConsent {
+    /// Consent counts only for a provider that is also selected; without a
+    /// selection (every provider) nothing is consented, as in the Swift client.
+    fn granted(&self, id: &str, selection: Option<&BTreeSet<String>>) -> bool {
+        self.history.contains(id) && selection.is_some_and(|s| s.contains(id))
+    }
+}
+
+fn id_array<'a>(value: Option<&'a Value>, name: &str) -> Result<Vec<&'a str>, Error> {
+    let invalid = || Error::Usage(format!("ai-usage: {name} must be an array of provider IDs"));
+    match value {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|i| i.as_str().ok_or_else(invalid))
+            .collect(),
+        Some(_) => Err(invalid()),
+    }
+}
+
+/// The optional `history` / `history_only` arguments of the app agent's read.
+/// Each ID must be a history-capable provider; `history_only` needs `history`.
+pub fn history_argument(
+    history: Option<&Value>,
+    history_only: Option<&Value>,
+) -> Result<HistoryConsent, Error> {
+    let mut consent = HistoryConsent::default();
+    for id in id_array(history, "history")? {
+        if !HISTORY_PROVIDERS.contains(&id) {
+            return Err(Error::Usage(format!(
+                "ai-usage: provider '{id}' has no recorded history"
+            )));
+        }
+        consent.history.insert(id.to_owned());
+    }
+    for id in id_array(history_only, "history_only")? {
+        if !HISTORY_ONLY_PROVIDERS.contains(&id) || !consent.history.contains(id) {
+            return Err(Error::Usage(format!(
+                "ai-usage: history_only '{id}' needs history consent for a provider that supports it"
+            )));
+        }
+        consent.history_only.insert(id.to_owned());
+    }
+    Ok(consent)
+}
+
 /// The environment handed to `symbrain`: inherited history opt-ins stripped,
-/// keys of unselected providers removed, and a `symvault://` reference for
-/// every selected API-key provider that has no key in the environment.
+/// the flags of consented selected providers set, keys of unselected
+/// providers removed, and a `symvault://` reference for every selected
+/// API-key provider that has no key in the environment.
 pub fn child_environment(
     inherited: &BTreeMap<String, String>,
     selection: Option<&BTreeSet<String>>,
     overrides: &BTreeMap<String, String>,
+    consent: &HistoryConsent,
 ) -> BTreeMap<String, String> {
     let mut env: BTreeMap<String, String> = inherited
         .iter()
         .filter(|(k, _)| !(k.starts_with("SYMBRAIN_USAGE_") && k.contains("_HISTORY")))
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
+    for id in HISTORY_PROVIDERS {
+        if !consent.granted(id, selection) {
+            continue;
+        }
+        let prefix = format!("SYMBRAIN_USAGE_{}_HISTORY", id.to_uppercase());
+        if consent.history_only.contains(id) && HISTORY_ONLY_PROVIDERS.contains(&id) {
+            env.insert(format!("{prefix}_ONLY"), "1".into());
+        }
+        env.insert(prefix, "1".into());
+    }
     for (key, provider) in CREDENTIAL_ENV {
         if selection.is_some_and(|s| !s.contains(provider)) {
             env.remove(key);
@@ -201,6 +277,9 @@ pub struct ProviderRow {
     pub snapshot: Option<Value>,
     /// Brain's account attribution (`accounts`), raw; sanitised by `accounts_json`.
     pub accounts: Vec<Value>,
+    /// Brain's recorded history (`history`), raw; only passed on with consent and
+    /// validated by the app (`AIUsageRecordedHistory`).
+    pub history: Option<Value>,
 }
 
 pub fn fetch_report(
@@ -208,6 +287,7 @@ pub fn fetch_report(
     inherited: &BTreeMap<String, String>,
     selection: Option<&BTreeSet<String>>,
     overrides: &BTreeMap<String, String>,
+    consent: &HistoryConsent,
 ) -> Result<Vec<ProviderRow>, UsageError> {
     let mut args = vec!["usage".to_owned(), "--output".into(), "json".into()];
     if let Some(selection) = selection {
@@ -226,7 +306,10 @@ pub fn fetch_report(
         args.push("--providers".into());
         args.push(selection.iter().cloned().collect::<Vec<_>>().join(","));
     }
-    let out = runner.run(&args, &child_environment(inherited, selection, overrides))?;
+    let out = runner.run(
+        &args,
+        &child_environment(inherited, selection, overrides, consent),
+    )?;
     if out.status != 0 {
         // Brains without `--providers` reject the flag, usually with status 2.
         if selection.is_some() && (out.status == 2 || looks_like_unsupported_selection(&out.stderr))
@@ -277,6 +360,7 @@ pub fn fetch_report(
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default(),
+                history: o.get("history").filter(|h| h.is_object()).cloned(),
             })
         })
         .collect()
@@ -479,6 +563,15 @@ fn accounts_json(raw: &[Value]) -> Vec<Value> {
         .collect()
 }
 
+/// Brain's recorded history, only for a provider the user consented to; the
+/// app validates its shape and drops an invalid one without losing the row.
+fn with_history(mut result: Value, history: Option<&Value>, granted: bool) -> Value {
+    if granted && let (Some(history), Some(o)) = (history, result.as_object_mut()) {
+        o.insert("history".into(), history.clone());
+    }
+    result
+}
+
 fn with_accounts(mut result: Value, accounts: &[Value]) -> Value {
     let accounts = accounts_json(accounts);
     if !accounts.is_empty()
@@ -508,6 +601,7 @@ pub fn usage_report(
     inherited: &BTreeMap<String, String>,
     selection: Option<&BTreeSet<String>>,
     overrides: &BTreeMap<String, String>,
+    consent: &HistoryConsent,
 ) -> Value {
     let selected: Vec<&str> = CATALOG
         .iter()
@@ -517,7 +611,7 @@ pub fn usage_report(
     if selected.is_empty() {
         return Value::Array(Vec::new());
     }
-    let rows = match fetch_report(runner, inherited, selection, overrides) {
+    let rows = match fetch_report(runner, inherited, selection, overrides, consent) {
         Ok(rows) => rows,
         Err(error) => {
             let message = error.to_string();
@@ -533,11 +627,19 @@ pub fn usage_report(
             let Some(row) = rows.iter().find(|r| r.id == *id) else {
                 return result_json(id, None, Some("AI usage unavailable. symbrain did not report this provider; it may need an update.".into()));
             };
+            // Like the Swift service: a consented history rides on every outcome,
+            // since a history-only read may come without quota data.
+            let history = |result: Value| {
+                with_history(result, row.history.as_ref(), consent.granted(id, selection))
+            };
             if !row.configured {
-                return result_json(id, None, Some(NOT_CONFIGURED.into()));
+                return history(result_json(id, None, Some(NOT_CONFIGURED.into())));
             }
             if !row.error.is_empty() {
-                return with_accounts(result_json(id, None, Some(redact(&row.error))), &row.accounts);
+                return history(with_accounts(
+                    result_json(id, None, Some(redact(&row.error))),
+                    &row.accounts,
+                ));
             }
             let converted = row
                 .snapshot
@@ -548,7 +650,7 @@ pub fn usage_report(
                 Some(snapshot) => result_json(id, Some(snapshot), None),
                 None => result_json(id, None, Some("AI usage unavailable.".into())),
             };
-            with_accounts(result, &row.accounts)
+            history(with_accounts(result, &row.accounts))
         })
         .collect()
 }
@@ -743,7 +845,13 @@ mod tests {
     fn run(fake: &Fake, selection: Option<&[&str]>) -> Value {
         let sel: Option<BTreeSet<String>> =
             selection.map(|s| s.iter().map(|x| (*x).to_owned()).collect());
-        usage_report(fake, &BTreeMap::new(), sel.as_ref(), &BTreeMap::new())
+        usage_report(
+            fake,
+            &BTreeMap::new(),
+            sel.as_ref(),
+            &BTreeMap::new(),
+            &HistoryConsent::default(),
+        )
     }
 
     #[test]
@@ -863,7 +971,12 @@ mod tests {
         ]
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
         .into();
-        let env = child_environment(&inherited, None, &BTreeMap::new());
+        let env = child_environment(
+            &inherited,
+            None,
+            &BTreeMap::new(),
+            &HistoryConsent::default(),
+        );
         assert_eq!(env["OPENROUTER_API_KEY"], "symvault://symtune/openrouter");
         assert_eq!(env["ZAI_API_KEY"], "symvault://symtune/zai");
         assert_eq!(env["KIMI_CODE_API_KEY"], "symvault://symtune/kimi");
@@ -877,7 +990,12 @@ mod tests {
         assert_eq!(env["SYMBRAIN_USAGE_OTHER"], "keep");
         // A selection removes the other providers' keys entirely.
         let sel: BTreeSet<String> = ["openrouter".to_owned()].into();
-        let one = child_environment(&inherited, Some(&sel), &BTreeMap::new());
+        let one = child_environment(
+            &inherited,
+            Some(&sel),
+            &BTreeMap::new(),
+            &HistoryConsent::default(),
+        );
         assert!(
             one.contains_key("OPENROUTER_API_KEY")
                 && !one.contains_key("MOONSHOT_API_KEY")
@@ -891,12 +1009,124 @@ mod tests {
         ]
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
         .into();
-        let env = child_environment(&inherited, None, &overrides);
+        let env = child_environment(&inherited, None, &overrides, &HistoryConsent::default());
         assert_eq!(env["OPENROUTER_API_KEY"], "symvault://openrouter/work");
         assert_eq!(env["DEVIN_API_KEY"], "symvault://devin/key");
         assert!(
             !env.contains_key("GROK_ACCESS_TOKEN"),
             "an unusable override falls back to local discovery"
+        );
+    }
+
+    const HISTORY: &str = r#"{"scope":"local_machine","attribution":"unattributed","currency":"USD","cost_basis":"recorded","timezone":"Europe/Berlin","status":"available","excluded_events":0,"daily":[{"key":"2026-11-30","models":[{"model":"claude-opus","events":2,"missing_tokens":0,"missing_cost":0,"tokens":"1200","recorded_cost":"0.5"}]}],"periods":[]}"#;
+
+    fn consent(history: &[&str], only: &[&str]) -> HistoryConsent {
+        HistoryConsent {
+            history: history.iter().map(|s| (*s).to_owned()).collect(),
+            history_only: only.iter().map(|s| (*s).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn history_argument_accepts_only_history_capable_providers() {
+        let got = history_argument(Some(&json!(["claude", "grok"])), Some(&json!(["claude"])));
+        assert_eq!(got.unwrap(), consent(&["claude", "grok"], &["claude"]));
+        assert_eq!(
+            history_argument(None, None).unwrap(),
+            HistoryConsent::default()
+        );
+        assert_eq!(
+            history_argument(Some(&Value::Null), Some(&Value::Null)).unwrap(),
+            HistoryConsent::default()
+        );
+        for (history, only) in [
+            (json!(["openrouter"]), Value::Null),
+            (json!("claude"), Value::Null),
+            (json!([1]), Value::Null),
+            // history_only without consent, or for a provider that cannot skip the quota read.
+            (json!([]), json!(["codex"])),
+            (json!(["grok"]), json!(["grok"])),
+        ] {
+            assert!(
+                matches!(
+                    history_argument(Some(&history), Some(&only)),
+                    Err(Error::Usage(_))
+                ),
+                "{history} {only}"
+            );
+        }
+    }
+
+    #[test]
+    fn consent_sets_history_flags_only_for_selected_providers() {
+        let inherited: BTreeMap<String, String> = [("SYMBRAIN_USAGE_OPENCODE_HISTORY", "1")]
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+            .into();
+        let sel: BTreeSet<String> = ["claude", "codex", "grok"].map(str::to_owned).into();
+        let given = consent(&["claude", "codex", "opencode"], &["codex"]);
+        let env = child_environment(&inherited, Some(&sel), &BTreeMap::new(), &given);
+        let flags: Vec<&str> = env
+            .keys()
+            .filter(|k| k.contains("_HISTORY"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            flags,
+            [
+                "SYMBRAIN_USAGE_CLAUDE_HISTORY",
+                "SYMBRAIN_USAGE_CODEX_HISTORY",
+                "SYMBRAIN_USAGE_CODEX_HISTORY_ONLY",
+            ],
+            "unselected opencode and unconsented grok get nothing, inherited flags are gone"
+        );
+        // Without a selection nothing is consented.
+        let all = child_environment(&inherited, None, &BTreeMap::new(), &given);
+        assert!(!all.keys().any(|k| k.contains("_HISTORY")));
+    }
+
+    #[test]
+    fn history_rides_only_on_consented_rows() {
+        let report = format!(
+            r#"{{"schema_version":1,"providers":[
+          {{"id":"claude","display_name":"Claude","configured":true,"auth_status":{{"status":"available","detail":"x"}},
+           "snapshot":{{"provider_id":"claude","meters":[],"fetched_at":"2026-11-20T10:00:00Z","source":"oauth"}},"error":"","history":{HISTORY}}},
+          {{"id":"codex","display_name":"Codex","configured":true,"auth_status":{{"status":"available","detail":"x"}},"error":"history only","history":{HISTORY}}},
+          {{"id":"grok","display_name":"Grok","configured":false,"auth_status":{{"status":"missing","detail":"x"}},"error":"","history":{HISTORY}}}
+        ]}}"#
+        );
+        let fake = Fake::ok(&report);
+        let sel: BTreeSet<String> = ["claude", "codex", "grok"].map(str::to_owned).into();
+        let results = usage_report(
+            &fake,
+            &BTreeMap::new(),
+            Some(&sel),
+            &BTreeMap::new(),
+            &consent(&["claude", "grok"], &[]),
+        );
+        let history: Value = serde_json::from_str(HISTORY).unwrap();
+        assert_eq!(results[0]["history"], history);
+        assert!(results[0]["snapshot"].is_object());
+        assert!(results[1].get("history").is_none(), "codex has no consent");
+        assert_eq!(results[1]["error"], "history only");
+        assert_eq!(
+            results[2]["history"], history,
+            "consent also covers an unconfigured row"
+        );
+        assert_eq!(results[2]["error"], NOT_CONFIGURED);
+        // No consent at all: no history anywhere.
+        let plain = usage_report(
+            &fake,
+            &BTreeMap::new(),
+            Some(&sel),
+            &BTreeMap::new(),
+            &HistoryConsent::default(),
+        );
+        assert!(
+            plain
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|r| r.get("history").is_none())
         );
     }
 
@@ -983,7 +1213,14 @@ mod tests {
         let fake = Fake::ok("{}");
         let sel: BTreeSet<String> = ["Bad;rm".to_owned()].into();
         assert_eq!(
-            fetch_report(&fake, &BTreeMap::new(), Some(&sel), &BTreeMap::new()).err(),
+            fetch_report(
+                &fake,
+                &BTreeMap::new(),
+                Some(&sel),
+                &BTreeMap::new(),
+                &HistoryConsent::default()
+            )
+            .err(),
             Some(UsageError::InvalidValue("provider ID".into()))
         );
         assert!(fake.calls.borrow().is_empty());

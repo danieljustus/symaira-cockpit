@@ -91,6 +91,8 @@ pub enum Params {
         /// `None`: every catalog provider. `Some`: only these (validated IDs);
         /// an empty set asks nobody.
         providers: Option<std::collections::BTreeSet<String>>,
+        /// Recorded-history consent; only the app agent sets it (#454).
+        history: symcockpit_core::ai_usage::HistoryConsent,
     },
     /// A command of one of the newer areas (`areas.rs`).
     Area(AreaInput),

@@ -349,6 +349,16 @@ fn params_object(params: Option<&Value>) -> Result<Map<String, Value>, &'static 
     }
 }
 
+/// Recorded-history consent is the user's in-app choice (#454): only the app
+/// agent (`run_spec`) may pass it, so an MCP client can never opt itself in.
+fn without_app_consent(tool: &Tool, mut arguments: Map<String, Value>) -> Map<String, Value> {
+    if tool.spec.name == "ai-usage" {
+        arguments.remove("history");
+        arguments.remove("history_only");
+    }
+    arguments
+}
+
 pub struct Server<'a> {
     app: &'a App,
     ctx: &'a Context<'a>,
@@ -444,7 +454,7 @@ impl<'a> Server<'a> {
             .find(|t| t.name == name)
             .ok_or_else(|| (INTERNAL_ERROR, format!("Unknown tool '{name}'.")))?;
         let text = self
-            .run_tool(tool, &arguments)
+            .run_tool(tool, &without_app_consent(tool, arguments))
             .map_err(|e| (INTERNAL_ERROR, e.to_string()))?;
         Ok(json!({"content": [{"type": "text", "text": text}], "isError": false}))
     }
@@ -502,6 +512,10 @@ impl<'a> Server<'a> {
             "ai-usage" => Params::AiUsage {
                 providers: symcockpit_core::ai_usage::providers_argument(
                     arguments.get("providers"),
+                )?,
+                history: symcockpit_core::ai_usage::history_argument(
+                    arguments.get("history"),
+                    arguments.get("history_only"),
                 )?,
             },
             _ => Params::None,

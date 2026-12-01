@@ -24,6 +24,13 @@
   and the last usage stays instead of turning into provider errors.
 
 ### Fixed
+- AI usage shows the consent-based recorded history again (#454). Since the app reads usage
+  through the Cockpit agent, the history of the providers the user consented to (Grok,
+  opencode, Claude, Codex) was never requested, and a history in the agent's reply would
+  not have decoded. The app now sends its consent with the request (`history`,
+  `history_only`), the agent sets symbrain's history flags for those selected providers
+  only and passes the history through for consented rows. The consent is the app's: MCP
+  clients cannot set it. An invalid history is dropped without losing the row's quota data.
 - AI usage asks symbrain only for the providers enabled in the app (#394). The app called the
   agent's `ai-usage` without a selection, so symbrain discovered and queried every catalog
   provider, including disabled ones, and the app dropped the extra rows afterwards. The app

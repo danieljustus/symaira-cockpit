@@ -19,6 +19,20 @@ public struct AIUsageService: @unchecked Sendable {
             self.history = history
             self.accounts = accounts
         }
+
+        private enum CodingKeys: String, CodingKey {
+            case providerID, snapshot, error, history, accounts
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            providerID = try container.decode(String.self, forKey: .providerID)
+            snapshot = try container.decodeIfPresent(AIUsageSnapshot.self, forKey: .snapshot)
+            error = try container.decodeIfPresent(String.self, forKey: .error)
+            // An invalid optional history must not discard usable quota data.
+            history = try? container.decodeIfPresent(AIUsageRecordedHistory.self, forKey: .history)
+            accounts = try container.decodeIfPresent([AIUsageAccount].self, forKey: .accounts)
+        }
     }
 
     /// The error reported for a provider symbrain lists as unconfigured.

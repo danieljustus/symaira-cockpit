@@ -33,6 +33,11 @@ public enum AgentDecoding {
         decoder.keyDecodingStrategy = .custom { path in
             let key = path.last!
             if key.intValue != nil { return key }
+            // The recorded history (#454) is Brain's contract, decoded with its own
+            // snake_case coding keys: everything under a `history` key stays as sent.
+            if path.dropLast().contains(where: { $0.intValue == nil && $0.stringValue == "history" }) {
+                return AnyKey(key.stringValue)
+            }
             var camel = camelCase(key.stringValue)
             if let capitals = acronymKeys[camel] {
                 camel = capitals

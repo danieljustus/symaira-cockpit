@@ -26,8 +26,10 @@ automated, and none of it has been run yet.
     sleep and wake (#423). Still to check after waking the Mac: is the boost still
     on, does `pmset -g batt` still say the battery is not charging at the limit?
   - **AI usage:** the app passes its enabled providers to the agent's `ai-usage`
-    (`providers`), which asks symbrain for those only; the consent-based
-    recorded-history readers and the snapshot cache are not available through the agent.
+    (`providers`), which asks symbrain for those only. The consent-based recorded
+    history (Grok, opencode, Claude, Codex) travels with it as `history` /
+    `history_only` (#454); MCP clients cannot set them. The snapshot cache is not
+    available through the agent.
   - **Brightness keys** (opt-in): the key is answered by the agent only if it
     replies within 0.3 s; otherwise macOS handles it.
 

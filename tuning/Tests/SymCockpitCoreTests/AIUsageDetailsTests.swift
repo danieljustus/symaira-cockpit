@@ -35,6 +35,35 @@ final class AIUsageDetailsTests: XCTestCase {
                        ["Billed to organization acme"])
     }
 
+    /// #454: a consented history keeps Brain's snake_case keys through the agent
+    /// decoding, and an invalid one is dropped without losing the row's quota data.
+    func testTheAgentsRecordedHistoryDecodesAndAnInvalidOneKeepsTheRow() throws {
+        let history = #"""
+        {"scope":"local_machine","attribution":"unattributed","currency":"USD","cost_basis":"recorded",
+         "timezone":"Europe/Berlin","status":"available","excluded_events":0,
+         "daily":[{"key":"2026-11-30","models":[{"model":"claude-opus","events":2,"missing_tokens":0,
+           "missing_cost":0,"tokens":"1200","recorded_cost":"0.5"}]}],"periods":[]}
+        """#
+        let output = """
+        [{"provider_id":"claude","snapshot":{"provider_id":"claude","meters":[],"fetched_at":816861600.0,"source":"oauth"},
+          "history":\(history)},
+         {"provider_id":"codex","snapshot":{"provider_id":"codex","meters":[],"fetched_at":816861600.0,"source":"oauth"},
+          "history":{"scope":"cloud"}}]
+        """
+        let json = try JSONDecoder().decode(AgentJSON.self, from: Data(output.utf8))
+        let results = try AgentDecoding.decode([AIUsageService.ProviderResult].self, from: json)
+        let claude = try XCTUnwrap(results.first)
+        XCTAssertEqual(claude.providerID, "claude")
+        XCTAssertEqual(claude.history?.excludedEvents, 0)
+        XCTAssertEqual(claude.history?.daily.first?.models.first?.missingTokens, 0)
+        XCTAssertEqual(claude.history?.daily.first?.models.first?.recordedCost, "0.5")
+        let recorded = try XCTUnwrap(claude.history)
+        XCTAssertEqual(recorded.total(recorded.daily[0], cost: false), 1200)
+        let codex = results[1]
+        XCTAssertNil(codex.history, "an invalid history is dropped")
+        XCTAssertEqual(codex.snapshot?.providerID, "codex", "the quota data stays")
+    }
+
     func testOtherStatesReadPlainly() {
         let snapshot = AIUsageSnapshot(providerID: "copilot", meters: [], source: "api")
         var withExtras = snapshot
