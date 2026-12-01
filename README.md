@@ -370,7 +370,9 @@ same report. The app sends its enabled providers with every request (an
 optional `providers` array, which the frozen v0.12 schema of `get_ai_usage`
 does not advertise), so symbrain only discovers and queries those. Without a
 provider argument the CLI and the MCP `get_ai_usage` tool query every catalog
-provider regardless of the app's selection.
+provider regardless of the app's selection. The local cost-history consent
+travels the same way (`history`, `history_only`) and only from the app: MCP
+clients cannot set it, so they never receive recorded history.
 
 ## Commands
 

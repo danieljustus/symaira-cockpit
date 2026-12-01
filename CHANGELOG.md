@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.14.0] (2026-12-01)
+
 ### Added
 - AI usage Privacy Mode (#451): with *Hide usage while the screen is shared or recorded* on,
   a screen share or recording hides the AI values in the menu bar, redacts the provider
