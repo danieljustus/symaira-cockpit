@@ -40,9 +40,10 @@ struct NotchHUDView: View {
     let openCockpitTitle: String
     /// A click on the strip: opens the card, or closes it again.
     let onToggle: () -> Void
-    /// The silhouette while the HUD is pulled off the bezel (#375), the bezel
-    /// contact relative to the strip's top centre, and how pointed the free
-    /// drop still is. Resting values draw the plain bezel shape.
+    /// The silhouette while the HUD is pulled off the bezel (#375), where the
+    /// neck holds on relative to the strip's top centre (``HUDDragState/contact``:
+    /// the bottom of the camera housing once the neck forms), and how pointed
+    /// the free drop still is. Resting values draw the plain bezel shape.
     var liquid: HUDLiquidState = .resting
     var pull: CGSize = .zero
     var point: CGFloat = 0
@@ -59,15 +60,18 @@ struct NotchHUDView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
             background
-                .overlay(
+                .overlay {
                     // Only the bottom edge is drawn: the top edge is the
                     // physical bezel, and a line there would give the illusion
-                    // away.
-                    shape.strokeBorder(
-                        isExpanded ? SymairaTheme.line(for: colorScheme) : Color.clear,
-                        lineWidth: contrast == .increased ? 2 : 1
-                    )
-                )
+                    // away. Pulled off, the line follows the drop.
+                    let line = isExpanded ? SymairaTheme.line(for: colorScheme) : Color.clear
+                    let width: CGFloat = contrast == .increased ? 2 : 1
+                    if liquid == .resting {
+                        shape.strokeBorder(line, lineWidth: width)
+                    } else {
+                        liquidShape.stroke(line, lineWidth: width)
+                    }
+                }
                 // The flare lives outside the frame the readouts were laid out
                 // in. Negative padding is what buys it that room without
                 // taking a single point away from the shoulders.

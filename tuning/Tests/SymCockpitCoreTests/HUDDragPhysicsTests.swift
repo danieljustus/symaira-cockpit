@@ -54,10 +54,11 @@ final class HUDDragPhysicsTests: XCTestCase {
 
     // MARK: - Attached
 
-    func testAtRestTheHUDHasNotMovedAndIsNotStretched() {
+    func testAtRestTheHUDHasNotMovedAndIsNotDeformed() {
         let state = HUDDragPhysics.resolve(translation: .zero, dock: .notch)
         XCTAssertEqual(state.offset, .zero)
-        XCTAssertEqual(state.stretch, CGSize(width: 1, height: 1))
+        XCTAssertEqual(state.liquid, .resting)
+        XCTAssertEqual(state.contact, .zero)
         XCTAssertFalse(state.isDetached)
         // The gesture exists even at zero translation; the view needs to know
         // that so it tracks rather than springs.
@@ -78,31 +79,22 @@ final class HUDDragPhysicsTests: XCTestCase {
             translation: translation(0, HUDDragPhysics.detachDistance - 1),
             dock: .notch
         )
-        XCTAssertEqual(state.stretch, CGSize(width: 1, height: 1))
         XCTAssertLessThan(state.liquid.neckWidth, 0.4)
         XCTAssertFalse(state.liquid.isPinchedOff)
         XCTAssertFalse(state.isDetached)
     }
 
-    /// An edge dock is anchored on a side, so the axes swap: pulling it inward
-    /// is what stretches it.
-    func testPullingAnEdgeDockInwardStretchesItHorizontally() {
-        let state = HUDDragPhysics.resolve(
-            translation: translation(-(HUDDragPhysics.detachDistance - 1), 0),
-            dock: .right(.center)
-        )
-        XCTAssertGreaterThan(state.stretch.width, 1)
-        XCTAssertLessThan(state.stretch.height, 1)
-    }
-
-    func testStretchNeverExceedsTheDeclaredMaximum() {
-        for distance in stride(from: CGFloat(0), through: HUDDragPhysics.detachDistance, by: 0.5) {
-            let state = HUDDragPhysics.resolve(translation: translation(-distance, 0), dock: .right(.center))
-            XCTAssertLessThanOrEqual(
-                state.stretch.width,
-                1 + HUDDragPhysics.maxStretch + 0.0001
-            )
-            XCTAssertGreaterThan(state.stretch.height, 0, "the HUD collapsed to nothing")
+    /// An edge dock drips inward the way the notch drips down (#375): the
+    /// same stages, with the contact on the screen edge it is parked against.
+    func testPullingAnEdgeDockInwardTurnsItIntoADrop() {
+        for (dock, pull) in [(HUDDock.right(.center), translation(-30, 0)), (.left(.center), translation(30, 0))] {
+            let state = HUDDragPhysics.resolve(translation: pull, dock: dock)
+            XCTAssertFalse(state.isDetached)
+            XCTAssertLessThan(state.liquid.neckWidth, 0.7, "\(dock.storageKey): no neck")
+            // The contact stays on the screen edge: the offset, negated.
+            XCTAssertEqual(state.contact.width, -state.offset.width, accuracy: 0.001)
+            XCTAssertEqual(state.contact.height, 0, accuracy: 0.001)
+            XCTAssertGreaterThan(state.offset.width * dock.inward.width, 0, "moved away from the edge")
         }
     }
 
@@ -143,12 +135,11 @@ final class HUDDragPhysicsTests: XCTestCase {
         XCTAssertEqual(far.offset.height - near.offset.height, 100, accuracy: 0.001)
     }
 
-    /// Free of the bezel there is nothing left to stretch against, so the
-    /// tension is gone and the view's spring takes the shape back to square.
-    func testADetachedHUDCarriesNoTension() {
+    /// Free of the bezel the drop has nothing to hold on to.
+    func testADetachedHUDIsAFreeDrop() {
         let state = HUDDragPhysics.resolve(translation: translation(120, 90), dock: .notch)
         XCTAssertTrue(state.isDetached)
-        XCTAssertEqual(state.stretch, CGSize(width: 1, height: 1))
+        XCTAssertEqual(state.liquid, .pinchedOff)
     }
 
     /// Whatever direction it is pulled, the HUD ends up on the line between
@@ -168,12 +159,12 @@ final class HUDDragPhysicsTests: XCTestCase {
         }
     }
 
-    // MARK: - Which way each dock stretches
+    // MARK: - Which way is away from each dock's edge
 
-    func testOnlyTheNotchIsAnchoredAlongItsHorizontalEdge() {
-        XCTAssertTrue(HUDDock.notch.stretchesVertically)
+    func testEachDockPullsAwayFromItsOwnEdge() {
+        XCTAssertEqual(HUDDock.notch.inward, translation(0, 1))
         for dock in HUDDock.edgeCases {
-            XCTAssertFalse(dock.stretchesVertically, "\(dock.storageKey) stretched the wrong way")
+            XCTAssertEqual(dock.inward, translation(dock.isRightEdge ? -1 : 1, 0), dock.storageKey)
         }
     }
 
@@ -244,12 +235,62 @@ final class HUDDragPhysicsTests: XCTestCase {
         XCTAssertEqual(after.liquid, .pinchedOff)
     }
 
-    /// The edge docks keep their plain stretch; the drop is the notch's.
-    func testTheEdgeDocksKeepTheirShape() {
-        let state = HUDDragPhysics.resolve(translation: translation(-20, 0), dock: .left(.center))
-        XCTAssertEqual(state.liquid, .resting)
-        let detached = HUDDragPhysics.resolve(translation: translation(80, 0), dock: .left(.center))
-        XCTAssertEqual(detached.liquid, .resting)
+    // MARK: - Coming out from behind the camera housing (#375)
+
+    /// A collapsed notch HUD: menu bar 32 pt deep, cutout 185 of 281 pt.
+    private let notch = HUDHousing(depth: 32, widthFraction: 185.0 / 281.0)
+
+    private func notchState(_ progress: CGFloat) -> HUDDragState {
+        HUDDragPhysics.resolve(
+            translation: translation(0, progress * HUDDragPhysics.detachDistance(for: notch)),
+            dock: .notch, housing: notch
+        )
+    }
+
+    /// Before it pinches off the HUD has come out past the housing by the
+    /// neck's length: neck, pear and pinch are below the camera, not behind it.
+    func testTheNotchHUDComesOutBelowTheHousingBeforeItPinches() {
+        let lastAttached = notchState(0.999)
+        XCTAssertFalse(lastAttached.isDetached)
+        XCTAssertGreaterThan(lastAttached.offset.height, notch.depth + HUDDragPhysics.neckTravel - 0.1)
+        XCTAssertEqual(lastAttached.contact.height + lastAttached.offset.height, notch.depth, accuracy: 0.01,
+                       "the neck holds on to the housing's bottom edge")
+        XCTAssertTrue(notchState(1).isDetached)
+    }
+
+    /// Wider than the housing, the contact holds on to the screen edge beside
+    /// it; only once it has narrowed to the housing does it slide down, and it
+    /// never runs ahead of the body.
+    func testTheContactSlidesDownTheHousingOnlyOnceItIsNarrowEnough() {
+        var previousDepth: CGFloat = 0
+        for progress in stride(from: CGFloat(0.005), to: 1, by: 0.005) {
+            let state = notchState(progress)
+            let depth = state.contact.height + state.offset.height
+            if state.liquid.neckWidth > notch.widthFraction + 0.001 {
+                XCTAssertEqual(depth, 0, accuracy: 0.001, "left the screen edge too early at \(progress)")
+            }
+            XCTAssertGreaterThanOrEqual(depth, previousDepth - 1e-9, "contact went back up at \(progress)")
+            XCTAssertLessThanOrEqual(depth, state.offset.height + 1e-9, "contact below the body at \(progress)")
+            XCTAssertLessThan(depth - previousDepth, 2, "contact jumped at \(progress)")
+            previousDepth = depth
+        }
+    }
+
+    /// Behind a housing the band is softer but still never outruns the
+    /// pointer, the travel stays continuous across the pinch, and a bare edge
+    /// keeps exactly the old band.
+    func testTheHousingBandLagsThePointerAndMeetsTheFreeDrop() {
+        XCTAssertEqual(HUDDragPhysics.resistance(for: .none), HUDDragPhysics.resistance, accuracy: 1e-9)
+        XCTAssertEqual(HUDDragPhysics.detachDistance(for: .none), HUDDragPhysics.detachDistance)
+        for depth in [CGFloat(24), 32, 38, 60] {
+            XCTAssertLessThan(HUDDragPhysics.resistance(for: HUDHousing(depth: depth, widthFraction: 0.6)), 1)
+        }
+        let limit = HUDDragPhysics.detachDistance(for: notch)
+        let before = HUDDragPhysics.resolve(translation: translation(0, limit - 0.001), dock: .notch, housing: notch)
+        let after = HUDDragPhysics.resolve(translation: translation(0, limit), dock: .notch, housing: notch)
+        XCTAssertEqual(before.offset.height, after.offset.height, accuracy: 0.01)
+        XCTAssertFalse(HUDDragPhysics.release(translation: translation(0, 60), predictedEndTranslation: translation(0, 62),
+                                              housing: notch).detaches, "a bare edge would have let go here")
     }
 
     // MARK: - Release uses the pointer's velocity

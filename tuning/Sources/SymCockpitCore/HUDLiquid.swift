@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// The notch HUD's silhouette while it is pulled off the bezel (#375).
+/// The HUD's silhouette while it is pulled off its edge (#375).
 ///
 /// Modelled on a drop of liquid leaving an edge, analysed frame by frame from
 /// Apple's iPadOS 27 Siri orb (issue #375): the contact with the edge starts as
@@ -74,6 +74,40 @@ public struct HUDLiquidState: Equatable, Sendable {
             return lower.state.interpolated(to: upper.state, by: t)
         }
         return keyframes[keyframes.count - 1].state
+    }
+
+    /// How far down a housing the contact sits at `progress`, 0...1.
+    ///
+    /// While the contact is wider than the housing it holds on to the screen
+    /// edge beside it (the lens and half dome hang from the bezel). Once it has
+    /// narrowed to the housing's width it slides down the housing's sides,
+    /// over ``contactDescent`` of progress, to its bottom edge — the only place
+    /// a neck under the camera can be seen. Hidden behind the housing, the
+    /// slide itself never shows, and the silhouette stays continuous.
+    public static func contactDepth(progress: CGFloat, housingWidth: CGFloat) -> CGFloat {
+        guard progress > 0, housingWidth > 0 else { return 0 }
+        let start = contactDescentStart(housingWidth: housingWidth)
+        guard start < 1 else { return 0 }
+        let window = min(contactDescent, 1 - start)
+        return smoothstep((progress - start) / window)
+    }
+
+    /// Progress over which the contact slides down the housing.
+    static let contactDescent: CGFloat = 0.12
+
+    /// The first progress at which the neck is no wider than the housing.
+    /// 1 when the neck never gets that narrow before the pinch.
+    static func contactDescentStart(housingWidth: CGFloat) -> CGFloat {
+        guard housingWidth < 1 else { return 0 }
+        guard housingWidth >= pinchNeck else { return 1 }
+        // The neck only narrows with progress, so a bisection finds it.
+        var low: CGFloat = 0
+        var high: CGFloat = 1
+        for _ in 0..<32 {
+            let mid = (low + high) / 2
+            if attached(progress: mid).neckWidth <= housingWidth { high = mid } else { low = mid }
+        }
+        return high
     }
 
     /// The named stage at `progress`.

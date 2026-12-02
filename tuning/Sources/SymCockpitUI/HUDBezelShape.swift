@@ -39,24 +39,41 @@ struct HUDBezelShape: InsettableShape {
         let bounds = rect.insetBy(dx: insetAmount, dy: insetAmount)
         guard bounds.width > 0, bounds.height > 0 else { return Path() }
 
+        return Self.oriented(anchor, in: bounds, topAnchoredPath(in:))
+    }
+
+    /// Builds a path with its anchored side along the top of a rect, then
+    /// turns it onto `anchor`'s side of `bounds`.
+    ///
+    /// A quarter turn clockwise takes the top edge onto the trailing one, so
+    /// one construction serves every dock — built in a rect with its
+    /// dimensions swapped, then rotated back into place.
+    static func oriented(_ anchor: Anchor, in bounds: CGRect, _ build: (CGRect) -> Path) -> Path {
         switch anchor {
         case .top:
-            return topAnchoredPath(in: bounds)
+            return build(bounds)
         case .trailing:
-            // A quarter turn clockwise takes the top edge onto the trailing
-            // one, so the same path serves both — built in a rect with its
-            // dimensions swapped, then rotated back into place.
-            return topAnchoredPath(in: CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width))
+            return build(CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width))
                 .applying(
                     CGAffineTransform(translationX: bounds.maxX, y: bounds.minY)
                         .rotated(by: .pi / 2)
                 )
         case .leading:
-            return topAnchoredPath(in: CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width))
+            return build(CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width))
                 .applying(
                     CGAffineTransform(translationX: bounds.minX, y: bounds.maxY)
                         .rotated(by: -.pi / 2)
                 )
+        }
+    }
+
+    /// A vector in the stage's coordinates expressed in the frame
+    /// ``oriented(_:in:_:)`` builds in, where y points away from the anchor.
+    static func local(_ vector: CGSize, for anchor: Anchor) -> CGSize {
+        switch anchor {
+        case .top: vector
+        case .leading: CGSize(width: -vector.height, height: vector.width)
+        case .trailing: CGSize(width: vector.height, height: -vector.width)
         }
     }
 

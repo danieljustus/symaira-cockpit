@@ -69,10 +69,6 @@ struct HUDDockView: View {
 
             hud
                 .frame(width: target.width, height: target.height)
-                // Applied before `.position`, and anchored at the edge the HUD
-                // is parked against, so the stretch peels the shape away from
-                // the bezel instead of scaling it about its own middle.
-                .scaleEffect(drag.stretch, anchor: stretchAnchor)
                 .position(x: target.midX, y: target.midY)
                 .offset(drag.offset)
                 .animation(HUDMotion.dock, value: dock)
@@ -82,8 +78,8 @@ struct HUDDockView: View {
                 // property springs home. Choosing the animation from
                 // `drag.isActive` is what lets one modifier do both.
                 .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.offset)
-                .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.stretch)
                 .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.liquid)
+                .animation(drag.isActive ? HUDMotion.track : HUDMotion.release, value: drag.contact)
         }
         .frame(width: metrics.frame.width, height: metrics.frame.height, alignment: .topLeading)
         .coordinateSpace(.named(Self.stageSpace))
@@ -129,14 +125,23 @@ struct HUDDockView: View {
         return min(width ?? 0, max(0, (target.width - notchWidth) / 2))
     }
 
-    /// The edge the HUD is attached to, and therefore the point a stretch must
-    /// hold still.
-    private var stretchAnchor: UnitPoint {
-        switch dock {
-        case .notch: .top
-        case .left: .leading
-        case .right: .trailing
-        }
+    /// The camera housing the notch HUD has to come out from behind before its
+    /// neck can be seen (#375). The housing is as deep as the menu bar strip
+    /// (`safeAreaInsets.top`) and as wide as the cutout. A bare edge has none.
+    private var housing: HUDHousing {
+        guard dock == .notch, target.width > 0, notchWidth > 0 else { return .none }
+        return HUDHousing(depth: menuBarHeight, widthFraction: notchWidth / target.width)
+    }
+
+    /// Reduce Motion keeps the translation and drops the deformation: the HUD
+    /// moves, it does not turn liquid.
+    private var liquid: HUDLiquidState {
+        reduceMotion ? .resting : drag.liquid
+    }
+
+    /// How pointed the free drop still is: 1 right at the pinch, 0 rounded.
+    private var point: CGFloat {
+        roundedOut ? 0 : 1
     }
 
     /// Opening the card is a longer gesture than peeking, and using one curve
@@ -171,11 +176,9 @@ struct HUDDockView: View {
                     openCockpit: openCockpit,
                     openCockpitTitle: openCockpitTitle,
                     onToggle: onToggle,
-                    // Reduce Motion keeps the translation and drops the
-                    // deformation: the HUD moves, it does not turn liquid.
-                    liquid: reduceMotion ? .resting : drag.liquid,
-                    pull: CGSize(width: -drag.offset.width, height: -drag.offset.height),
-                    point: roundedOut ? 0 : 1
+                    liquid: liquid,
+                    pull: drag.contact,
+                    point: point
                 )
             } else {
                 edge
@@ -198,10 +201,12 @@ struct HUDDockView: View {
         // the drag never starts, so the click is unambiguous.
         DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.stageSpace))
             .updating($drag) { value, state, _ in
-                state = HUDDragPhysics.resolve(translation: value.translation, dock: dock)
+                state = HUDDragPhysics.resolve(translation: value.translation, dock: dock, housing: housing)
             }
             .onChanged { value in
-                let detached = HUDDragPhysics.resolve(translation: value.translation, dock: dock).isDetached
+                let detached = HUDDragPhysics.resolve(
+                    translation: value.translation, dock: dock, housing: housing
+                ).isDetached
                 if detached, !roundedOut {
                     withAnimation(.easeOut(duration: 0.05)) { roundedOut = true }
                 } else if !detached, roundedOut {
@@ -216,7 +221,8 @@ struct HUDDockView: View {
                 // release short of the detach distance settles back home.
                 let release = HUDDragPhysics.release(
                     translation: value.translation,
-                    predictedEndTranslation: value.predictedEndTranslation
+                    predictedEndTranslation: value.predictedEndTranslation,
+                    housing: housing
                 )
                 let drop = CGPoint(
                     x: value.startLocation.x + release.dropTranslation.width,
@@ -248,17 +254,22 @@ struct HUDDockView: View {
             }
         }
         .background {
-            (presentation == .expanded ? SymairaTheme.surfaceOpaque(for: colorScheme) : Color.black)
-                .clipShape(edgeShape)
-                .overlay(
+            // Filled rather than clipped, like the notch: pulled off the edge
+            // the neck reaches outside the frame, back to the screen edge.
+            edgeLiquidShape
+                .fill(presentation == .expanded ? SymairaTheme.surfaceOpaque(for: colorScheme) : HUDBezel.black)
+                .overlay {
                     // Only the inward edges are drawn. A line along the screen
                     // edge would trace the outline of a window, which is the
                     // one thing this must never look like.
-                    edgeShape.strokeBorder(
-                        presentation == .expanded ? SymairaTheme.line(for: colorScheme) : Color.clear,
-                        lineWidth: contrast == .increased ? 2 : 1
-                    )
-                )
+                    let line = presentation == .expanded ? SymairaTheme.line(for: colorScheme) : Color.clear
+                    let width: CGFloat = contrast == .increased ? 2 : 1
+                    if liquid == .resting {
+                        edgeShape.strokeBorder(line, lineWidth: width)
+                    } else {
+                        edgeLiquidShape.stroke(line, lineWidth: width)
+                    }
+                }
                 // Room for the flare, taken from outside the frame rather than
                 // out of the card's own height.
                 .padding(.vertical, -HUDBezel.cornerRadius)
@@ -286,6 +297,19 @@ struct HUDDockView: View {
             anchor: dock.isRightEdge ? .trailing : .leading,
             flare: HUDBezel.cornerRadius,
             innerRadius: innerRadius
+        )
+    }
+
+    /// The edge HUD's silhouette while it is pulled off the edge (#375): the
+    /// notch's drop, turned onto the dock's side. At rest it is ``edgeShape``.
+    private var edgeLiquidShape: HUDLiquidShape {
+        HUDLiquidShape(
+            anchor: edgeShape.anchor,
+            liquid: liquid,
+            pull: drag.contact,
+            point: point,
+            flareRadius: HUDBezel.cornerRadius,
+            innerRadius: edgeShape.innerRadius
         )
     }
 

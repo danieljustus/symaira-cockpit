@@ -1,7 +1,7 @@
 import SwiftUI
 import SymCockpitCore
 
-/// The notch HUD's silhouette while it is pulled off the bezel (#375).
+/// The HUD's silhouette while it is pulled off its edge (#375).
 ///
 /// Draws ``HUDLiquidState``: the body (the HUD's own frame) hangs from a
 /// contact with the bezel, and the curve between them runs from the resting
@@ -9,18 +9,23 @@ import SymCockpitCore
 /// to a pear whose neck pinches off. Once free, the body is a capsule whose top
 /// comes to a point at the pinch and rounds out (``point`` from 1 to 0).
 ///
-/// At ``HUDLiquidState/resting`` the path is the same as ``HUDBezelShape``'s
-/// top-anchored one (its quadratic corners are drawn as the equivalent cubics),
+/// Built top-anchored and turned onto the dock's side like ``HUDBezelShape``,
+/// so the edge docks drip inward exactly as the notch drips down.
+///
+/// At ``HUDLiquidState/resting`` the path is the same as ``HUDBezelShape``'s (its quadratic corners are drawn as the equivalent cubics),
 /// so picking the HUD up and letting it settle never jumps.
 ///
 /// The contact lies *outside* the shape's rect once the body is pulled away:
-/// ``pull`` is where the bezel contact sits relative to the body's top centre.
+/// ``pull`` is where the contact sits relative to the centre of the body's
+/// anchored side, in stage coordinates (``HUDDragState/contact``).
 /// Fill it rather than clipping a view to it, or the neck is cut off.
 struct HUDLiquidShape: Shape {
     /// Hand the shape the body's frame grown by `flareRadius` on both sides,
     /// like ``HUDBezelShape``: the resting flare lives outside the content.
+    var anchor: HUDBezelShape.Anchor = .top
     var liquid: HUDLiquidState
-    /// Bezel contact relative to the body's top centre; the drag offset negated.
+    /// Contact relative to the centre of the body's anchored side, in stage
+    /// coordinates.
     var pull: CGSize
     /// 1 right at the pinch-off, 0 once the free shape has rounded out.
     var point: CGFloat
@@ -51,6 +56,12 @@ struct HUDLiquidShape: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
+        HUDBezelShape.oriented(anchor, in: rect) { local in
+            topAnchoredPath(in: local, pull: HUDBezelShape.local(pull, for: anchor))
+        }
+    }
+
+    private func topAnchoredPath(in rect: CGRect, pull: CGSize) -> Path {
         let f = max(0, min(flareRadius, rect.width / 4))
         let body = rect.insetBy(dx: f, dy: 0)
         guard body.width > 0, body.height > 0 else { return Path() }
@@ -59,11 +70,11 @@ struct HUDLiquidShape: Shape {
         let rb = innerRadius + (capsule - innerRadius) * clamp(liquid.bottomRounding)
         return liquid.isPinchedOff
             ? freeBody(body, bottomRadius: rb, topRadius: capsule)
-            : attachedBody(body, flare: f, bottomRadius: rb)
+            : attachedBody(body, flare: f, bottomRadius: rb, pull: pull)
     }
 
     /// Body plus neck up to the bezel contact.
-    private func attachedBody(_ body: CGRect, flare f: CGFloat, bottomRadius rb: CGFloat) -> Path {
+    private func attachedBody(_ body: CGRect, flare f: CGFloat, bottomRadius rb: CGFloat, pull: CGSize) -> Path {
         let height = body.height
         let cx = body.midX + pull.width
         let contactY = body.minY + min(0, pull.height)
