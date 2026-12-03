@@ -311,8 +311,10 @@ the status item while it runs. It opens in two steps rather than one: the
 pointer reaching it widens the shoulders for a readout or two more, and a click
 unfolds the full card — every readout you placed there, plus a way into the
 panel or the window. A second click, or moving away, puts it back. Dragged, it
-resists and stretches for a moment before it comes off the bezel, and springs
-back if you let go near nothing.
+resists and leaves the bezel like a drop: it comes out from under the camera,
+grows a neck and pinches off. Let go before that and it settles back into the
+notch; a flick carries it off early, and it springs back if you let go near
+nothing.
 
 **HUD content** below it decides what is on the HUD: per readout, whether it
 appears, which side it sits on, and how far the HUD has to be open before it

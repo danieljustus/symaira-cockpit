@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.0] (2026-12-03)
+
 ### Changed
 - HUD drag (#375): pulling the HUD off the notch or a screen side now deforms it like a drop
   instead of stretching it. It hangs from the edge through a flat lens and a half dome,
