@@ -10,12 +10,12 @@ concurrency:
   cancel-in-progress: true
 
 # Swift-only by construction: every package in this repository is Swift.
-# macos-latest because the code drives AppKit/IOKit/AX and needs a macOS SDK
-# to build under analysis at all.
+# xcode-27 because the code drives AppKit/IOKit/AX and needs a macOS SDK to
+# build under analysis at all, and the newest stable Xcode is what ships.
 jobs:
   analyze:
     name: Analyze
-    runs-on: macos-latest
+    runs-on: xcode-27
     permissions:
       security-events: write
       packages: read
@@ -26,11 +26,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Select toolchain
+      - name: Select newest stable Xcode
         run: |
-          if [ -d /Applications/Xcode-beta.app/Contents/Developer ]; then
-            echo "DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer" >> "$GITHUB_ENV"
-          fi
+          XCODE=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$XCODE/Contents/Developer" xcodebuild -version
 
       # Resolve the locked SwiftPM graph before CodeQL installs its build
       # tracer. SwiftPM's resolver can otherwise block on macOS 26 while the

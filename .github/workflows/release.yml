@@ -102,7 +102,7 @@ jobs:
   # ---------------------------------------------------------------------------
   release-macos-app:
     name: Signed and notarized Symaira Cockpit.app
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: release
     needs: release
     permissions:
@@ -110,10 +110,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Select Xcode 26
+      - name: Select newest stable Xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
-          xcode-version: '26.4.1'
+          xcode-version: latest-stable
 
       - name: Verify Xcode toolchain
         run: |
