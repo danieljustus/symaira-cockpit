@@ -71,6 +71,20 @@ final class HUDLiquidDragTests: XCTestCase {
         XCTAssertGreaterThan(notchPath(0.99).boundingRect.maxY - depth, body.height + 10)
     }
 
+    /// The flat notch HUD does not narrow into a flat cone ending in thin wing
+    /// tips (#463): at the last attached frame both ends are full capsule
+    /// ends, and the neck below the housing is at least half as long as the
+    /// housing is deep.
+    func testTheNotchPearKeepsRoundEndsAndATallNeck() {
+        let state = notchState(0.99)
+        let path = notchPath(0.99)
+        let left = (stage.width - body.width) / 2 + state.offset.width
+        for x in [left + body.height / 2, left + body.width - body.height / 2] {
+            XCTAssertEqual(filledHeight(path, at: x), body.height, accuracy: 1, "round end at x = \(x)")
+        }
+        XCTAssertGreaterThanOrEqual(state.offset.height - depth, depth / 2, "neck length")
+    }
+
     /// While the contact is wider than the housing the HUD still hangs from
     /// the screen edge beside the camera (lens, half dome).
     func testTheLensHangsFromTheScreenEdgeBesideTheHousing() {

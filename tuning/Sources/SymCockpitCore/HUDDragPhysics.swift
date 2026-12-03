@@ -120,18 +120,30 @@ public enum HUDDragPhysics {
     /// the length of the visible neck.
     public static var neckTravel: CGFloat { rubberBand(detachDistance) }
 
+    /// The neck's length under a housing (#463).
+    ///
+    /// The notch HUD is very wide and flat (about 281 × 32 pt), so a neck as
+    /// short as a bare edge's spreads the whole narrowing over a few points of
+    /// height and reads as a flat cone. Half the housing's depth on top gives
+    /// the neck the height to flare into the body like a stem. A bare edge
+    /// keeps ``neckTravel``.
+    public static func neckTravel(for housing: HUDHousing) -> CGFloat {
+        neckTravel + housing.depth / 2
+    }
+
     /// The pointer distance at which the HUD lets go.
     ///
-    /// Behind a housing the HUD has to travel the housing's depth *plus* the
-    /// neck before anything pinches; the pointer gets twice that depth on top
-    /// of the bare distance, which keeps the band softer than one-to-one.
+    /// Behind a housing the HUD has to travel the housing's depth *plus* a
+    /// longer neck before anything pinches; the pointer gets twice that extra
+    /// travel on top of the bare distance, which keeps the band softer than
+    /// one-to-one.
     public static func detachDistance(for housing: HUDHousing) -> CGFloat {
-        detachDistance + 2 * housing.depth
+        detachDistance + 2 * (attachedTravel(for: housing) - neckTravel)
     }
 
     /// The HUD's own travel at the pinch: past the housing, then the neck.
     public static func attachedTravel(for housing: HUDHousing) -> CGFloat {
-        housing.depth + neckTravel
+        housing.depth + neckTravel(for: housing)
     }
 
     /// The lag kept after detaching. At the threshold both branches of

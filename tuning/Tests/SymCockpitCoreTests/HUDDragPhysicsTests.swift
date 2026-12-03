@@ -252,7 +252,10 @@ final class HUDDragPhysicsTests: XCTestCase {
     func testTheNotchHUDComesOutBelowTheHousingBeforeItPinches() {
         let lastAttached = notchState(0.999)
         XCTAssertFalse(lastAttached.isDetached)
-        XCTAssertGreaterThan(lastAttached.offset.height, notch.depth + HUDDragPhysics.neckTravel - 0.1)
+        XCTAssertGreaterThan(lastAttached.offset.height, notch.depth + HUDDragPhysics.neckTravel(for: notch) - 0.1)
+        XCTAssertGreaterThan(HUDDragPhysics.neckTravel(for: notch), HUDDragPhysics.neckTravel,
+                             "the flat notch HUD gets a longer neck than a bare edge (#463)")
+        XCTAssertEqual(HUDDragPhysics.neckTravel(for: .none), HUDDragPhysics.neckTravel)
         XCTAssertEqual(lastAttached.contact.height + lastAttached.offset.height, notch.depth, accuracy: 0.01,
                        "the neck holds on to the housing's bottom edge")
         XCTAssertTrue(notchState(1).isDetached)

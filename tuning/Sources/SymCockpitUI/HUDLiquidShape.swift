@@ -86,34 +86,104 @@ struct HUDLiquidShape: Shape {
             max(clamp(liquid.flare) * f, clamp(liquid.shoulder) * height / 2),
             max(0, height - rb)
         )
+        // The body's top corners once the neck lands on its top edge (#463).
+        let rt = min(clamp(liquid.shoulder) * min(height / 2, body.width / 2), max(0, height - rb))
 
         var path = Path()
         let leftA = CGPoint(x: cx - contactHalf, y: contactY)
         let rightA = CGPoint(x: cx + contactHalf, y: contactY)
         path.move(to: leftA)
         path.addLine(to: rightA)
-        addNeck(to: &path, from: rightA, to: CGPoint(x: body.maxX, y: joinY), side: 1)
-        path.addLine(to: CGPoint(x: body.maxX, y: body.maxY - rb))
+        let bottomLimit = body.maxY - rb
+        let right = Landing(body: body, contact: rightA, joinY: joinY, topRadius: rt, bottomLimit: bottomLimit, side: 1,
+                            amount: topLanding(contact: rightA, side: 1, body: body))
+        addNeck(to: &path, from: rightA, to: right, side: 1, sideX: body.maxX)
+        path.addQuadCurve(to: right.cornerEnd, control: right.cornerControl)
+        path.addLine(to: CGPoint(x: body.maxX, y: bottomLimit))
         path.addQuadCurve(to: CGPoint(x: body.maxX - rb, y: body.maxY), control: CGPoint(x: body.maxX, y: body.maxY))
         path.addLine(to: CGPoint(x: body.minX + rb, y: body.maxY))
-        path.addQuadCurve(to: CGPoint(x: body.minX, y: body.maxY - rb), control: CGPoint(x: body.minX, y: body.maxY))
-        path.addLine(to: CGPoint(x: body.minX, y: joinY))
-        addNeck(to: &path, from: CGPoint(x: body.minX, y: joinY), to: leftA, side: -1, reversed: true)
+        path.addQuadCurve(to: CGPoint(x: body.minX, y: bottomLimit), control: CGPoint(x: body.minX, y: body.maxY))
+        let left = Landing(body: body, contact: leftA, joinY: joinY, topRadius: rt, bottomLimit: bottomLimit, side: -1,
+                           amount: topLanding(contact: leftA, side: -1, body: body))
+        path.addLine(to: left.cornerEnd)
+        path.addQuadCurve(to: left.point, control: left.cornerControl)
+        addNeck(to: &path, from: leftA, to: left, side: -1, sideX: body.minX, reversed: true)
         path.closeSubpath()
         return path
     }
 
-    /// One side's curve between the bezel contact `a` and the body side `b`.
+    /// Where one side's neck meets the body.
+    ///
+    /// On a body about as tall as it is wide (the edge docks) the neck runs
+    /// into the body's side at `joinY`. On a wide, flat one (the notch dock,
+    /// 281 × 32 pt) that made the narrowing a flat cone ending in thin wing
+    /// tips (#463), so there the neck lands on the body's top edge instead, as
+    /// a concave fillet, and the body keeps round capsule ends: a stem on a
+    /// drop. `amount` blends between the two. The corner leaves `point` in
+    /// ``direction``, which is also the neck's arrival direction, so the
+    /// outline stays smooth at every blend; at 0 the corner is a straight piece
+    /// of the side.
+    private struct Landing {
+        var point: CGPoint
+        var cornerControl: CGPoint
+        var cornerEnd: CGPoint
+        var amount: CGFloat
+        /// Unnormalised arrival direction at ``point``: down the side at 0,
+        /// outward along the top edge at 1.
+        var direction: CGVector
+
+        init(
+            body: CGRect, contact: CGPoint, joinY: CGFloat, topRadius rt: CGFloat,
+            bottomLimit: CGFloat, side: CGFloat, amount m: CGFloat
+        ) {
+            let sideX = side > 0 ? body.maxX : body.minX
+            let y = joinY + (body.minY - joinY) * m
+            // Never wider than the contact sits inside the side, or the neck
+            // would have to swing back out to reach the corner, and never
+            // deeper than the bottom corner leaves room for.
+            let r = max(0, min(rt, (sideX - contact.x) * side, bottomLimit - y))
+            point = CGPoint(x: sideX - side * m * r, y: y)
+            cornerEnd = CGPoint(x: sideX, y: y + r)
+            cornerControl = CGPoint(x: sideX, y: y + r * (1 - m))
+            amount = m
+            direction = CGVector(dx: side * m, dy: 1 - m)
+        }
+    }
+
+    /// How far a side's neck lands on the body's top edge, 0...1 (#463).
+    ///
+    /// Only where the neck would otherwise be a flat cone: it has to reach
+    /// further out (from the contact to the body's side) than down (from the
+    /// contact to the body's middle), fully at two and a half times. A steep
+    /// neck, or a contact still wider than the body (the resting flare), runs
+    /// into the side as before; a top landing there leaves a lip. And only on
+    /// a body at least three times as wide as it is tall, so the edge docks
+    /// keep their shape.
+    private func topLanding(contact: CGPoint, side: CGFloat, body: CGRect) -> CGFloat {
+        let sideX = side > 0 ? body.maxX : body.minX
+        let reach = max(0, (sideX - contact.x) * side)
+        let fall = max(1, body.minY - contact.y + body.height / 2)
+        let flat = smoothstep(clamp((reach / fall - 1) / 1.5))
+        let wide = smoothstep(clamp((body.width / max(body.height, 1) - 3) / 3))
+        return flat * wide
+    }
+
+    /// One side's curve between the bezel contact `a` and the body.
     ///
     /// Where the contact is wider than the body the curve leaves the bezel
     /// horizontally, inward: the concave flare (exactly the resting quadratic
     /// as a cubic). Where it is narrower it leaves vertically, downward, and
     /// swings out to the side: a neck. The start direction blends between the
     /// two across one flare radius, so there is no seam between the regimes.
-    private func addNeck(to path: inout Path, from start: CGPoint, to end: CGPoint, side: CGFloat, reversed: Bool = false) {
-        let a = reversed ? end : start
-        let b = reversed ? start : end
-        let overhang = (a.x - b.x) * side
+    /// It arrives at the landing in the landing's ``Landing/direction``: down
+    /// the side, or along the top edge for a neck landing there (#463).
+    private func addNeck(
+        to path: inout Path, from a: CGPoint, to landing: Landing, side: CGFloat, sideX: CGFloat,
+        reversed: Bool = false
+    ) {
+        let b = landing.point
+        let m = landing.amount
+        let overhang = (a.x - sideX) * side
         let flareMode = smoothstep(clamp((overhang / max(flareRadius, 1) + 1) / 2))
         let drop = max(0, b.y - a.y)
         let flareLength = (2.0 / 3.0) * abs(a.x - b.x)
@@ -122,7 +192,9 @@ struct HUDLiquidShape: Shape {
             x: a.x - side * flareMode * flareLength,
             y: a.y + (1 - flareMode) * neckLength
         )
-        let c2 = CGPoint(x: b.x, y: b.y - (flareMode * (2.0 / 3.0) * drop + (1 - flareMode) * neckLength))
+        let down = flareMode * (2.0 / 3.0) * drop + (1 - flareMode) * neckLength
+        let reach = down + (0.6 * abs(b.x - a.x) - down) * m
+        let c2 = CGPoint(x: b.x - landing.direction.dx * reach, y: b.y - landing.direction.dy * reach)
         if reversed {
             path.addCurve(to: a, control1: c2, control2: c1)
         } else {

@@ -10,6 +10,10 @@
   housing and the neck holds on to the housing's bottom edge, so every stage is visible. A slow release before the pinch runs the stages back
   into the notch; a flick detaches early and lands where it was heading. Reduce Motion
   keeps the move and drops the deformation.
+- HUD drag at the notch (#463): the wide, flat notch HUD no longer narrows into a flat cone
+  with thin wing tips before it pinches off. Its neck is longer (half the camera housing's
+  depth on top) and lands on the HUD's top edge as a concave stem, so the body keeps round
+  capsule ends. The pull to detach grows with it; the side docks are unchanged.
 
 ## [0.14.0] (2026-12-01)
 
