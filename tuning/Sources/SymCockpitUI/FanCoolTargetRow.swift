@@ -38,7 +38,9 @@ struct FanCoolTargetRow: View {
                     .fixedSize()
 
                 TextField("off", text: $draft)
-                    .textFieldStyle(.symaira)
+                    // The style draws the focus ring; with `.focused` on the
+                    // same field it has to be told the focus (FORM-2).
+                    .textFieldStyle(.symaira(isFocused: isFocused))
                     .symairaText(.monoSmall)
                     .foregroundStyle(SymairaTokens.ink)
                     .multilineTextAlignment(.trailing)
