@@ -12,6 +12,9 @@ concurrency:
 # Swift-only by construction: every package in this repository is Swift.
 # xcode-27 because the code drives AppKit/IOKit/AX and needs a macOS SDK to
 # build under analysis at all, and the newest stable Xcode is what ships.
+permissions:
+  contents: read
+
 jobs:
   analyze:
     name: Analyze
