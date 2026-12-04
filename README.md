@@ -15,6 +15,8 @@ built-in MCP server exposes the same capabilities to AI agents.
 [![Platform](https://img.shields.io/badge/platform-macOS%2026%2B-lightgrey.svg)](#requirements)
 [![Swift](https://img.shields.io/badge/Swift-6-orange.svg)](https://swift.org)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danieljustus/symaira-cockpit/badge)](https://scorecard.dev/viewer/?uri=github.com/danieljustus/symaira-cockpit)
+[![Downloads](https://img.shields.io/github/downloads/danieljustus/symaira-cockpit/total)](https://github.com/danieljustus/symaira-cockpit/releases)
+[![Dependency status](https://deps.rs/repo/github/danieljustus/symaira-cockpit/status.svg)](https://deps.rs/repo/github/danieljustus/symaira-cockpit)
 
 ![Symaira Cockpit](docs/assets/social-preview.png)
 
