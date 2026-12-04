@@ -296,6 +296,12 @@ jobs:
       (needs.changes.outputs.tuning != 'false' || needs.changes.outputs.history != 'false') }}
     name: coverage (${{ matrix.pkg }})
     runs-on: xcode-27
+    # The Codecov upload authenticates with a GitHub OIDC token (permissions
+    # must be set on the job: the workflow-level token stays read-only for
+    # OpenSSF Scorecard).
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: ${{ matrix.pkg }}
@@ -344,3 +350,45 @@ jobs:
             xcrun llvm-cov report "${binaries[@]}" -instr-profile "$profdata"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Same binaries, machine-readable form for Codecov. Kept out of the
+      # required checks: a tooling hiccup here must not fail the build, so both
+      # this step and the upload are continue-on-error.
+      - name: Coverage lcov export
+        continue-on-error: true
+        run: |
+          binaries=()
+          while IFS= read -r b; do
+            name=$(basename "$b" .xctest)
+            if [ -x "$b/Contents/MacOS/$name" ]; then
+              binaries+=("$b/Contents/MacOS/$name")
+            else
+              binaries+=("$b")
+            fi
+          done < <(find .build -iname "*.xctest" -type d)
+          profdata=$(find .build -iname "default.profdata" | head -1)
+          # As in the report step: no source-path arguments. Only the
+          # filename regex filter is used, to drop the .build tree and test
+          # targets from the payload.
+          xcrun llvm-cov export -format=lcov \
+            "${binaries[@]}" -instr-profile "$profdata" \
+            -ignore-filename-regex='(\.build|Tests)/' > coverage.lcov
+          # llvm-cov writes absolute source paths; make them repository
+          # relative so Codecov does not have to guess the checkout root.
+          if [ -n "${GITHUB_WORKSPACE:-}" ]; then
+            sed -i '' "s|^SF:${GITHUB_WORKSPACE}/|SF:|" coverage.lcov
+          fi
+          wc -l coverage.lcov
+
+      # Tokenless upload: the Codecov GitHub App is not installed, so the
+      # action authenticates with the job's GitHub OIDC token. The action runs
+      # from the repository root, hence the package prefix on the path.
+      - name: Upload coverage to Codecov
+        continue-on-error: true
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: ${{ matrix.pkg }}/coverage.lcov
+          disable_search: true
+          flags: ${{ matrix.pkg }}
+          fail_ci_if_error: false
