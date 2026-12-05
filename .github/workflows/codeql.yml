@@ -10,12 +10,17 @@ concurrency:
   cancel-in-progress: true
 
 # Swift-only by construction: every package in this repository is Swift.
-# xcode-27 because the code drives AppKit/IOKit/AX and needs a macOS SDK to
-# build under analysis at all, and the newest stable Xcode is what ships.
+# macos-26 because the code drives AppKit/IOKit/AX and needs a macOS SDK to
+# build under analysis at all. Not xcode-27: CodeQL traced Swift analysis is
+# unsupported on macOS 27+ (github.blog changelog 2026-10-19), so this uses
+# the newest stable Xcode 26 on the macOS 26 image.
+permissions:
+  contents: read
+
 jobs:
   analyze:
     name: Analyze
-    runs-on: xcode-27
+    runs-on: macos-26
     permissions:
       security-events: write
       packages: read
