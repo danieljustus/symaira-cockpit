@@ -17,7 +17,7 @@ let package = Package(
         .executable(name: "SymCockpitApp", targets: ["SymCockpitApp"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/danieljustus/symaira-corekit.git", exact: "0.29.0"),
+        .package(url: "https://github.com/danieljustus/symaira-corekit.git", exact: "0.31.2"),
         .package(path: "tuning"),
     ],
     targets: [

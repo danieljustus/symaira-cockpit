@@ -18,7 +18,7 @@ let package = Package(
         .library(name: "SymCockpitUI", targets: ["SymCockpitUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/danieljustus/symaira-corekit.git", exact: "0.29.0"),
+        .package(url: "https://github.com/danieljustus/symaira-corekit.git", exact: "0.31.2"),
         .package(path: "../history"),
     ],
     targets: [
