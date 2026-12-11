@@ -6,21 +6,20 @@ import SymairaTheme
 struct AIUsageRecordedHistoryView: View {
     let history: AIUsageRecordedHistory
     let providerName: String
-    private let periods = [("today", "Today"), ("yesterday", "Yesterday"), ("last_30_days", "30 Days")]
+    private let periods = [("today", L("Today")), ("yesterday", L("Yesterday")), ("last_30_days", L("30 Days"))]
 
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
             SymairaFormDivider()
-            Text(history.includesEstimates ? "Local History · Recorded + Estimated · Unattributed" : "Local Recorded History · Unattributed").symairaText(.sectionLabel)
-            Text("Recorded on this machine, not account billing. Calendar: \(history.timezone == "local" ? "Brain host local time" : history.timezone).")
+            Text(history.includesEstimates ? L("Local History · Recorded + Estimated · Unattributed") : L("Local Recorded History · Unattributed")).symairaText(.sectionLabel)
+            Text(L("Recorded on this machine, not account billing. Calendar: %@.", history.timezone == "local" ? L("Brain host local time") : history.timezone))
                 .symairaText(.caption).foregroundStyle(SymairaTokens.ink2)
             if let snapshot = history.priceSnapshot {
-                DisclosureGroup("Frozen Price Provenance") {
-                    Text("Frozen API-rate estimates, not current prices, historical invoices or subscription charges. "
-                         + "OpenUsage MIT data; LiteLLM/models.dev retrieved July 2, 2026; supplement updated October 16, 2026.")
+                DisclosureGroup(L("Frozen Price Provenance")) {
+                    Text(L("Frozen API-rate estimates, not current prices, historical invoices or subscription charges. OpenUsage MIT data; LiteLLM/models.dev retrieved July 2, 2026; supplement updated October 16, 2026."))
                         .symairaText(.caption)
                     Text(snapshot).symairaText(.caption).textSelection(.enabled)
-                        .accessibilityLabel("Bundled price snapshot: \(snapshot)")
+                        .accessibilityLabel(L("Bundled price snapshot: %@", snapshot))
                 }.symairaText(.caption)
             }
             SymairaStatusLabel(statusText, tone: history.status == .partial ? .warning : .neutral)
@@ -29,7 +28,7 @@ struct AIUsageRecordedHistoryView: View {
                     period(key: key, title: title)
                 }
                 trend
-                DisclosureGroup(history.includesEstimates ? "Daily Recorded + Estimated Values" : "Recorded Daily Values") {
+                DisclosureGroup(history.includesEstimates ? L("Daily Recorded + Estimated Values") : L("Recorded Daily Values")) {
                     ForEach(history.daily, id: \.key) { bucket in
                         VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                             Text("\(bucket.key) · \(history.summary(bucket))").symairaText(.caption).monospacedDigit()
@@ -46,10 +45,10 @@ struct AIUsageRecordedHistoryView: View {
 
     private var statusText: String {
         switch history.status {
-        case .available: return "Recorded data available · \(history.excludedEvents) excluded events"
-        case .partial: return "Incomplete local data · \(history.excludedEvents) excluded events; complete cost totals withheld"
-        case .noData: return "No recorded data. Complete a \(providerName) session, then refresh. \(history.excludedEvents) excluded events."
-        case .unavailable: return "Local history unavailable. Refresh to retry; no earlier totals are shown."
+        case .available: return L("Recorded data available · %d excluded events", history.excludedEvents)
+        case .partial: return L("Incomplete local data · %d excluded events; complete cost totals withheld", history.excludedEvents)
+        case .noData: return L("No recorded data. Complete a %@ session, then refresh. %d excluded events.", providerName, history.excludedEvents)
+        case .unavailable: return L("Local history unavailable. Refresh to retry; no earlier totals are shown.")
         }
     }
 
@@ -61,14 +60,14 @@ struct AIUsageRecordedHistoryView: View {
                 if bucket.models.contains(where: { $0.costBasis != nil }) {
                     Text(history.costDetail(bucket)).symairaText(.caption).monospacedDigit()
                 }
-                DisclosureGroup("\(title) Models (\(bucket.models.count))") { modelRows(bucket) }
+                DisclosureGroup(L("%@ Models (%d)", title, bucket.models.count)) { modelRows(bucket) }
                     .symairaText(.caption)
             } else {
-                Text("No recorded data for this period — not zero.").symairaText(.caption)
+                Text(L("No recorded data for this period — not zero.")).symairaText(.caption)
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(title), local unattributed recorded usage")
+        .accessibilityLabel(L("%@, local unattributed recorded usage", title))
     }
 
     private func modelRows(_ bucket: AIUsageRecordedHistory.Bucket) -> some View {
@@ -84,23 +83,23 @@ struct AIUsageRecordedHistoryView: View {
 
     private var trend: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
-            Text(history.includesEstimates ? "30-Day Cost Trend (USD, Includes Estimates)" : "30-Day Recorded Cost Trend (USD)").symairaText(.sectionLabel)
+            Text(history.includesEstimates ? L("30-Day Cost Trend (USD, Includes Estimates)") : L("30-Day Recorded Cost Trend (USD)")).symairaText(.sectionLabel)
             if history.daily.contains(where: { history.total($0, cost: true) != nil }) {
                 Chart(history.daily, id: \.key) { bucket in
                     if let amount = history.total(bucket, cost: true) {
-                        BarMark(x: .value("Recorded date", bucket.key),
+                        BarMark(x: .value(L("Recorded date"), bucket.key),
                                 y: .value(history.costLabel(for: bucket) + " USD", NSDecimalNumber(decimal: amount).doubleValue), width: .fixed(12))
                             .foregroundStyle(SymairaTokens.selected)
-                            .accessibilityLabel("\(bucket.key), local unattributed \(history.costLabel(for: bucket)) cost")
+                            .accessibilityLabel(L("%@, local unattributed %@ cost", bucket.key, history.costLabel(for: bucket)))
                             .accessibilityValue(Text(String(describing: amount) + " USD"))
                     }
                 }
                 .frame(height: 100)
-                .accessibilityLabel("30-day local unattributed \(history.costLabel) cost trend")
+                .accessibilityLabel(L("30-day local unattributed %@ cost trend", history.costLabel))
             } else {
-                Text("No complete daily costs to plot. Inspect recorded model values below.").symairaText(.caption)
+                Text(L("No complete daily costs to plot. Inspect recorded model values below.")).symairaText(.caption)
             }
-            Text("Only recorded dates are shown; missing dates are unknown, not zero. Exact values are in Recorded Daily Values.")
+            Text(L("Only recorded dates are shown; missing dates are unknown, not zero. Exact values are in Recorded Daily Values."))
                 .symairaText(.caption).foregroundStyle(SymairaTokens.ink2)
         }
     }
@@ -112,90 +111,90 @@ struct AIUsageHistoryConsent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.medium) {
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-                Text("Local Claude History")
+                Text(L("Local Claude History"))
                     .symairaText(.sectionLabel)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 CockpitAccessibleSwitch(
-                    title: "Read Local Claude Session Usage",
-                    accessibilityLabel: "Read local Claude session usage, unattributed",
+                    title: L("Read Local Claude Session Usage"),
+                    accessibilityLabel: L("Read local Claude session usage, unattributed"),
                     isOn: $preferences.claudeHistoryEnabled
                 )
                 VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                     CockpitAccessibleSwitch(
-                        title: "Claude History Only",
-                        accessibilityLabel: "Claude history only, skip Claude quota credentials and requests",
+                        title: L("Claude History Only"),
+                        accessibilityLabel: L("Claude history only, skip Claude quota credentials and requests"),
                         isOn: $preferences.claudeHistoryOnly
                 )
-                    Text("Only with Claude history enabled: skip Claude quota credentials and requests. Other providers are unchanged. Turning this off restores the existing Claude quota behavior.")
+                    Text(L("Only with Claude history enabled: skip Claude quota credentials and requests. Other providers are unchanged. Turning this off restores the existing Claude quota behavior."))
                         .symairaText(.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .symairaCard()
-                Text("Off by default. Reads local Claude Code session usage only when Claude is enabled. " + "Local-machine data is unattributed, not your account bill. Recorded costs remain separate from frozen API-rate estimates.")
+                Text(L("Off by default. Reads local Claude Code session usage only when Claude is enabled. Local-machine data is unattributed, not your account bill. Recorded costs remain separate from frozen API-rate estimates."))
                     .symairaText(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-                Text("Local Codex History")
+                Text(L("Local Codex History"))
                     .symairaText(.sectionLabel)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 CockpitAccessibleSwitch(
-                    title: "Read Local Codex Session Usage",
-                    accessibilityLabel: "Read local Codex session usage, unattributed",
+                    title: L("Read Local Codex Session Usage"),
+                    accessibilityLabel: L("Read local Codex session usage, unattributed"),
                     isOn: $preferences.codexHistoryEnabled
                 )
                 VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                     CockpitAccessibleSwitch(
-                        title: "Codex History Only",
-                        accessibilityLabel: "Codex history only, skip Codex quota credentials and requests",
+                        title: L("Codex History Only"),
+                        accessibilityLabel: L("Codex history only, skip Codex quota credentials and requests"),
                         isOn: $preferences.codexHistoryOnly
                 )
-                    Text("Only with Codex history enabled: skip Codex quota credentials and requests. Other providers are unchanged. Turning this off restores the existing Codex quota behavior.")
+                    Text(L("Only with Codex history enabled: skip Codex quota credentials and requests. Other providers are unchanged. Turning this off restores the existing Codex quota behavior."))
                         .symairaText(.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .symairaCard()
-                Text("Off by default. Reads local Codex session usage only when Codex is enabled. " + "Local-machine data is unattributed, not your account bill. Recorded costs remain separate from frozen API-rate estimates.")
+                Text(L("Off by default. Reads local Codex session usage only when Codex is enabled. Local-machine data is unattributed, not your account bill. Recorded costs remain separate from frozen API-rate estimates."))
                     .symairaText(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-                Text("Local Grok History")
+                Text(L("Local Grok History"))
                     .symairaText(.sectionLabel)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 CockpitAccessibleSwitch(
-                    title: "Read Local Grok Session Usage",
-                    accessibilityLabel: "Read local Grok session usage, unattributed",
+                    title: L("Read Local Grok Session Usage"),
+                    accessibilityLabel: L("Read local Grok session usage, unattributed"),
                     isOn: $preferences.grokHistoryEnabled
                 )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .symairaCard()
-                Text("Off by default. Reads local Grok session usage only when Grok is enabled. " + "Local-machine data is unattributed, not your account bill. Recorded amounts only; no estimates.")
+                Text(L("Off by default. Reads local Grok session usage only when Grok is enabled. Local-machine data is unattributed, not your account bill. Recorded amounts only; no estimates."))
                     .symairaText(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-                Text("Local OpenCode History")
+                Text(L("Local OpenCode History"))
                     .symairaText(.sectionLabel)
                     .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 CockpitAccessibleSwitch(
-                    title: "Read Local OpenCode Session Usage",
-                    accessibilityLabel: "Read local OpenCode session usage, unattributed",
+                    title: L("Read Local OpenCode Session Usage"),
+                    accessibilityLabel: L("Read local OpenCode session usage, unattributed"),
                     isOn: $preferences.opencodeHistoryEnabled
                 )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .symairaCard()
-                Text("Off by default. Reads local OpenCode session usage only when OpenCode is enabled. " + "Local-machine data is unattributed, not your account bill. Recorded amounts only; no estimates.")
+                Text(L("Off by default. Reads local OpenCode session usage only when OpenCode is enabled. Local-machine data is unattributed, not your account bill. Recorded amounts only; no estimates."))
                     .symairaText(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }

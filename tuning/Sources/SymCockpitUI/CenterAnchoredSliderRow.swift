@@ -78,7 +78,7 @@ struct CenterAnchoredSliderRow: View {
                     .lineLimit(1)
                     .fixedSize()
                 Spacer()
-                Text("Normal")
+                Text(L("Normal"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
                     .lineLimit(1)

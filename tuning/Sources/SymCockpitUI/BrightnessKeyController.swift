@@ -310,7 +310,7 @@ final class BrightnessKeyController: NSObject {
         Task.detached {
             answer.finish(await session.perform(command, params: params))
         }
-        return answer.wait(seconds: 0.3) ?? .failed(message: "The Cockpit agent did not answer in time.", exitClass: nil)
+        return answer.wait(seconds: 0.3) ?? .failed(message: L("The Cockpit agent did not answer in time."), exitClass: nil)
     }
 
     private final class Answer: @unchecked Sendable {

@@ -22,16 +22,16 @@ struct HistoryPage: View {
             title: CockpitDestination.history.title, subtitle: CockpitDestination.history.subtitle,
             scrolls: false, maxWidth: CockpitLayout.pageWidth
         ) {
-            Button("Refresh") { Task { await model.load() } }
+            Button(L("Refresh")) { Task { await model.load() } }
                 .symairaButtonStyle(.secondary)
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.state == .loading)
         } content: {
-            SymairaPageState(state: pageState, loading: "Loading history…", retry: { Task { await model.load() } }) { entries in
+            SymairaPageState(state: pageState, loading: L("Loading history…"), retry: { Task { await model.load() } }) { entries in
                 if entries.isEmpty {
                     SymairaPageEmpty(
-                        icon: .history, title: "No History Yet",
-                        message: "Changes Cockpit makes to this Mac, such as brightness or fan settings, are recorded here."
+                        icon: .history, title: L("No History Yet"),
+                        message: L("Changes Cockpit makes to this Mac, such as brightness or fan settings, are recorded here.")
                     )
                 } else {
                     table(entries)
@@ -52,32 +52,32 @@ struct HistoryPage: View {
 
     private func table(_ entries: [HistoryEntry]) -> some View {
         Table(entries.sorted(using: sortOrder), sortOrder: $sortOrder) {
-            TableColumn("Time", value: \.date) { entry in
+            TableColumn(L("Time"), value: \.date) { entry in
                 Text(entry.date, format: .dateTime.day().month(.abbreviated).hour().minute().second())
                     .monospacedDigit()
                     .lineLimit(1)
             }
             .width(min: 140, ideal: 160)
-            TableColumn("Action", value: \.action) { entry in
+            TableColumn(L("Action"), value: \.action) { entry in
                 Text(entry.action)
             }
-            TableColumn("Value") { entry in
+            TableColumn(L("Value")) { entry in
                 Text(Self.value(entry))
                     .monospacedDigit()
             }
             .width(min: 60, ideal: 80)
-            TableColumn("Result", value: \.result) { entry in
+            TableColumn(L("Result"), value: \.result) { entry in
                 SymairaStatusLabel(
-                    entry.isSuccess ? "Applied" : "Failed", tone: entry.isSuccess ? .positive : .critical
+                    entry.isSuccess ? L("Applied") : L("Failed"), tone: entry.isSuccess ? .positive : .critical
                 )
                 .help(entry.errorReason ?? "")
             }
         }
         .frame(minHeight: 280)
-        .accessibilityLabel("History of changes")
+        .accessibilityLabel(L("History of changes"))
         .contextMenu(forSelectionType: HistoryEntry.ID.self) { ids in
             if let id = ids.first, let entry = entries.first(where: { $0.id == id }) {
-                Button("Copy Entry") {
+                Button(L("Copy Entry")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(Self.line(entry), forType: .string)
                 }

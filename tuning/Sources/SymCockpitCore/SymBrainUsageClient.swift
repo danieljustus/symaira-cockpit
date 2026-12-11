@@ -177,14 +177,14 @@ public enum SymBrainUsageError: Error, LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .providerSelectionUnsupported:
-            return "Installed symbrain is too old for provider-specific refresh; update symbrain "
-                + "(needs \(SymBrainUsageClient.requiredContract))"
-        case .binaryUnavailable: return "symbrain is not installed"
-        case .commandFailed: return "symbrain usage failed"
-        case .emptyOutput: return "symbrain usage returned no output"
-        case .invalidJSON: return "symbrain usage returned invalid JSON"
-        case .unsupportedSchemaVersion: return "symbrain usage returned an unsupported schema version"
-        case .invalidValue(let field): return "symbrain usage returned an invalid \(field) value"
+            return L("Installed symbrain is too old for provider-specific refresh; update symbrain "
+                + "(needs %@)", SymBrainUsageClient.requiredContract)
+        case .binaryUnavailable: return L("symbrain is not installed")
+        case .commandFailed: return L("symbrain usage failed")
+        case .emptyOutput: return L("symbrain usage returned no output")
+        case .invalidJSON: return L("symbrain usage returned invalid JSON")
+        case .unsupportedSchemaVersion: return L("symbrain usage returned an unsupported schema version")
+        case .invalidValue(let field): return L("symbrain usage returned an invalid %@ value", field)
         }
     }
 }

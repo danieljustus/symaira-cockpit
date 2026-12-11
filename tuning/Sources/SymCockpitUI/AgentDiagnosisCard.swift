@@ -14,7 +14,7 @@ struct AgentDiagnosisCard: View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
             SymairaNotice(title: diagnosis.title, message: diagnosis.detail, tone: .critical)
                 .accessibilityIdentifier("agent-diagnosis")
-            Button("Restart agent", action: restart)
+            Button(L("Restart agent"), action: restart)
                 .symairaButtonStyle(.secondary)
         }
     }

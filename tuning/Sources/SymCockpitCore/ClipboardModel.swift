@@ -135,7 +135,7 @@ public final class ClipboardModel {
         switch settingsResult {
         case .done(let json):
             guard let parsed = ClipboardSettings(json: json) else {
-                state = .failed("The clipboard settings could not be read.")
+                state = .failed(L("The clipboard settings could not be read."))
                 return
             }
             settings = parsed
@@ -143,7 +143,7 @@ public final class ClipboardModel {
             state = .failed(SecretRedactor.redact(message))
             return
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to read the clipboard settings.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to read the clipboard settings."))
             return
         }
         let items: [ClipboardItem]
@@ -152,7 +152,7 @@ public final class ClipboardModel {
         switch listResult {
         case .done(let json):
             guard let entries = json["items"]?.arrayValue else {
-                state = .failed("The clipboard history could not be read.")
+                state = .failed(L("The clipboard history could not be read."))
                 return
             }
             items = entries.compactMap(Self.item)
@@ -160,7 +160,7 @@ public final class ClipboardModel {
             state = .failed(SecretRedactor.redact(message))
             return
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to list the clipboard history.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to list the clipboard history."))
             return
         }
         let error = await serviceError()
@@ -205,7 +205,7 @@ public final class ClipboardModel {
         case .failed(let message, _):
             detailFailures[id] = SecretRedactor.redact(message)
         case .needsConfirmation:
-            detailFailures[id] = "The Cockpit agent asked for a confirmation; nothing was opened."
+            detailFailures[id] = L("The Cockpit agent asked for a confirmation; nothing was opened.")
         }
     }
 
@@ -217,12 +217,12 @@ public final class ClipboardModel {
 
     public func copyBack(_ id: String) async {
         _ = await run("clipboard.copy", ["id": .string(id)], flag: "copied",
-                      done: "Copied back to the clipboard.", reload: false)
+                      done: L("Copied back to the clipboard."), reload: false)
     }
 
     public func delete(_ id: String) async {
         if await run("clipboard.delete", ["id": .string(id)], flag: "deleted",
-                     done: "Deleted the entry.", reload: true) {
+                     done: L("Deleted the entry."), reload: true) {
             if details[id] != nil || detailFailures[id] != nil { clearDetail() }
         }
     }
@@ -230,7 +230,7 @@ public final class ClipboardModel {
     public func clearAll() async {
         if await runCommand("clipboard.clear", done: { json in
             let count = json["cleared"]?.intValue ?? 0
-            return count == 1 ? "Deleted 1 entry." : "Deleted \(count) entries."
+            return count == 1 ? L("Deleted 1 entry.") : L("Deleted %d entries.", count)
         }) {
             details = [:]
             detailFailures = [:]
@@ -243,32 +243,32 @@ public final class ClipboardModel {
     public func setEnabled(_ enabled: Bool) async {
         _ = await configure(
             ["enabled": .bool(enabled)],
-            done: enabled ? "Clipboard history is on. Only what you copy from now on is kept."
-                : "Clipboard history is off. Saved entries stay until you delete them."
+            done: enabled ? L("Clipboard history is on. Only what you copy from now on is kept.")
+                : L("Clipboard history is off. Saved entries stay until you delete them.")
         )
     }
 
     public func setPaused(_ paused: Bool) async {
         _ = await runCommand(paused ? "clipboard.pause" : "clipboard.resume", done: { _ in
-            paused ? "Capture is paused." : "Capture is running again."
+            paused ? L("Capture is paused.") : L("Capture is running again.")
         })
     }
 
     public func addExcludedApp(_ bundleID: String) async -> Bool {
         let id = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isValidBundleID(id) else {
-            failure = "A bundle identifier looks like com.example.App: letters, digits, dots and hyphens."
+            failure = L("A bundle identifier looks like com.example.App: letters, digits, dots and hyphens.")
             notice = nil
             return false
         }
         let current = state.value?.settings.excludedApps ?? []
         guard !current.contains(where: { $0.caseInsensitiveCompare(id) == .orderedSame }) else {
-            failure = "That app is already excluded."
+            failure = L("That app is already excluded.")
             notice = nil
             return false
         }
         return await configure(
-            ["excluded_apps": .array((current + [id]).map(AgentJSON.string))], done: "Excluded \(id)."
+            ["excluded_apps": .array((current + [id]).map(AgentJSON.string))], done: L("Excluded %@.", id)
         )
     }
 
@@ -276,7 +276,7 @@ public final class ClipboardModel {
         let current = state.value?.settings.excludedApps ?? []
         _ = await configure(
             ["excluded_apps": .array(current.filter { $0 != bundleID }.map(AgentJSON.string))],
-            done: "Stopped excluding \(bundleID)."
+            done: L("Stopped excluding %@.", bundleID)
         )
     }
 
@@ -300,7 +300,7 @@ public final class ClipboardModel {
         case .done(let json):
             if json["state"]?.stringValue == "failed" {
                 failure = SecretRedactor.redact(
-                    json["last_error"]?.stringValue ?? "The clipboard capture could not start.")
+                    json["last_error"]?.stringValue ?? L("The clipboard capture could not start."))
             } else {
                 notice = done
             }
@@ -309,7 +309,7 @@ public final class ClipboardModel {
         case .failed(let message, _):
             failure = SecretRedactor.redact(message)
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
         return false
     }
@@ -327,7 +327,7 @@ public final class ClipboardModel {
         case .done(let result):
             if reload { await load() }
             guard result[flag]?.boolValue == true else {
-                failure = "The agent did not confirm the change. The entry may no longer be available."
+                failure = L("The agent did not confirm the change. The entry may no longer be available.")
                 return false
             }
             notice = done
@@ -335,7 +335,7 @@ public final class ClipboardModel {
         case .failed(let message, _):
             failure = SecretRedactor.redact(message)
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
         return false
     }
@@ -355,7 +355,7 @@ public final class ClipboardModel {
         case .failed(let message, _):
             failure = SecretRedactor.redact(message)
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
         return false
     }

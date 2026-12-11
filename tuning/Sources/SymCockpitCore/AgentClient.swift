@@ -118,7 +118,7 @@ public struct AgentHello: Equatable, Sendable {
               let visible = capabilities["default_interval_visible_ms"]?.intValue,
               let hidden = capabilities["default_interval_hidden_ms"]?.intValue
         else {
-            throw AgentFailure.protocolViolation("the hello answer is incomplete")
+            throw AgentFailure.protocolViolation(L("the hello answer is incomplete"))
         }
         self.protocolVersion = version
         self.serverVersion = server
@@ -177,7 +177,7 @@ public struct AgentRemoteError: Error, Equatable, Sendable, LocalizedError {
 
     init(json: AgentJSON?) {
         self.code = json?["code"]?.intValue ?? 0
-        self.message = json?["message"]?.stringValue ?? "the agent reported an error without a message"
+        self.message = json?["message"]?.stringValue ?? L("the agent reported an error without a message")
         self.exitClass = json?["data"]?["class"]?.stringValue
         self.exitCode = json?["data"]?["exit_code"]?.intValue
         self.data = json?["data"]
@@ -202,24 +202,24 @@ public enum AgentFailure: Error, Equatable, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .executableMissing(let path):
-            return "The Cockpit agent is missing: no executable at \(path)."
+            return L("The Cockpit agent is missing: no executable at %@.", path)
         case .launchFailed(let reason):
-            return "The Cockpit agent could not be started: \(reason)"
+            return L("The Cockpit agent could not be started: %@", reason)
         case .versionMismatch(let client, let agent):
             let versions = agent.map(String.init).joined(separator: ", ")
-            return "The Cockpit agent speaks protocol version \(versions); this app needs \(client)."
+            return L("The Cockpit agent speaks protocol version %@; this app needs %d.", versions, client)
         case .protocolViolation(let reason):
-            return "The Cockpit agent broke the protocol: \(reason)"
+            return L("The Cockpit agent broke the protocol: %@", reason)
         case .exited(let status, let stderr):
             let detail = stderr.isEmpty ? "" : " (\(stderr))"
             if status == 3 {
-                return "The Cockpit agent refused to start because its parent is not the signed Symaira Cockpit app" + detail
+                return L("The Cockpit agent refused to start because its parent is not the signed Symaira Cockpit app%@", detail)
             }
-            return "The Cockpit agent exited with status \(status)" + detail
+            return L("The Cockpit agent exited with status %d%@", Int(status), detail)
         case .timedOut(let what):
-            return "The Cockpit agent did not answer \(what) in time."
+            return L("The Cockpit agent did not answer %@ in time.", what)
         case .notRunning:
-            return "The Cockpit agent is not running."
+            return L("The Cockpit agent is not running.")
         }
     }
 }
@@ -391,7 +391,7 @@ public final class AgentClient: @unchecked Sendable {
         guard let status = result["status"]?.stringValue,
               let name = result["command"]?.stringValue
         else {
-            throw AgentFailure.protocolViolation("the call answer has no status")
+            throw AgentFailure.protocolViolation(L("the call answer has no status"))
         }
         switch status {
         case "ok":
@@ -401,11 +401,11 @@ public final class AgentClient: @unchecked Sendable {
             )
         case "confirmation_required":
             guard let plan = result["plan"], let id = plan["id"]?.stringValue else {
-                throw AgentFailure.protocolViolation("the plan has no id")
+                throw AgentFailure.protocolViolation(L("the plan has no id"))
             }
             return .confirmationRequired(command: name, planID: id, plan: plan)
         default:
-            throw AgentFailure.protocolViolation("unknown call status '\(status)'")
+            throw AgentFailure.protocolViolation(L("unknown call status '%@'", status))
         }
     }
 
@@ -435,7 +435,7 @@ public final class AgentClient: @unchecked Sendable {
         if let hiddenMs { body["interval_hidden_ms"] = .number(Double(hiddenMs)) }
         let result = try await request("subscribe", params: .object(body), timeout: configuration.requestTimeout)
         guard let id = result["subscription_id"]?.intValue else {
-            throw AgentFailure.protocolViolation("the subscribe answer has no subscription_id")
+            throw AgentFailure.protocolViolation(L("the subscribe answer has no subscription_id"))
         }
         return id
     }
@@ -568,7 +568,7 @@ public final class AgentClient: @unchecked Sendable {
                 let supported = remote.data?["supported"]?.arrayValue?.compactMap(\.intValue) ?? []
                 return .versionMismatch(clientVersion: protocolVersion, agentVersions: supported)
             }
-            return .protocolViolation("hello was refused: \(remote.message)")
+            return .protocolViolation(L("hello was refused: %@", remote.message))
         }
         return .protocolViolation(error.localizedDescription)
     }
@@ -645,7 +645,7 @@ public final class AgentClient: @unchecked Sendable {
               case .object = frame
         else {
             let preview = String(decoding: line.prefix(80), as: UTF8.self)
-            fail(.protocolViolation("stdout carried a line that is not a JSON object: \(preview)"))
+            fail(.protocolViolation(L("stdout carried a line that is not a JSON object: %@", preview)))
             return
         }
         if let id = frame["id"]?.intValue, frame["method"] == nil {

@@ -188,8 +188,8 @@ struct HUDEmptyState: View {
 
     var body: some View {
         Text(hasEnabledItems
-            ? "Nothing to report yet"
-            : "Choose readouts under Menu bar › HUD content")
+            ? L("Nothing to report yet")
+            : L("Choose readouts under Menu bar › HUD content"))
             .symairaText(.caption)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

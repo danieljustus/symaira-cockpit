@@ -10,36 +10,36 @@ struct StorageCleanCard: View {
 
     var body: some View {
         PageCard(
-            title: "Clean Up", icon: .remove,
-            detail: "Caches, logs and build products that apps and Xcode rebuild. Scanning changes nothing; you confirm before anything moves.",
+            title: L("Clean Up"), icon: .remove,
+            detail: L("Caches, logs and build products that apps and Xcode rebuild. Scanning changes nothing; you confirm before anything moves."),
             identifier: "storage-clean"
         ) {
             if model.categoryIDs.isEmpty {
-                SymairaNotice(message: "This agent does not offer cleanup categories.", tone: .warning)
+                SymairaNotice(message: L("This agent does not offer cleanup categories."), tone: .warning)
             } else {
                 categories
             }
             HStack(spacing: SymairaSpacing.small) {
-                Button("Scan") { Task { await model.scanSelected() } }
+                Button(L("Scan")) { Task { await model.scanSelected() } }
                     .symairaButtonStyle(.secondary)
                     .disabled(gate.isBusy || model.selected.isEmpty || model.confirmation != nil)
-                    .help(model.selected.isEmpty ? "Choose at least one category." : "Look for what can be removed")
+                    .help(model.selected.isEmpty ? L("Choose at least one category.") : L("Look for what can be removed"))
                 if model.selected.isEmpty && !model.categoryIDs.isEmpty {
-                    MutedNote("Choose at least one category.")
+                    MutedNote(L("Choose at least one category."))
                 }
             }
             if let confirmation = model.confirmation {
                 PlanConfirmationView(
                     model: confirmation, summary: summary(model.scan.value),
-                    confirmTitle: model.scan.value?.hasPermanentRemoval == true ? "Delete Permanently" : "Move to Trash",
+                    confirmTitle: model.scan.value?.hasPermanentRemoval == true ? L("Delete Permanently") : L("Move to Trash"),
                     onClose: { model.closeConfirmation() }
                 )
                 .accessibilityIdentifier("clean-plan-confirmation")
             } else {
                 SectionStateView(
-                    state: model.scan, loading: "Scanning the chosen categories…",
+                    state: model.scan, loading: L("Scanning the chosen categories…"),
                     retry: gate.isBusy ? nil : { Task { await model.scanSelected() } },
-                    idle: { MutedNote("Nothing scanned yet.") },
+                    idle: { MutedNote(L("Nothing scanned yet.")) },
                     loaded: { scan in result(scan) }
                 )
             }
@@ -57,7 +57,7 @@ struct StorageCleanCard: View {
                 }
                 .toggleStyle(.checkbox)
                 .disabled(gate.isBusy || model.confirmation != nil)
-                .accessibilityLabel("Include \(title)")
+                .accessibilityLabel(L("Include %@", title))
             }
         }
     }
@@ -71,10 +71,10 @@ struct StorageCleanCard: View {
                             .symairaText(.body, respectsForeground: false)
                             .foregroundStyle(SymairaTokens.ink)
                         if category.permanent {
-                            SymairaBadge("Permanent", tone: .warning, icon: .warning)
+                            SymairaBadge(L("Permanent"), tone: .warning, icon: .warning)
                         }
                         Spacer(minLength: SymairaSpacing.small)
-                        Text("\(category.items) items · \(StorageFormat.size(category.bytes))")
+                        Text(L("%d items · %@", category.items, StorageFormat.size(category.bytes)))
                             .symairaText(.caption, respectsForeground: false)
                             .foregroundStyle(SymairaTokens.ink2)
                             .monospacedDigit()
@@ -84,16 +84,16 @@ struct StorageCleanCard: View {
                 .accessibilityElement(children: .combine)
             }
             if scan.itemCount == 0 {
-                SymairaNotice(message: "Nothing to clean in the chosen categories.", tone: .positive)
+                SymairaNotice(message: L("Nothing to clean in the chosen categories."), tone: .positive)
             } else {
-                Text("\(StorageFormat.count(scan.itemCount)) items, \(StorageFormat.size(scan.totalBytes)) in total")
+                Text(L("%@ items, %@ in total", StorageFormat.count(scan.itemCount), StorageFormat.size(scan.totalBytes)))
                     .symairaText(.body, respectsForeground: false)
                     .foregroundStyle(SymairaTokens.ink)
                     .monospacedDigit()
                 if scan.skipped > 0 {
-                    MutedNote("\(scan.skipped) entries were excluded by the agent.")
+                    MutedNote(L("%d entries were excluded by the agent.", scan.skipped))
                 }
-                Button("Review Plan…") { model.review() }
+                Button(L("Review Plan…")) { model.review() }
                     .symairaButtonStyle(.secondary)
                     .disabled(gate.isBusy)
             }
@@ -102,9 +102,9 @@ struct StorageCleanCard: View {
 
     private func summary(_ scan: CleanScan?) -> String? {
         guard let scan else { return nil }
-        let what = "\(StorageFormat.count(scan.itemCount)) items, \(StorageFormat.size(scan.totalBytes))"
+        let what = L("%@ items, %@", StorageFormat.count(scan.itemCount), StorageFormat.size(scan.totalBytes))
         return scan.hasPermanentRemoval
-            ? "Moves \(what) to the Trash; categories marked Permanent are removed for good."
-            : "Moves \(what) to the Trash. You can put them back from there."
+            ? L("Moves %@ to the Trash; categories marked Permanent are removed for good.", what)
+            : L("Moves %@ to the Trash. You can put them back from there.", what)
     }
 }

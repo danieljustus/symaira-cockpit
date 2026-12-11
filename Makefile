@@ -17,7 +17,7 @@ export DEVELOPER_DIR = $(TOOLCHAIN)
 DEV_EXTERNAL := $(HOME)/.local/bin/dev-external
 CARGO ?= $(if $(wildcard $(DEV_EXTERNAL)),$(DEV_EXTERNAL) cargo,cargo)
 
-.PHONY: build test build-%% test-%% build-app smoke-app run-app clean rust-build rust-test rust-test-agent-release oracle oracle-native
+.PHONY: build test check-strings build-%% test-%% build-app smoke-app run-app clean rust-build rust-test rust-test-agent-release oracle oracle-native
 
 ## build: Build all packages
 build:
@@ -33,6 +33,17 @@ test:
 		[ -d "$$p" ] || continue; \
 		echo "==> test $$p"; \
 		( cd $$p && swift test ) || rc=1; \
+	done; exit $$rc
+
+## check-strings: Every L("…") key in the GUI sources has a German translation (COPY-1)
+# The checker ships with the pinned CoreKit; `swift build` at the root resolves it.
+STRING_CATALOG := tuning/Sources/SymCockpitCore/Resources/Localizable.xcstrings
+STRING_ROOTS := Sources/SymCockpitApp tuning/Sources/SymCockpitCore tuning/Sources/SymCockpitUI
+CHECK_STRINGS ?= .build/checkouts/symaira-corekit/swift/scripts/check-strings.py
+check-strings:
+	@test -f "$(CHECK_STRINGS)" || { echo "missing $(CHECK_STRINGS): run swift build first or pass CHECK_STRINGS=<path>" >&2; exit 2; }
+	@rc=0; for root in $(STRING_ROOTS); do \
+		python3 -I "$(CHECK_STRINGS)" "$$root" "$(STRING_CATALOG)" || rc=1; \
 	done; exit $$rc
 
 ## rust-build: Build the Rust workspace (CARGO="dev-external cargo" is picked up when installed)

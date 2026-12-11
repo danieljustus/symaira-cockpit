@@ -16,7 +16,7 @@ struct MetricsHistoryCard: View, Equatable {
         if !rows.isEmpty {
             VStack(spacing: 6) {
                 HStack {
-                    Text("SYSTEM METRICS")
+                    Text(L("SYSTEM METRICS"))
                         .symairaText(.sectionLabel)
                         .foregroundStyle(SymairaTokens.ink3)
                     Spacer()
@@ -49,7 +49,7 @@ struct MetricsHistoryRow: View, Equatable {
                     Text("·")
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
-                    Text("collecting…")
+                    Text(L("collecting…"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }

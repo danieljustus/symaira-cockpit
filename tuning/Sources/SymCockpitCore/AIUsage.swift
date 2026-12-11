@@ -225,8 +225,8 @@ public enum AIUsageError: Error, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unknownProvider(let id): return "unknown AI usage provider '\(id)'"
-        case .unavailable: return "AI usage unavailable"
+        case .unknownProvider(let id): return L("unknown AI usage provider '%@'", id)
+        case .unavailable: return L("AI usage unavailable")
         }
     }
 }

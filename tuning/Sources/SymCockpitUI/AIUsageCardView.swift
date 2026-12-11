@@ -24,14 +24,14 @@ struct AIUsageCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("AI Usage", symairaIcon: .ai, iconSize: 16).font(SymairaTypography.subheading)
+                Label(L("AI Usage"), symairaIcon: .ai, iconSize: 16).font(SymairaTypography.subheading)
                 Spacer()
-                Button(customizing ? "Done" : "Customize…") { customizing.toggle() }
+                Button(customizing ? L("Done") : L("Customize…")) { customizing.toggle() }
                 Button {
             model.refreshNow()
         } label: {
             Label {
-                Text("Refresh enabled AI providers")
+                Text(L("Refresh enabled AI providers"))
             } icon: {
                 Image(symairaIcon: .refresh, size: 16)
             }
@@ -39,25 +39,25 @@ struct AIUsageCardView: View {
         }
         .symairaButtonStyle(.toolbar)
         .buttonBorderShape(.circle)
-        .accessibilityLabel("Refresh enabled AI providers")
-        .help("Refresh enabled AI providers")
+        .accessibilityLabel(L("Refresh enabled AI providers"))
+        .help(L("Refresh enabled AI providers"))
                     .keyboardShortcut("r", modifiers: .command)
                 Menu {
-                    Button("Undo customization") { preferences.undoManager.undo() }
+                    Button(L("Undo customization")) { preferences.undoManager.undo() }
                         .disabled(!preferences.undoManager.canUndo)
                         .keyboardShortcut("z", modifiers: .command)
-                    Button("Reset all customization…") {
+                    Button(L("Reset all customization…")) {
                         resetProvider = nil
                         confirmingReset = true
                     }
                 } label: { Image(symairaIcon: .more, size: 16) }
-                .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("AI usage actions")
+                .menuStyle(.borderlessButton).fixedSize().accessibilityLabel(L("AI usage actions"))
             }
             if customizing {
                 customization
             } else {
                 if model.isConcealing {
-                    Text("Usage hidden while the screen is shared or recorded.")
+                    Text(L("Usage hidden while the screen is shared or recorded."))
                         .font(SymairaTypography.caption).foregroundStyle(.secondary)
                 }
                 Group {
@@ -70,17 +70,17 @@ struct AIUsageCardView: View {
                 }
                 .redacted(reason: model.isConcealing ? .placeholder : [])
                 if model.visibleRows.isEmpty {
-                    Text("Choose providers in Customize to show usage.").foregroundStyle(.secondary)
+                    Text(L("Choose providers in Customize to show usage.")).foregroundStyle(.secondary)
                 }
             }
-            if pinNotice { Text("Up to 2 stars per provider. Unstar a metric first.").font(SymairaTypography.caption) }
+            if pinNotice { Text(L("Up to 2 stars per provider. Unstar a metric first.")).font(SymairaTypography.caption) }
             if let shareNotice { Text(shareNotice).font(SymairaTypography.caption) }
         }
-        .confirmationDialog("Reset AI usage customization?", isPresented: $confirmingReset) {
-            Button("Reset", role: .destructive) { preferences.resetCustomization(providerID: resetProvider) }
-            Button("Cancel", role: .cancel) {}
+        .confirmationDialog(L("Reset AI usage customization?"), isPresented: $confirmingReset) {
+            Button(L("Reset"), role: .destructive) { preferences.resetCustomization(providerID: resetProvider) }
+            Button(L("Cancel"), role: .cancel) {}
         } message: {
-            Text("Resets layout and stars. Enabled providers, credentials and cached usage are kept. This cannot be undone.")
+            Text(L("Resets layout and stars. Enabled providers, credentials and cached usage are kept. This cannot be undone."))
         }
     }
 
@@ -99,23 +99,23 @@ struct AIUsageCardView: View {
         let card = AIUsageShareCard(row: row, metrics: metrics, layout: preferences.layout, now: Date(),
                                     concealed: model.isConcealing)
         guard let png = card.png(appearance: colorScheme) else {
-            shareNotice = "Could not render usage image."
+            shareNotice = L("Could not render usage image.")
             return
         }
         NSPasteboard.general.clearContents()
         shareNotice = NSPasteboard.general.setData(png, forType: .png)
-            ? "Usage image copied. It contains the visible usage values."
-            : "Could not copy usage image."
+            ? L("Usage image copied. It contains the visible usage values.")
+            : L("Could not copy usage image.")
     }
 
     private func providerCard(_ row: AIUsageRow, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(row.displayName).font(SymairaTypography.subheading)
-                if let source = row.snapshot?.source { Text("via \(source)").font(SymairaTypography.caption).foregroundStyle(.secondary) }
+                if let source = row.snapshot?.source { Text(L("via %@", source)).font(SymairaTypography.caption).foregroundStyle(.secondary) }
                 Spacer()
                 if row.error != nil {
-                    Text(row.isStale ? "Stale cached usage" : (row.recordedHistory != nil ? "Quota source unavailable" : "Source unavailable"))
+                    Text(row.isStale ? L("Stale cached usage") : (row.recordedHistory != nil ? L("Quota source unavailable") : L("Source unavailable")))
                         .font(SymairaTypography.caption).foregroundStyle(SymairaTokens.warning)
                 }
             }
@@ -123,11 +123,11 @@ struct AIUsageCardView: View {
             .draggable("provider:\(row.id)")
             .dropDestination(for: String.self) { items, _ in return dropProvider(items, target: row.id) }
             .contextMenu {
-                Button("Hide provider") { preferences.setVisibility(row.id, visible: false) }
-                Button("Share screenshot") { share(row) }
-                Button("Refresh \(row.displayName)") { model.refreshNow(providerID: row.id) }
-                Button("Customize…") { customize(row.id) }
-                Button("Reset provider customization…") {
+                Button(L("Hide provider")) { preferences.setVisibility(row.id, visible: false) }
+                Button(L("Share screenshot")) { share(row) }
+                Button(L("Refresh %@", row.displayName)) { model.refreshNow(providerID: row.id) }
+                Button(L("Customize…")) { customize(row.id) }
+                Button(L("Reset provider customization…")) {
                     resetProvider = row.id
                     confirmingReset = true
                 }
@@ -139,7 +139,7 @@ struct AIUsageCardView: View {
             if let error = row.error {
                 Text(error).font(SymairaTypography.caption).foregroundStyle(.secondary)
                 if let date = row.lastSuccessAt {
-                    Text("Last success: \(date.formatted(date: .abbreviated, time: .shortened))")
+                    Text(L("Last success: %@", date.formatted(date: .abbreviated, time: .shortened)))
                         .font(SymairaTypography.caption).foregroundStyle(.secondary)
                 }
             }
@@ -158,7 +158,7 @@ struct AIUsageCardView: View {
                 }
             }
             if !visibleMetrics(row, onDemand: true).isEmpty || !AIUsageProviderLink.links(for: row.id).isEmpty {
-                Button(preferences.layout.expanded.contains(row.id) ? "Show less" : "Show on-demand metrics") {
+                Button(preferences.layout.expanded.contains(row.id) ? L("Show less") : L("Show on-demand metrics")) {
                     toggle(row.id, in: &preferences.layout.expanded)
                 }.font(SymairaTypography.caption)
             }
@@ -167,12 +167,12 @@ struct AIUsageCardView: View {
             }
             if preferences.consentedHistoryProviders.contains(row.id) {
                 if model.isRefreshing {
-                    Text("Refreshing local recorded history…").symairaText(.caption)
+                    Text(L("Refreshing local recorded history…")).symairaText(.caption)
                 }
                 if let history = row.recordedHistory {
                     AIUsageRecordedHistoryView(history: history, providerName: row.displayName)
                 } else {
-                    Text("Local recorded history not returned. Refresh to retry; your Brain version may not support it.")
+                    Text(L("Local recorded history not returned. Refresh to retry; your Brain version may not support it."))
                         .symairaText(.caption)
                 }
             }
@@ -198,8 +198,8 @@ struct AIUsageCardView: View {
                 if preferences.layout.pins[row.id]?.contains(metric.id) == true {
                     SymairaIconView(.favorite, size: 14)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Pinned to menu bar")
-                        .help("Pinned to menu bar")
+                        .accessibilityLabel(L("Pinned to menu bar"))
+                        .help(L("Pinned to menu bar"))
                 }
                 Spacer()
                 Button {
@@ -207,7 +207,7 @@ struct AIUsageCardView: View {
                 } label: {
                     Text(valueText(metric))
                 }.buttonStyle(.plain)
-                    .help("Switch used / remaining for all metrics")
+                    .help(L("Switch used / remaining for all metrics"))
             }
             if let fraction = metric.fraction(remaining: preferences.layout.remaining) {
                 ProgressView(value: fraction).progressViewStyle(CockpitProgressStyle())
@@ -216,7 +216,7 @@ struct AIUsageCardView: View {
             if let reset = metric.reset(absolute: preferences.layout.absoluteReset, now: now) {
                 Button(reset) { preferences.layout.absoluteReset.toggle() }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help("Switch countdown / exact reset time for all metrics")
+                    .help(L("Switch countdown / exact reset time for all metrics"))
             }
         }
         .font(SymairaTypography.caption.monospacedDigit())
@@ -224,15 +224,15 @@ struct AIUsageCardView: View {
         .draggable(metric.id)
         .dropDestination(for: String.self) { items, _ in return dropMetric(items, target: metric.id, row: row) }
         .contextMenu {
-            Button(preferences.layout.pins[row.id]?.contains(metric.id) == true ? "Unstar" : "Star for menu bar") {
+            Button(preferences.layout.pins[row.id]?.contains(metric.id) == true ? L("Unstar") : L("Star for menu bar")) {
                 star(metric, row: row)
             }
-            Button("Hide metric") { preferences.layout.hidden.insert(metric.id) }
-            Button(preferences.layout.onDemand.contains(metric.id) ? "Always visible" : "Show on demand") {
+            Button(L("Hide metric")) { preferences.layout.hidden.insert(metric.id) }
+            Button(preferences.layout.onDemand.contains(metric.id) ? L("Always visible") : L("Show on demand")) {
                 toggle(metric.id, in: &preferences.layout.onDemand)
             }
-            Button("Refresh \(row.displayName)") { model.refreshNow(providerID: row.id) }
-            Button("Customize…") { customize(row.id) }
+            Button(L("Refresh %@", row.displayName)) { model.refreshNow(providerID: row.id) }
+            Button(L("Customize…")) { customize(row.id) }
             metricMoves(metric.id, row: row)
         }
     }
@@ -245,7 +245,7 @@ struct AIUsageCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             AIUsageDisplayControls(preferences: preferences)
             Text(model.localAPI.status).font(SymairaTypography.caption).foregroundStyle(.secondary)
-            Toggle("Allow drag reordering", isOn: $preferences.displayAllowReorder)
+            Toggle(L("Allow drag reordering"), isOn: $preferences.displayAllowReorder)
             ForEach(preferences.effectiveDisplayOrder(for: model.providers), id: \.self) { id in
                 if let provider = model.providers.first(where: { $0.id == id }) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -256,9 +256,9 @@ struct AIUsageCardView: View {
                         .draggable("provider:\(id)")
                         .dropDestination(for: String.self) { items, _ in return dropProvider(items, target: id) }
                         HStack {
-                            Toggle("Show", isOn: visibilityBinding(id))
+                            Toggle(L("Show"), isOn: visibilityBinding(id))
                             Spacer()
-                            Button(selectedProvider == id ? "Close metrics" : "Metrics…") {
+                            Button(selectedProvider == id ? L("Close metrics") : L("Metrics…")) {
                                 selectedProvider = selectedProvider == id ? nil : id
                             }
                         }
@@ -267,7 +267,7 @@ struct AIUsageCardView: View {
                                 metricSection(row, onDemand: false)
                                 metricSection(row, onDemand: true)
                             } else {
-                                Text("Enable the provider and refresh to discover its metrics. Saved customization is retained.")
+                                Text(L("Enable the provider and refresh to discover its metrics. Saved customization is retained."))
                                     .font(SymairaTypography.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -281,9 +281,9 @@ struct AIUsageCardView: View {
     private func metricSection(_ row: AIUsageRow, onDemand: Bool) -> some View {
         let metrics = model.metrics(for: row).filter { preferences.layout.onDemand.contains($0.id) == onDemand }
         return VStack(alignment: .leading, spacing: 6) {
-            Text(onDemand ? "On Demand" : "Always Visible").font(SymairaTypography.callout)
+            Text(onDemand ? L("On Demand") : L("Always Visible")).font(SymairaTypography.callout)
             ForEach(metrics) { metric in customizationRow(metric, row: row) }
-            if metrics.isEmpty { Text("Drag metrics here").font(SymairaTypography.caption).foregroundStyle(.secondary) }
+            if metrics.isEmpty { Text(L("Drag metrics here")).font(SymairaTypography.caption).foregroundStyle(.secondary) }
         }
         .padding(8).frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
@@ -301,14 +301,14 @@ struct AIUsageCardView: View {
             HStack {
                 Text(metric.meter.label)
                 Spacer()
-                Button(preferences.layout.pins[row.id]?.contains(metric.id) == true ? "Unstar" : "Star") {
+                Button(preferences.layout.pins[row.id]?.contains(metric.id) == true ? L("Unstar") : L("Star")) {
                     star(metric, row: row)
-                }.help("Pin up to two metrics per provider")
+                }.help(L("Pin up to two metrics per provider"))
                 metricMoves(metric.id, row: row)
             }
             HStack {
-                Toggle("Enabled", isOn: metricBinding(metric.id, hidden: true))
-                Toggle("On demand", isOn: metricBinding(metric.id, hidden: false))
+                Toggle(L("Enabled"), isOn: metricBinding(metric.id, hidden: true))
+                Toggle(L("On demand"), isOn: metricBinding(metric.id, hidden: false))
             }
         }
         .font(SymairaTypography.caption).padding(.leading, 8)
@@ -334,7 +334,7 @@ struct AIUsageCardView: View {
             if index > 0 { move(id, order[index - 1]) }
         } label: {
             Label {
-                Text("Move up")
+                Text(L("Move up"))
             } icon: {
                 Image(symairaIcon: .collapse, size: 16)
             }
@@ -342,14 +342,14 @@ struct AIUsageCardView: View {
         }
         .symairaButtonStyle(.toolbar)
         .buttonBorderShape(.circle)
-        .accessibilityLabel("Move up")
-        .help("Move up")
+        .accessibilityLabel(L("Move up"))
+        .help(L("Move up"))
             .disabled(index == 0)
             Button {
             if index + 1 < order.count { move(order[index + 1], id) }
         } label: {
             Label {
-                Text("Move down")
+                Text(L("Move down"))
             } icon: {
                 Image(symairaIcon: .expand, size: 16)
             }
@@ -357,8 +357,8 @@ struct AIUsageCardView: View {
         }
         .symairaButtonStyle(.toolbar)
         .buttonBorderShape(.circle)
-        .accessibilityLabel("Move down")
-        .help("Move down")
+        .accessibilityLabel(L("Move down"))
+        .help(L("Move down"))
             .disabled(index + 1 >= order.count)
         }
     }
@@ -406,24 +406,24 @@ struct AIUsageDisplayControls: View {
     @ObservedObject var preferences: AIUsagePreferences
     var body: some View {
         AIUsageHistoryConsent(preferences: preferences)
-        Toggle("Show AI usage in menu bar", isOn: $preferences.menuBarEnabled)
-        Toggle("Remaining values (off: used)", isOn: $preferences.layout.remaining)
-        Toggle("Exact reset time (off: countdown)", isOn: $preferences.layout.absoluteReset)
-        Toggle("Menu-bar mini-bars (off: text)", isOn: $preferences.layout.bars)
-        Toggle("Local usage API (port 6737)", isOn: $preferences.localAPIEnabled)
-        Toggle("Hide usage while the screen is shared or recorded", isOn: $preferences.concealWhileCaptured)
-        Toggle("Menu bar: most urgent limits first", isOn: $preferences.priorityMenuBar)
-        Picker("Urgent limits in menu bar", selection: $preferences.priorityCount) {
+        Toggle(L("Show AI usage in menu bar"), isOn: $preferences.menuBarEnabled)
+        Toggle(L("Remaining values (off: used)"), isOn: $preferences.layout.remaining)
+        Toggle(L("Exact reset time (off: countdown)"), isOn: $preferences.layout.absoluteReset)
+        Toggle(L("Menu-bar mini-bars (off: text)"), isOn: $preferences.layout.bars)
+        Toggle(L("Local usage API (port 6737)"), isOn: $preferences.localAPIEnabled)
+        Toggle(L("Hide usage while the screen is shared or recorded"), isOn: $preferences.concealWhileCaptured)
+        Toggle(L("Menu bar: most urgent limits first"), isOn: $preferences.priorityMenuBar)
+        Picker(L("Urgent limits in menu bar"), selection: $preferences.priorityCount) {
             ForEach([1, 2, 3, 4], id: \.self) { Text("\($0)").tag($0) }
         }
-        Picker("Warning at", selection: $preferences.warningPercent) {
-            ForEach([50, 70, 80, 90], id: \.self) { Text("\($0)% used").tag($0) }
+        Picker(L("Warning at"), selection: $preferences.warningPercent) {
+            ForEach([50, 70, 80, 90], id: \.self) { Text(L("%d%% used", $0)).tag($0) }
         }
-        Picker("Critical at", selection: $preferences.criticalPercent) {
-            ForEach([90, 95, 99], id: \.self) { Text("\($0)% used").tag($0) }
+        Picker(L("Critical at"), selection: $preferences.criticalPercent) {
+            ForEach([90, 95, 99], id: \.self) { Text(L("%d%% used", $0)).tag($0) }
         }
-        Toggle("Notify when a limit runs low", isOn: $preferences.quotaAlertsEnabled)
-        Text("Off by default. Other local processes can read enabled providers' usage, never credentials. Browser-origin requests are blocked.")
+        Toggle(L("Notify when a limit runs low"), isOn: $preferences.quotaAlertsEnabled)
+        Text(L("Off by default. Other local processes can read enabled providers' usage, never credentials. Browser-origin requests are blocked."))
             .font(SymairaTypography.caption).foregroundStyle(.secondary)
     }
 }

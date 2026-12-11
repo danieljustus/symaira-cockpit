@@ -75,13 +75,13 @@ public struct AgentDiagnosis: Equatable, Sendable {
 extension AgentFailure {
     var diagnosisTitle: String {
         switch self {
-        case .executableMissing: return "Cockpit agent missing"
-        case .launchFailed: return "Cockpit agent did not start"
-        case .versionMismatch: return "Cockpit agent has another version"
-        case .protocolViolation: return "Cockpit agent sent something unexpected"
-        case .exited(let status, _): return status == 3 ? "Cockpit agent refused to start" : "Cockpit agent stopped"
-        case .timedOut: return "Cockpit agent does not answer"
-        case .notRunning: return "Cockpit agent is not running"
+        case .executableMissing: return L("Cockpit agent missing")
+        case .launchFailed: return L("Cockpit agent did not start")
+        case .versionMismatch: return L("Cockpit agent has another version")
+        case .protocolViolation: return L("Cockpit agent sent something unexpected")
+        case .exited(let status, _): return status == 3 ? L("Cockpit agent refused to start") : L("Cockpit agent stopped")
+        case .timedOut: return L("Cockpit agent does not answer")
+        case .notRunning: return L("Cockpit agent is not running")
         }
     }
 }

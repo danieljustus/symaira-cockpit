@@ -34,11 +34,11 @@ public struct ProcessesPage: View {
             maxWidth: CockpitLayout.pageWidth
         ) {
             if session.hello?.topics.contains("processes") == false {
-                PageCard(title: "Top Processes", icon: .cpu) {
-                    SymairaNotice(message: "This agent does not offer process sampling.", tone: .warning)
+                PageCard(title: L("Top Processes"), icon: .cpu) {
+                    SymairaNotice(message: L("This agent does not offer process sampling."), tone: .warning)
                 }
             } else {
-                PageCard(title: "Top Processes", icon: .cpu, identifier: "workspace-processes") {
+                PageCard(title: L("Top Processes"), icon: .cpu, identifier: "workspace-processes") {
                     ProcessList(model: processes, termination: termination)
                 }
                 .onChange(of: isWindowVisible, initial: true) { _, visible in

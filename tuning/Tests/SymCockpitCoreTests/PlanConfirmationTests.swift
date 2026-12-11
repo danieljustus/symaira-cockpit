@@ -125,26 +125,26 @@ final class PlanConfirmationTests: XCTestCase {
         XCTAssertEqual(report.items.map(\.index), [0, 1, 2])
         XCTAssertEqual(report.items[1].detail, "the item changed after planning")
         XCTAssertEqual(report.items.map(\.outcome.label),
-                       ["Done", "Skipped, changed since planning", "Failed"])
+                       [L("Done"), L("Skipped, changed since planning"), L("Failed")])
     }
 
     func testTheReportHasAHeadlineAndAnExplanation() async throws {
         let mixedSession = await started("confirm_mixed")
         let mixed = PlanConfirmationModel(plan: try await plan(mixedSession), session: mixedSession)
         let mixedReport = await mixed.confirm()
-        XCTAssertEqual(mixedReport?.headline, "Partly applied")
-        XCTAssertEqual(mixedReport?.explanation, "1 of 3 entries applied.")
+        XCTAssertEqual(mixedReport?.headline, L("Partly applied"))
+        XCTAssertEqual(mixedReport?.explanation, L("%d of %d entries applied.", 1, 3))
 
         let deniedSession = await started("confirm_denied")
         let denied = PlanConfirmationModel(plan: try await plan(deniedSession), session: deniedSession)
         let deniedReport = await denied.confirm()
-        XCTAssertEqual(deniedReport?.headline, "Not applied")
+        XCTAssertEqual(deniedReport?.headline, L("Not applied"))
         XCTAssertTrue(deniedReport?.explanation.contains("fan helper is not approved") ?? false)
 
         let okSession = await started()
         let ok = PlanConfirmationModel(plan: try await plan(okSession), session: okSession)
         let okReport = await ok.confirm()
-        XCTAssertEqual(okReport?.headline, "Applied")
+        XCTAssertEqual(okReport?.headline, L("Applied"))
     }
 
     func testADeniedPlanReportsTheReasonAndItsClass() async throws {
@@ -179,7 +179,7 @@ final class PlanConfirmationTests: XCTestCase {
         let confirmed = await model.confirm()
         let report = try XCTUnwrap(confirmed)
         XCTAssertEqual(report.status, .failed)
-        XCTAssertTrue(report.failureMessage?.contains("expired") ?? false)
+        XCTAssertEqual(report.failureMessage, L("The plan expired before it was confirmed. Nothing was changed. Request the change again."))
         XCTAssertEqual(requests("confirm"), 0, "an expired plan never reaches the agent")
     }
 

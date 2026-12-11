@@ -16,7 +16,7 @@ struct StorageVolumesCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.medium) {
             HStack {
-                Text("STORAGE VOLUMES")
+                Text(L("STORAGE VOLUMES"))
                     .symairaText(.sectionLabel)
                     .foregroundStyle(SymairaTokens.ink3)
                 Spacer()
@@ -31,17 +31,17 @@ struct StorageVolumesCard: View {
             if let visibleVolumes {
                 if visibleVolumes.isEmpty {
                     statusText(volumes?.isEmpty == true
-                        ? "No mounted storage volumes found"
-                        : "No volumes selected. Use Choose… to show volumes.")
+                        ? L("No mounted storage volumes found")
+                        : L("No volumes selected. Use Choose… to show volumes."))
                 }
                 ForEach(visibleVolumes) { volume in
                     volumeRow(volume)
                 }
                 if !visibleVolumes.isEmpty {
-                    statusText("Available space can include purgeable data. APFS volumes may share capacity.")
+                    statusText(L("Available space can include purgeable data. APFS volumes may share capacity."))
                 }
             } else {
-                statusText("Loading storage volumes…")
+                statusText(L("Loading storage volumes…"))
             }
         }
         .cardStyle()
@@ -54,19 +54,19 @@ struct StorageVolumesCard: View {
             Menu {
                 ForEach(volumes) { volume in
                     Toggle("\(volume.name) (\(volume.mountPath))", isOn: visibility(volume))
-                        .accessibilityLabel("Show \(volume.name) at \(volume.mountPath) in the panel")
+                        .accessibilityLabel(L("Show %@ at %@ in the panel", volume.name, volume.mountPath))
                         .accessibilityIdentifier("show-storage-volume:\(volume.id)")
                 }
             } label: {
-                Text("Choose…")
+                Text(L("Choose…"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.selected)
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .accessibilityLabel("Choose storage volumes")
+            .accessibilityLabel(L("Choose storage volumes"))
             .accessibilityIdentifier("storage-volume-selection")
-            .help("Choose which storage volumes appear in both panels. Selection is saved automatically.")
+            .help(L("Choose which storage volumes appear in both panels. Selection is saved automatically."))
         }
     }
 
@@ -84,7 +84,7 @@ struct StorageVolumesCard: View {
                     .help(volume.name)
                 Spacer(minLength: SymairaSpacing.xSmall)
             }
-            statusText(volume.kind + (volume.isReadOnly == true ? " · Read-only" : ""))
+            statusText(volume.kind + (volume.isReadOnly == true ? " · " + L("Read-only") : ""))
             Text(volume.mountPath)
                 .symairaText(.monoSmall)
                 .foregroundStyle(SymairaTokens.ink2)
@@ -95,10 +95,10 @@ struct StorageVolumesCard: View {
             if let fraction = volume.usedFraction {
                 ProgressView(value: fraction)
                     .progressViewStyle(CockpitProgressStyle())
-                    .accessibilityLabel("Storage used on \(volume.name)")
+                    .accessibilityLabel(L("Storage used on %@", volume.name))
                     .accessibilityValue(String(format: "%.0f%%", fraction * 100))
                 if fraction >= 0.9 {
-                    Label("Storage almost full", symairaIcon: .warning, iconSize: 14)
+                    Label(L("Storage almost full"), symairaIcon: .warning, iconSize: 14)
                         .symairaText(.caption, respectsForeground: false)
                         .foregroundStyle(SymairaTokens.warning)
                 }

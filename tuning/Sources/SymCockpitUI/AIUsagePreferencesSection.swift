@@ -25,14 +25,11 @@ struct AIUsagePreferencesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("AI Usage")
+            Text(L("AI Usage"))
                 .symairaText(.subheading)
                 .foregroundStyle(SymairaTokens.ink)
 
-            Text("""
-                Track AI subscription usage per provider. Symbrain owns provider discovery, auth status, and credential resolution; \
-                API keys entered here are stored in SymVault, never in config.toml or cockpit's Keychain.
-                """)
+            Text(L("Track AI subscription usage per provider. Symbrain owns provider discovery, auth status, and credential resolution; API keys entered here are stored in SymVault, never in config.toml or cockpit's Keychain."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink2)
 
@@ -46,7 +43,7 @@ struct AIUsagePreferencesSection: View {
                             Text(provider.displayName)
                                 .symairaText(.body)
                                 .foregroundStyle(SymairaTokens.ink)
-                            Text(provider.isConfigured ? "Configured" : "Not configured")
+                            Text(provider.isConfigured ? L("Configured") : L("Not configured"))
                                 .symairaText(.caption)
                                 .foregroundStyle(SymairaTokens.ink2)
                         }
@@ -67,7 +64,7 @@ struct AIUsagePreferencesSection: View {
             displayOptionsSection
 
             HStack {
-                Text("Refresh interval")
+                Text(L("Refresh interval"))
                     .symairaText(.body)
                     .foregroundStyle(SymairaTokens.ink)
                 Spacer()
@@ -86,16 +83,16 @@ struct AIUsagePreferencesSection: View {
     @ViewBuilder
     private var displayOptionsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Display")
+            Text(L("Display"))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink2)
 
             AIUsageDisplayControls(preferences: preferences)
-            Toggle("Use first metric when no stars are set", isOn: $preferences.displayPinnedProvider)
+            Toggle(L("Use first metric when no stars are set"), isOn: $preferences.displayPinnedProvider)
                 .tint(SymairaTokens.selected)
-            Toggle("Reorder providers by drag", isOn: $preferences.displayAllowReorder)
+            Toggle(L("Reorder providers by drag"), isOn: $preferences.displayAllowReorder)
                 .tint(SymairaTokens.selected)
-            Toggle("Hide unconfigured providers", isOn: $preferences.displayHideUnconfigured)
+            Toggle(L("Hide unconfigured providers"), isOn: $preferences.displayHideUnconfigured)
                 .tint(SymairaTokens.selected)
         }
         .padding(.leading, 4)
@@ -127,7 +124,7 @@ struct ProviderCredentialView: View {
                 SymVaultCredentialField(
                     providerID: provider.id,
                     store: SymVaultCredentialStore(),
-                    title: field?.label ?? "\(provider.displayName) API key",
+                    title: field?.label ?? L("%@ API key", provider.displayName),
                     preferences: preferences,
                     onCredentialChange: onCredentialChange
                 )
@@ -146,11 +143,11 @@ struct ProviderCredentialView: View {
                     ExternalAuthStateRow(
                         providerID: provider.id,
                         descriptor: descriptor,
-                        resolver: .init(read: { ExternalAuthState(status: .missing, detail: "Not configured", source: nil) })
+                        resolver: .init(read: { ExternalAuthState(status: .missing, detail: L("Not configured"), source: nil) })
                     ) {
                         onCredentialChange()
                     }
-                    Text("Supported sources: \(kinds.map { kindLabel($0) }.joined(separator: ", "))")
+                    Text(L("Supported sources: %@", kinds.map { kindLabel($0) }.joined(separator: ", ")))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink2)
                 }
@@ -161,7 +158,7 @@ struct ProviderCredentialView: View {
             HStack {
                 SymairaIconView(.info, size: 14)
                     .foregroundStyle(SymairaTokens.ink2)
-                Text("\(provider.displayName) auto-detects credentials or reads environment variables.")
+                Text(L("%@ auto-detects credentials or reads environment variables.", provider.displayName))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
             }
@@ -175,19 +172,19 @@ struct ProviderCredentialView: View {
     private static func apiKeyField(for providerID: String) -> (label: String, placeholder: String)? {
         switch providerID {
         case "zai":
-            return ("Z.ai API key", "")
+            return (L("Z.ai API key"), "")
         case "devin":
-            return ("Codeium-compatible Devin CLI credential", "")
+            return (L("Codeium-compatible Devin CLI credential"), "")
         case "grok":
-            return ("Grok access token", "")
+            return (L("Grok access token"), "")
         case "opencode":
-            return ("OpenCode Go API key (optional)", "")
+            return (L("OpenCode Go API key (optional)"), "")
         case "moonshot":
-            return ("Moonshot API key", "sk-…")
+            return (L("Moonshot API key"), "sk-…")
         case "openrouter":
-            return ("OpenRouter API key", "sk-or-…")
+            return (L("OpenRouter API key"), "sk-or-…")
         case "kimi":
-            return ("Kimi Code API key", "kimi-…")
+            return (L("Kimi Code API key"), "kimi-…")
         default:
             return nil
         }
@@ -195,9 +192,9 @@ struct ProviderCredentialView: View {
 
     private func kindLabel(_ kind: AIUsageCredentialDescriptor.AuthKind) -> String {
         switch kind {
-        case .apiKey: return "API key"
-        case .externalToken: return "External OAuth/CLI"
-        case .multi: return "Multiple"
+        case .apiKey: return L("API key")
+        case .externalToken: return L("External OAuth/CLI")
+        case .multi: return L("Multiple")
         }
     }
 }
@@ -244,7 +241,7 @@ struct ExternalAuthStateRow: View {
             refresh()
         } label: {
             Label {
-                Text("Refresh auth state")
+                Text(L("Refresh auth state"))
             } icon: {
                 Image(symairaIcon: .refresh, size: 14)
             }
@@ -252,8 +249,8 @@ struct ExternalAuthStateRow: View {
         }
         .symairaButtonStyle(.toolbar)
         .buttonBorderShape(.circle)
-        .accessibilityLabel("Refresh auth state")
-        .help("Refresh auth state")
+        .accessibilityLabel(L("Refresh auth state"))
+        .help(L("Refresh auth state"))
                 .foregroundStyle(SymairaTokens.ink2)
         }
         .padding(.leading, 20)
@@ -291,13 +288,13 @@ struct ExternalAuthStateRow: View {
     private func statusBadge(for status: ExternalAuthState.Status) -> some View {
         switch status {
         case .available:
-            Text("Ready")
+            Text(L("Ready"))
                 .font(SymairaTypography.micro)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(SymairaTokens.positive.opacity(0.15), in: Capsule())
                 .foregroundStyle(SymairaTokens.positive)
         default:
-            Text(status == .partial ? "Partial" : (status == .expired ? "Expired" : "Missing"))
+            Text(status == .partial ? L("Partial") : (status == .expired ? L("Expired") : L("Missing")))
                 .font(SymairaTypography.micro)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(SymairaTokens.critical.opacity(0.15), in: Capsule())

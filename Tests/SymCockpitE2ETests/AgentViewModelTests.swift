@@ -213,7 +213,7 @@ final class AgentViewModelTests: XCTestCase {
 
         await model.requestFanProfile(.comfort)
         let pending = model.pendingFanChange
-        XCTAssertEqual(pending?.summary, "Set the fan control to Cool.")
+        XCTAssertEqual(pending?.summary, L("Set the fan control to %@.", FanProfile.comfort.displayName))
         XCTAssertEqual(pending?.plan.items.first?.target, "fan.profile")
         XCTAssertEqual(model.fanProfile, .system, "nothing changes before the user confirms")
 
@@ -234,7 +234,7 @@ final class AgentViewModelTests: XCTestCase {
 
         // The Cool target goes the same way, and "off" is the clearing value of the register.
         await model.requestFanCoolTarget(70)
-        XCTAssertEqual(model.pendingFanChange?.summary, "Cool the Mac at a maximum average of 70 °C.")
+        XCTAssertEqual(model.pendingFanChange?.summary, L("Cool the Mac at a maximum average of %d °C.", 70))
         await model.confirmPendingFanChange()
         await waitFor("the target") { model.fanCoolTarget == 70 }
         await model.requestFanCoolTarget(nil)
@@ -252,7 +252,7 @@ final class AgentViewModelTests: XCTestCase {
         await session.start()
 
         await model.requestChargeLimit(80)
-        XCTAssertEqual(model.pendingChargeChange?.summary, "Stop charging at 80 %.")
+        XCTAssertEqual(model.pendingChargeChange?.summary, L("Stop charging at %d %%.", 80))
         XCTAssertEqual(model.pendingChargeChange?.plan.command, "battery-limit.set")
         XCTAssertEqual(requests("confirm").count, 0, "nothing is sent before the user confirms")
         XCTAssertNil(model.chargeLimitThisSession, "the app does not claim a limit it did not apply")
@@ -305,7 +305,7 @@ final class AgentViewModelTests: XCTestCase {
         model.start()
         await session.start()
         await waitFor("the diagnosis") { model.diagnosis != nil }
-        XCTAssertEqual(model.diagnosis?.title, "Cockpit agent missing")
+        XCTAssertEqual(model.diagnosis?.title, L("Cockpit agent missing"))
         XCTAssertFalse(model.isAgentReady)
         XCTAssertNil(model.metrics)
         XCTAssertTrue(model.metricRows.isEmpty)
@@ -325,7 +325,7 @@ final class AgentViewModelTests: XCTestCase {
 
         _ = await session.perform("die")
         await waitFor("the diagnosis") { model.diagnosis != nil }
-        XCTAssertEqual(model.diagnosis?.title, "Cockpit agent stopped")
+        XCTAssertEqual(model.diagnosis?.title, L("Cockpit agent stopped"))
         XCTAssertNil(model.metrics)
         XCTAssertNil(model.sensors)
         XCTAssertNil(model.battery)

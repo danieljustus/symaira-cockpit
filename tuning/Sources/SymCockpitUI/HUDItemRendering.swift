@@ -66,7 +66,7 @@ enum HUDItemResolver {
             else { return nil }
             return HUDItemValue(
                 kind: kind,
-                title: "Battery",
+                title: L("Battery"),
                 value: "\(percent) %",
                 symbolName: batterySymbol(percent: percent, charging: battery.charging == true),
                 isActive: battery.charging == true
@@ -75,7 +75,7 @@ enum HUDItemResolver {
         case .calendarWeek:
             return HUDItemValue(
                 kind: kind,
-                title: "Calendar week",
+                title: L("Calendar week"),
                 value: CalendarWeekFormatting.text(for: now),
                 symbolName: kind.symbolName,
                 isActive: false
@@ -85,8 +85,8 @@ enum HUDItemResolver {
             let active = model.keepAwake.active
             return HUDItemValue(
                 kind: kind,
-                title: "Keep awake",
-                value: active ? "Awake" : "Sleep allowed",
+                title: L("Keep awake"),
+                value: active ? L("Awake") : L("Sleep allowed"),
                 symbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer",
                 isActive: active
             )
@@ -96,10 +96,10 @@ enum HUDItemResolver {
             // A profile with no privileged governor behind it is a selection,
             // not a state the fans are in, and the readout says so rather than
             // claiming a curve that is not being enforced.
-            let suffix = selected && !model.fanGovernorRunning ? " (idle)" : ""
+            let suffix = selected && !model.fanGovernorRunning ? L(" (idle)") : ""
             return HUDItemValue(
                 kind: kind,
-                title: "Fan profile",
+                title: L("Fan profile"),
                 value: model.fanProfile.displayName + suffix,
                 symbolName: kind.symbolName,
                 isActive: selected && model.fanGovernorRunning

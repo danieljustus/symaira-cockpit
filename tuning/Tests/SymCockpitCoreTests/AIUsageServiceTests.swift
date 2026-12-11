@@ -202,7 +202,7 @@ final class SymBrainUsageClientTests: XCTestCase {
         let results = await service.usageAll()
         XCTAssertEqual(results.count, SymBrainUsageProvider.catalog().count)
         XCTAssertTrue(results.allSatisfy { $0.snapshot == nil })
-        XCTAssertTrue(results.allSatisfy { $0.error == "symbrain is not installed" })
+        XCTAssertTrue(results.allSatisfy { $0.error == L("symbrain is not installed") })
     }
 
     /// Other runtime failures still reach the card, each naming its own cause
@@ -223,6 +223,6 @@ final class SymBrainUsageClientTests: XCTestCase {
 
         let results = await service.usageAll()
         XCTAssertEqual(results.count, SymBrainUsageProvider.catalog().count)
-        XCTAssertTrue(results.allSatisfy { $0.error == "symbrain usage returned invalid JSON" })
+        XCTAssertTrue(results.allSatisfy { $0.error == L("symbrain usage returned invalid JSON") })
     }
 }

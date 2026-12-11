@@ -75,12 +75,12 @@ public final class HistoryModel {
                     )
                 })
             } catch {
-                state = .failed("The history could not be read: \(error.localizedDescription)")
+                state = .failed(L("The history could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, _):
             state = .failed(SecretRedactor.redact(message))
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to read the history.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to read the history."))
         }
     }
 }
@@ -115,32 +115,32 @@ public final class ProfilesModel {
                 let profiles = try AgentDecoding.decode([TuneProfile].self, from: output["profiles"] ?? .null)
                 state = .loaded(profiles.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
             } catch {
-                state = .failed("The profiles could not be read: \(error.localizedDescription)")
+                state = .failed(L("The profiles could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, _):
             state = .failed(SecretRedactor.redact(message))
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to list the profiles.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to list the profiles."))
         }
     }
 
     /// Applies the profile's brightness, dim and warmth.
     public func apply(_ name: String) async {
-        if await run("profile.load", name: name, done: "Applied “\(name)”.") { didChangeDisplay() }
+        if await run("profile.load", name: name, done: L("Applied “%@”.", name)) { didChangeDisplay() }
     }
 
     /// Saves what the display shows now under `name` (replacing a profile of that name).
     public func save(_ name: String) async {
         guard TuneProfile.isValidProfileName(name) else {
-            failure = "A profile name may only contain letters, digits, hyphens and underscores."
+            failure = L("A profile name may only contain letters, digits, hyphens and underscores.")
             notice = nil
             return
         }
-        if await run("profile.save", name: name, done: "Saved “\(name)”.") { await load() }
+        if await run("profile.save", name: name, done: L("Saved “%@”.", name)) { await load() }
     }
 
     public func delete(_ name: String) async {
-        if await run("profile.delete", name: name, done: "Deleted “\(name)”.") { await load() }
+        if await run("profile.delete", name: name, done: L("Deleted “%@”.", name)) { await load() }
     }
 
     private func run(_ command: String, name: String, done: String) async -> Bool {
@@ -155,7 +155,7 @@ public final class ProfilesModel {
         case .failed(let message, _):
             failure = SecretRedactor.redact(message)
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
         return false
     }

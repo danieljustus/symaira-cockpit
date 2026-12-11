@@ -35,11 +35,11 @@ final class AIUsageLocalRecordedSpendTests: XCTestCase {
             let result = AIUsageLocalRecordedSpend(providerIDs: ["grok", "opencode"],
                 histories: ["grok": try history(), "opencode": invalid], period: .today, mode: .cost)
             XCTAssertNil(result.total)
-            XCTAssertTrue(result.message.contains("Incomplete"))
+            XCTAssertEqual(result.message, L("Incomplete — no complete total. Missing or excluded data is not zero."))
         }
         let absent = AIUsageLocalRecordedSpend(providerIDs: ["grok", "opencode"], histories: ["grok": try history()], period: .today, mode: .cost)
         XCTAssertNil(absent.total)
-        XCTAssertTrue(absent.contributions.last?.detail.contains("absent") == true)
+        XCTAssertEqual(absent.contributions.last?.detail, L("History absent or invalid; an older symbrain may not return it. Update symbrain, then refresh"))
         let measuredCost = AIUsageLocalRecordedSpend(providerIDs: ["opencode"], histories: ["opencode": try history(tokens: nil)],
             period: .today, mode: .cost)
         XCTAssertEqual(measuredCost.total, Decimal(string: "0.1"))
@@ -55,16 +55,16 @@ final class AIUsageLocalRecordedSpendTests: XCTestCase {
         }
         let rate = AIUsageLocalRecordedSpend(providerIDs: ["opencode"], histories: histories, period: .today, mode: .costPerMillion)
         XCTAssertNil(rate.total)
-        XCTAssertTrue(rate.contributions[0].detail.contains("Zero recorded tokens"))
+        XCTAssertEqual(rate.contributions[0].detail, L("Zero recorded tokens; rate undefined"))
         var mixed = histories
         mixed["grok"] = try history(cost: "0.1", tokens: "10")
         XCTAssertEqual(AIUsageLocalRecordedSpend(providerIDs: ["grok", "opencode"], histories: mixed,
             period: .today, mode: .costPerMillion).total, 10_000)
-        XCTAssertTrue(rate.message.contains("rate undefined"))
+        XCTAssertEqual(rate.message, L("Zero recorded tokens; rate undefined"))
         let off = AIUsageLocalRecordedSpend(providerIDs: [], histories: histories, period: .today, mode: .cost)
         XCTAssertNil(off.total)
         XCTAssertTrue(off.contributions.isEmpty)
-        XCTAssertTrue(off.message.contains("Off"))
+        XCTAssertEqual(off.message, L("Local History Off. Enable a provider and its local-history consent in Customize."))
         XCTAssertNil(AIUsageLocalRecordedSpend(providerIDs: ["opencode"], histories: histories, period: .yesterday, mode: .tokens).total)
         XCTAssertNil(AIUsageLocalRecordedSpend(providerIDs: ["opencode"], histories: histories, period: .last30Days, mode: .tokens).total)
     }

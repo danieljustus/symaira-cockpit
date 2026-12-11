@@ -14,7 +14,7 @@ struct ProfilesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-            Label("Profiles", symairaIcon: .tune, iconSize: 16)
+            Label(L("Profiles"), symairaIcon: .tune, iconSize: 16)
                 .symairaText(.subheading)
                 .foregroundStyle(SymairaTokens.ink2)
             list
@@ -26,13 +26,13 @@ struct ProfilesCard: View {
         .cardStyle()
         .task { await model.load() }
         .confirmationDialog(
-            "Delete this profile?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            L("Delete this profile?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { name in
-            Button("Delete Profile", role: .destructive) { Task { await model.delete(name) } }
-            Button("Cancel", role: .cancel) {}
+            Button(L("Delete Profile"), role: .destructive) { Task { await model.delete(name) } }
+            Button(L("Cancel"), role: .cancel) {}
         } message: { name in
-            Text("“\(name)” is removed from this Mac. Your display is not changed.")
+            Text(L("“%@” is removed from this Mac. Your display is not changed.", name))
         }
     }
 
@@ -40,13 +40,13 @@ struct ProfilesCard: View {
     private var list: some View {
         switch model.state {
         case .idle, .loading:
-            ProgressView("Loading profiles…")
+            ProgressView(L("Loading profiles…"))
         case .failed(let message):
             SymairaNotice(message: message, tone: .critical)
-            Button("Retry") { Task { await model.load() } }
+            Button(L("Retry")) { Task { await model.load() } }
                 .symairaButtonStyle(.secondary)
         case .loaded(let profiles) where profiles.isEmpty:
-            Text("No profiles yet. Save the current brightness, dimming and warmth under a name to bring it back later.")
+            Text(L("No profiles yet. Save the current brightness, dimming and warmth under a name to bring it back later."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -65,14 +65,14 @@ struct ProfilesCard: View {
                                 .monospacedDigit()
                         }
                         Spacer(minLength: SymairaSpacing.small)
-                        Button("Apply") { Task { await model.apply(profile.name) } }
+                        Button(L("Apply")) { Task { await model.apply(profile.name) } }
                             .symairaButtonStyle(.secondary)
-                            .accessibilityLabel("Apply profile \(profile.name)")
+                            .accessibilityLabel(L("Apply profile %@", profile.name))
                         Button {
             deleting = profile.name
         } label: {
             Label {
-                Text("Delete profile \(profile.name)")
+                Text(L("Delete profile %@", profile.name))
             } icon: {
                 Image(symairaIcon: .delete, size: 16)
             }
@@ -80,12 +80,12 @@ struct ProfilesCard: View {
         }
         .symairaButtonStyle(.toolbar)
         .buttonBorderShape(.circle)
-        .accessibilityLabel("Delete profile \(profile.name)")
-        .help("Delete profile \(profile.name)")
+        .accessibilityLabel(L("Delete profile %@", profile.name))
+        .help(L("Delete profile %@", profile.name))
                     }
                     .contextMenu {
-                        Button("Apply Profile") { Task { await model.apply(profile.name) } }
-                        Button("Delete Profile…", role: .destructive) { deleting = profile.name }
+                        Button(L("Apply Profile")) { Task { await model.apply(profile.name) } }
+                        Button(L("Delete Profile…"), role: .destructive) { deleting = profile.name }
                     }
                 }
             }
@@ -94,11 +94,11 @@ struct ProfilesCard: View {
 
     private var saveRow: some View {
         HStack(spacing: SymairaSpacing.small) {
-            TextField("Profile name, for example reading", text: $newName)
+            TextField(L("Profile name, for example reading"), text: $newName)
                 .textFieldStyle(.symaira)
-                .accessibilityLabel("Profile name")
+                .accessibilityLabel(L("Profile name"))
                 .onSubmit(save)
-            Button("Save Profile", action: save)
+            Button(L("Save Profile"), action: save)
                 .symairaButtonStyle(.secondary)
                 .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty || model.isBusy)
         }
@@ -125,9 +125,9 @@ struct ProfilesCard: View {
     /// "Brightness 40 % · Warmth 60 %": only what the profile holds.
     static func summary(_ profile: TuneProfile) -> String {
         var parts: [String] = []
-        if let brightness = profile.brightness { parts.append("Brightness \(Int((brightness * 100).rounded())) %") }
-        if let dim = profile.dim { parts.append("Dimming \(Int(((1 - dim) * 100).rounded())) %") }
-        if let warmth = profile.warmth { parts.append("Warmth \(Int((warmth * 100).rounded())) %") }
-        return parts.isEmpty ? "No display values" : parts.joined(separator: " · ")
+        if let brightness = profile.brightness { parts.append(L("Brightness %d %%", Int((brightness * 100).rounded()))) }
+        if let dim = profile.dim { parts.append(L("Dimming %d %%", Int(((1 - dim) * 100).rounded()))) }
+        if let warmth = profile.warmth { parts.append(L("Warmth %d %%", Int((warmth * 100).rounded()))) }
+        return parts.isEmpty ? L("No display values") : parts.joined(separator: " · ")
     }
 }

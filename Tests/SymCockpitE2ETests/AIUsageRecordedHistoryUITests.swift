@@ -147,7 +147,7 @@ final class AIUsageRecordedHistoryUITests: XCTestCase {
             return node.responds(to: selector) ? node.perform(selector)?.takeUnretainedValue() as? String : nil
         }
         let nodes = elements(window)
-        let disclosure = try XCTUnwrap(nodes.first { label($0) == "Today Models (1)" })
+        let disclosure = try XCTUnwrap(nodes.first { label($0) == L("%@ Models (%d)", L("Today"), 1) })
         let selector = NSSelectorFromString("accessibilityPerformPress")
         XCTAssertTrue(disclosure.responds(to: selector))
         typealias Action = @convention(c) (AnyObject, Selector) -> Bool
@@ -166,10 +166,11 @@ final class AIUsageRecordedHistoryUITests: XCTestCase {
         if let output = ProcessInfo.processInfo.environment["GROK_FIXTURE_EVIDENCE"] {
             try descriptions.joined(separator: "\n").write(toFile: output + "/history-native-ax.txt", atomically: true, encoding: .utf8)
         }
-        let detail = try XCTUnwrap(descriptions.first { $0.contains("grok-4:") })
-        XCTAssertTrue(detail.contains("0.0000000001 USD recorded"))
-        XCTAssertTrue(detail.contains("42 tokens"))
-        XCTAssertTrue(detail.contains("0 missing cost"))
+        let recordedRow = try XCTUnwrap(history.daily.first?.models.first)
+        let detail = try XCTUnwrap(descriptions.first { $0.contains("\(recordedRow.model):") })
+        XCTAssertTrue(detail.contains(recordedRow.detail), "the AX text carries the localized model line")
+        XCTAssertTrue(detail.contains("0.0000000001"), "recorded cost is shown exactly")
+        XCTAssertTrue(detail.contains("42"), "token count is shown exactly")
     }
 
     @MainActor

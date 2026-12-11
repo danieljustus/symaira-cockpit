@@ -163,6 +163,10 @@ jobs:
       - name: Build
         run: swift build
 
+      - name: German strings
+        # COPY-1: every L("…") key in the GUI sources needs a German translation.
+        run: make check-strings
+
       - name: Test
         # The root package carries the GUI contract and render suites.
         run: swift test

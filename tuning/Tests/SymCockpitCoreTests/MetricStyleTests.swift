@@ -67,7 +67,7 @@ final class MetricStyleTests: XCTestCase {
     // MARK: - Label style
 
     func testTextLabelPrefixesTheShortName() {
-        XCTAssertEqual(text([.disk], [.disk: MetricStyle(label: .text)]), "Disk 256.0G")
+        XCTAssertEqual(text([.disk], [.disk: MetricStyle(label: .text)]), "\(L("Disk")) 256.0G")
     }
 
     func testHiddenLabelDropsThePrefixEntirely() {
@@ -92,7 +92,7 @@ final class MetricStyleTests: XCTestCase {
     }
 
     func testRelativeDiskIsAShareOfCapacity() {
-        XCTAssertEqual(text([.disk], [.disk: MetricStyle(scale: .relative)]), "Disk 50%")
+        XCTAssertEqual(text([.disk], [.disk: MetricStyle(scale: .relative)]), "\(L("Disk")) 50%")
     }
 
     func testAbsoluteMemoryIsAByteAmount() {
@@ -138,7 +138,7 @@ final class MetricStyleTests: XCTestCase {
         ))
         XCTAssertEqual(
             text([.disk], [.disk: MetricStyle(basis: .free)], report: partial),
-            "Disk 384.0G"
+            "\(L("Disk")) 384.0G"
         )
     }
 
@@ -150,7 +150,7 @@ final class MetricStyleTests: XCTestCase {
         ))
         XCTAssertEqual(
             text([.disk], [.disk: MetricStyle(scale: .relative, basis: .free)], report: partial),
-            "Disk 75%"
+            "\(L("Disk")) 75%"
         )
     }
 
@@ -160,15 +160,15 @@ final class MetricStyleTests: XCTestCase {
     /// keeps its sign even when the unit style would drop it, because two bare
     /// numbers side by side cannot be told apart.
     func testBothScaleShowsAmountAndShare() {
-        XCTAssertEqual(text([.disk], [.disk: MetricStyle(scale: .both)]), "Disk 256.0G · 50%")
+        XCTAssertEqual(text([.disk], [.disk: MetricStyle(scale: .both)]), "\(L("Disk")) 256.0G · 50%")
         XCTAssertEqual(text([.memory], [.memory: MetricStyle(scale: .both)]), "RAM 8.0G · 50%")
         XCTAssertEqual(
             text([.disk], [.disk: MetricStyle(scale: .both, basis: .free)]),
-            "Disk 256.0G · 50%"
+            "\(L("Disk")) 256.0G · 50%"
         )
         XCTAssertEqual(
             text([.disk], [.disk: MetricStyle(scale: .both, unit: .hidden)]),
-            "Disk 256.0 · 50%"
+            "\(L("Disk")) 256.0 · 50%"
         )
     }
 
@@ -176,7 +176,7 @@ final class MetricStyleTests: XCTestCase {
     /// split Finder and Activity Monitor use. A 512 GB disk reported half full
     /// must read `256.0G`, not the `238.4G` that dividing by 1024³ produces.
     func testStorageUsesDecimalGigabytesAndMemoryBinaryOnes() {
-        XCTAssertEqual(text([.disk], [.disk: MetricStyle()]), "Disk 256.0G")
+        XCTAssertEqual(text([.disk], [.disk: MetricStyle()]), "\(L("Disk")) 256.0G")
         XCTAssertEqual(text([.memory], [.memory: MetricStyle()]), "RAM 8.0G")
         XCTAssertEqual(MetricIdentifier.disk.byteUnitConvention, .decimal)
         XCTAssertEqual(MetricIdentifier.memory.byteUnitConvention, .binary)
@@ -226,11 +226,11 @@ final class MetricStyleTests: XCTestCase {
     func testNetworkUnitsApplyToBothDirections() {
         XCTAssertEqual(
             text([.network], [.network: MetricStyle(unit: .full)]),
-            "Net \u{2193}2.0 MB/s \u{2191}512 KB/s"
+            "\(L("Net")) \u{2193}2.0 MB/s \u{2191}512 KB/s"
         )
         XCTAssertEqual(
             text([.network], [.network: MetricStyle(unit: .abbreviated)]),
-            "Net \u{2193}2.0M \u{2191}512K"
+            "\(L("Net")) \u{2193}2.0M \u{2191}512K"
         )
     }
 

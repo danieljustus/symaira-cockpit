@@ -40,10 +40,10 @@ public struct HUDItemKind: Hashable, Sendable {
     public var displayName: String {
         if let metric { return metric.displayName }
         switch self {
-        case .battery: return "Battery"
-        case .calendarWeek: return "Calendar week"
-        case .keepAwake: return "Keep awake"
-        case .fanProfile: return "Fan profile"
+        case .battery: return L("Battery")
+        case .calendarWeek: return L("Calendar week")
+        case .keepAwake: return L("Keep awake")
+        case .fanProfile: return L("Fan profile")
         default: return rawValue
         }
     }
@@ -79,8 +79,8 @@ public enum HUDItemSide: String, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .left: "Left"
-        case .right: "Right"
+        case .left: L("Left")
+        case .right: L("Right")
         }
     }
 }

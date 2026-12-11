@@ -3,6 +3,9 @@ import PackageDescription
 
 let package = Package(
     name: "tuning",
+    // English source, German translation (COPY-1); the catalog lives in
+    // SymCockpitCore so App, UI and Core share one `L(_:)` lookup.
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v26),
     ],
@@ -29,6 +32,7 @@ let package = Package(
                 .product(name: "SymairaKeychain", package: "symaira-corekit"),
                 .product(name: "SymairaUpdateCheck", package: "symaira-corekit"),
             ],
+            resources: [.process("Resources")],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("IOKit"),

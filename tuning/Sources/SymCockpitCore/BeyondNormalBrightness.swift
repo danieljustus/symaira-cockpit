@@ -122,6 +122,6 @@ public struct BeyondNormalBrightness: Equatable, Sendable {
         let clamped = min(max(position, -1.0), 1.0)
         if abs(clamped) < 0.005 { return "Normal" }
         let percent = Int((abs(clamped) * 100).rounded())
-        return clamped < 0 ? "Dim \(percent)%" : "Bright +\(percent)%"
+        return clamped < 0 ? L("Dim %d%%", percent) : L("Bright +%d%%", percent)
     }
 }

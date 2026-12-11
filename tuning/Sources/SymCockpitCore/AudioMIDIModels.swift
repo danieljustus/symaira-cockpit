@@ -13,7 +13,7 @@ import Observation
 public enum AudioDirection: String, Sendable, CaseIterable {
     case input, output
 
-    public var title: String { self == .input ? "Input" : "Output" }
+    public var title: String { self == .input ? L("Input") : L("Output") }
 }
 
 public struct AudioStreamFormat: Decodable, Equatable, Sendable {
@@ -165,7 +165,7 @@ extension MixerStatus {
             return MixerApp(
                 id: key,
                 target: first.bundleId ?? String(first.pid),
-                name: first.bundleId ?? "Process \(first.pid)",
+                name: first.bundleId ?? L("Process %d", first.pid),
                 isPlaying: processes.contains { $0.runningOutput },
                 volume: settings.first?.volume ?? 1,
                 muted: settings.first?.muted ?? false,
@@ -243,8 +243,8 @@ func unconfirmedProblem(_ output: AgentJSON) -> String? {
     guard let outcome = output["outcome"]?.stringValue, outcome != "confirmed" else { return nil }
     let detail = output["detail"]?.stringValue.map { " \($0)" } ?? ""
     switch outcome {
-    case "skipped_changed": return "The device changed while the request was on its way, so nothing was done.\(detail)"
-    default: return "The device did not show the new value afterwards.\(detail)"
+    case "skipped_changed": return L("The device changed while the request was on its way, so nothing was done.%@", detail)
+    default: return L("The device did not show the new value afterwards.%@", detail)
     }
 }
 
@@ -327,9 +327,9 @@ public final class AudioMIDIModel {
         switch event.payload {
         case .result(let json):
             switch event.command {
-            case "audio.devices": devices = decode(AudioDeviceList.self, json, what: "The audio devices")
-            case "midi.devices": midi = decode(MidiList.self, json, what: "The MIDI devices")
-            case "audio.mixer.status": mixer = decode(MixerStatus.self, json, what: "The app mixer")
+            case "audio.devices": devices = decode(AudioDeviceList.self, json, what: L("The audio devices could not be read"))
+            case "midi.devices": midi = decode(MidiList.self, json, what: L("The MIDI devices could not be read"))
+            case "audio.mixer.status": mixer = decode(MixerStatus.self, json, what: L("The app mixer could not be read"))
             default: break
             }
         case .error(let error):
@@ -347,7 +347,7 @@ public final class AudioMIDIModel {
         do {
             return .loaded(try AgentDecoding.decode(type, from: json))
         } catch {
-            return .failed("\(what) could not be read: \(error.localizedDescription)")
+            return .failed("\(what): \(error.localizedDescription)")
         }
     }
 
@@ -360,9 +360,9 @@ public final class AudioMIDIModel {
         if devices.value == nil { devices = .loading }
         if midi.value == nil { midi = .loading }
         if mixer.value == nil { mixer = .loading }
-        async let list = read(AudioDeviceList.self, "audio.devices", "The audio devices")
-        async let midiList = read(MidiList.self, "midi.devices", "The MIDI devices")
-        async let status = read(MixerStatus.self, "audio.mixer.status", "The app mixer")
+        async let list = read(AudioDeviceList.self, "audio.devices", L("The audio devices could not be read"))
+        async let midiList = read(MidiList.self, "midi.devices", L("The MIDI devices could not be read"))
+        async let status = read(MixerStatus.self, "audio.mixer.status", L("The app mixer could not be read"))
         let (newDevices, newMidi, newMixer) = await (list, midiList, status)
         guard self.generation == generation else { return }
         devices = newDevices
@@ -376,7 +376,7 @@ public final class AudioMIDIModel {
         switch await session.perform(command, params: params) {
         case .done(let output): return decode(type, output, what: what)
         case .failed(let message, _): return .failed(SecretRedactor.redact(message))
-        case .needsConfirmation: return .failed("The Cockpit agent asked for a confirmation to read this.")
+        case .needsConfirmation: return .failed(L("The Cockpit agent asked for a confirmation to read this."))
         }
     }
 
@@ -387,7 +387,7 @@ public final class AudioMIDIModel {
         await run(
             "audio.default.set",
             ["direction": .string(direction.rawValue), "uid": .string(device.uid)],
-            done: "“\(device.name)” is now the default \(direction.rawValue) device."
+            done: L("“%@” is now the default %@ device.", device.name, direction.title)
         )
     }
 
@@ -429,7 +429,7 @@ public final class AudioMIDIModel {
                 }
                 if let failed = results.first(where: { $0["state"]?.stringValue == "failed" }) {
                     failure = failed["detail"]?.stringValue.map(SecretRedactor.redact)
-                        ?? "The mixer could not apply the app setting."
+                        ?? L("The mixer could not apply the app setting.")
                 }
             } else {
                 failure = unconfirmedProblem(output)
@@ -441,7 +441,7 @@ public final class AudioMIDIModel {
             failure = text
             if isCapture, exitClass == "permission" { captureProblem = text }
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
     }
 
@@ -450,7 +450,7 @@ public final class AudioMIDIModel {
     public func loadFormats(for device: AudioDevice) async -> LoadState<AudioFormatOptions> {
         guard isVisible else { return .idle }
         return await read(
-            AudioFormatOptions.self, "audio.format.get", "The audio formats", params: ["uid": .string(device.uid)]
+            AudioFormatOptions.self, "audio.format.get", L("The audio formats could not be read"), params: ["uid": .string(device.uid)]
         )
     }
 
@@ -461,7 +461,7 @@ public final class AudioMIDIModel {
         let format = Self.hertz(rate) + (bits.map { ", \($0)-bit" } ?? "")
         await requestPlan(
             "audio.format.set", params,
-            summary: "Set “\(device.name)” to \(format).", confirmTitle: "Apply Audio Format"
+            summary: L("Set “%@” to %@.", device.name, format), confirmTitle: L("Apply Audio Format")
         )
     }
 
@@ -472,7 +472,7 @@ public final class AudioMIDIModel {
             return
         }
         guard members.count == Set(members).count, main.map({ members.contains($0) }) ?? true else {
-            failure = "Choose distinct members and a clock source from those members."
+            failure = L("Choose distinct members and a clock source from those members.")
             return
         }
         var params: [String: AgentJSON] = [
@@ -480,19 +480,19 @@ public final class AudioMIDIModel {
             "multi_output": .bool(multiOutput),
         ]
         if let main { params["main"] = .string(main) }
-        let kind = multiOutput ? "multi-output" : "aggregate"
+        let kind = multiOutput ? L("multi-output") : L("aggregate")
         await requestPlan(
             "audio.aggregate.create", params,
-            summary: "Create the \(kind) device “\(trimmed)” from \(members.count) devices.",
-            confirmTitle: "Create Aggregate Device"
+            summary: L("Create the %@ device “%@” from %d devices.", kind, trimmed, members.count),
+            confirmTitle: L("Create Aggregate Device")
         )
     }
 
     /// The name must be 1 to 64 characters and at least two devices must be chosen.
     public static func aggregateProblem(name: String, memberCount: Int) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty || trimmed.count > 64 { return "Give the device a name of 1 to 64 characters." }
-        if memberCount < 2 { return "Choose at least two devices." }
+        if trimmed.isEmpty || trimmed.count > 64 { return L("Give the device a name of 1 to 64 characters.") }
+        if memberCount < 2 { return L("Choose at least two devices.") }
         return nil
     }
 
@@ -515,7 +515,7 @@ public final class AudioMIDIModel {
             }
             pending = DevicePlan(confirmation: confirmation, summary: summary, confirmTitle: confirmTitle)
         case .done:
-            failure = "The agent returned an unexpected result for the plan request."
+            failure = L("The agent returned an unexpected result for the plan request.")
             await refresh()
         case .failed(let message, _):
             failure = SecretRedactor.redact(message)

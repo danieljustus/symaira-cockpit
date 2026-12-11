@@ -6,9 +6,9 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
         case today, yesterday, last30Days = "last_30_days"
         public var title: String {
             switch self {
-            case .today: "Today"
-            case .yesterday: "Yesterday"
-            case .last30Days: "30 Days"
+            case .today: L("Today")
+            case .yesterday: L("Yesterday")
+            case .last30Days: L("30 Days")
             }
         }
     }
@@ -16,9 +16,9 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
         case cost, tokens, costPerMillion
         public var title: String {
             switch self {
-            case .cost: "Cost"
-            case .tokens: "Tokens"
-            case .costPerMillion: "Cost / 1M"
+            case .cost: L("Cost")
+            case .tokens: L("Tokens")
+            case .costPerMillion: L("Cost / 1M")
             }
         }
     }
@@ -34,7 +34,7 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
     public let timezone: String?
     public let mode: Mode
     public let includesEstimates: Bool
-    public var title: String { includesEstimates ? "Local Cost Overview · Recorded + Estimated · Unattributed" : "Local Recorded Spend · Unattributed" }
+    public var title: String { includesEstimates ? L("Local Cost Overview · Recorded + Estimated · Unattributed") : L("Local Recorded Spend · Unattributed") }
 
     public init(providerIDs: Set<String>, histories: [String: AIUsageRecordedHistory], period: Period, mode: Mode) {
         self.mode = mode
@@ -47,22 +47,22 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
         let incompatible = calendars.count > 1
         contributions = selected.map { id in
             guard let history = histories[id] else {
-                return Contribution(id: id, value: nil, detail: "History absent or invalid; an older symbrain may not return it. Update symbrain, then refresh")
+                return Contribution(id: id, value: nil, detail: L("History absent or invalid; an older symbrain may not return it. Update symbrain, then refresh"))
             }
-            guard !incompatible else { return Contribution(id: id, value: nil, detail: "Incompatible history calendars") }
+            guard !incompatible else { return Contribution(id: id, value: nil, detail: L("Incompatible history calendars")) }
             guard history.status == .available || (mode == .tokens && history.status == .partial), history.excludedEvents == 0 else {
                 let state: String
                 switch history.status {
-                case .noData: state = "No recorded data — not zero"
-                case .unavailable: state = "Local history unavailable; refresh to retry"
-                case .partial, .available: state = "Incomplete recorded data"
+                case .noData: state = L("No recorded data — not zero")
+                case .unavailable: state = L("Local history unavailable; refresh to retry")
+                case .partial, .available: state = L("Incomplete recorded data")
                 }
                 let coverage = history.priceSnapshot != nil ? history.periods.first { $0.key == period.rawValue }.map { "; " + history.costDetail($0) } ?? "" : ""
-                return Contribution(id: id, value: nil, detail: "\(state); \(history.excludedEvents) excluded events" + coverage,
+                return Contribution(id: id, value: nil, detail: L("%@; %d excluded events", state, history.excludedEvents) + coverage,
                                     includesEstimates: history.includesEstimates)
             }
             guard let bucket = history.periods.first(where: { $0.key == period.rawValue }) else {
-                return Contribution(id: id, value: nil, detail: "No recorded data for this period — not zero")
+                return Contribution(id: id, value: nil, detail: L("No recorded data for this period — not zero"))
             }
             let cost = history.total(bucket, cost: true)
             let tokens = history.total(bucket, cost: false)
@@ -76,14 +76,14 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
             case .costPerMillion:
                 if let cost, let tokens, tokens > 0 { value = cost * 1_000_000 / tokens } else { value = nil }
             }
-            let detail = mode == .costPerMillion && tokens == 0 ? "Zero recorded tokens; rate undefined" :
-                value == nil ? "Incomplete: \(missing) missing measurements; inspect model details" : "Complete \(history.costLabel(for: bucket)) local contribution"
+            let detail = mode == .costPerMillion && tokens == 0 ? L("Zero recorded tokens; rate undefined") :
+                value == nil ? L("Incomplete: %d missing measurements; inspect model details", missing) : L("Complete %@ local contribution", history.costLabel(for: bucket))
             return Contribution(id: id, value: value, detail: detail + (history.priceSnapshot != nil ? "; " + history.costDetail(bucket) : ""),
                                 includesEstimates: bucket.models.contains { $0.estimatedCost != nil })
         }
         if selected.isEmpty {
             total = nil
-            message = "Local History Off. Enable a provider and its local-history consent in Customize."
+            message = L("Local History Off. Enable a provider and its local-history consent in Customize.")
         } else if contributions.contains(where: { contribution in
             guard contribution.value == nil else { return false }
             // A complete zero-token source has no individual rate, but can join a weighted total.
@@ -93,7 +93,7 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
             return false
         }) {
             total = nil
-            message = "Incomplete — no complete total. Missing or excluded data is not zero."
+            message = L("Incomplete — no complete total. Missing or excluded data is not zero.")
         } else if mode == .costPerMillion {
             // A combined rate is weighted by tokens, never the sum or mean of provider rates.
             var cost: Decimal = 0
@@ -106,11 +106,11 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
                 }
             }
             total = tokens > 0 ? cost * 1_000_000 / tokens : nil
-            let complete = includesEstimates ? "Complete local total including API-rate estimates; not actual charges" : "Complete recorded local total"
-            message = tokens > 0 ? complete : "Zero recorded tokens; rate undefined"
+            let complete = includesEstimates ? L("Complete local total including API-rate estimates; not actual charges") : L("Complete recorded local total")
+            message = tokens > 0 ? complete : L("Zero recorded tokens; rate undefined")
         } else {
             total = contributions.reduce(Decimal.zero) { $0 + ($1.value ?? 0) }
-            message = includesEstimates && mode != .tokens ? "Complete local total including API-rate estimates; not actual charges" : "Complete recorded local total"
+            message = includesEstimates && mode != .tokens ? L("Complete local total including API-rate estimates; not actual charges") : L("Complete recorded local total")
         }
     }
 
@@ -118,9 +118,11 @@ public struct AIUsageLocalRecordedSpend: Sendable, Equatable {
 
     public func formatted(_ value: Decimal, estimated: Bool) -> String {
         switch mode {
-        case .cost: "\(value) USD \(estimated ? "recorded + estimated" : "recorded")"
-        case .tokens: "\(value) tokens"
-        case .costPerMillion: "\(value) USD / million recorded tokens\(estimated ? " (includes estimates)" : "")"
+        case .cost: estimated ? L("%@ USD recorded + estimated", "\(value)") : L("%@ USD recorded", "\(value)")
+        case .tokens: L("%@ tokens", "\(value)")
+        case .costPerMillion: estimated
+            ? L("%@ USD / million recorded tokens (includes estimates)", "\(value)")
+            : L("%@ USD / million recorded tokens", "\(value)")
         }
     }
 }

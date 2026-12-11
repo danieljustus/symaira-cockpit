@@ -27,12 +27,12 @@ final class AIUsageDetailsTests: XCTestCase {
         let now = Date(timeIntervalSinceReferenceDate: 816_861_600)
         XCTAssertEqual(
             AIUsageFormatting.detailLines(snapshot: claude.snapshot, accounts: claude.accounts ?? [], now: now),
-            ["Plan: Max", "2 usage resets left (Weekly), expires in 5h 00m",
-             "Reads login claude-1a2b3c4d (2 local logins found)"])
+            [L("Plan: %@", "Max"), L("%d usage resets left", 2) + " (Weekly)" + L(", expires in %@", "5h 00m"),
+             L("Reads login %@ (%d local logins found)", "claude-1a2b3c4d", 2)])
         let copilot = results[1]
         XCTAssertNil(copilot.accounts)
         XCTAssertEqual(AIUsageFormatting.detailLines(snapshot: copilot.snapshot, accounts: [], now: now),
-                       ["Billed to organization acme"])
+                       [L("Billed to organization %@", "acme")])
     }
 
     /// #454: a consented history keeps Brain's snake_case keys through the agent
@@ -73,8 +73,8 @@ final class AIUsageDetailsTests: XCTestCase {
                             AIUsageAccount(label: "claude-1", source: "claude_cli", state: "candidate")]
         XCTAssertEqual(
             AIUsageFormatting.detailLines(snapshot: withExtras, accounts: unattributed, now: Date()),
-            ["Organization billing: needs an organization owner", "Usage resets: not eligible",
-             "Login not attributed: 1 possible owner"])
+            [L("Organization billing: %@", "needs an organization owner"), L("Usage resets: not eligible"),
+             L("Login not attributed: 1 possible owner")])
         XCTAssertEqual(AIUsageFormatting.detailLines(snapshot: snapshot,
             accounts: [AIUsageAccount(label: "claude-1", source: "claude_cli", state: "used")], now: Date()), [],
             "a single login needs no line")

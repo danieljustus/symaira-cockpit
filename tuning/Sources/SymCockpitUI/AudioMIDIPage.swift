@@ -23,7 +23,7 @@ public struct AudioMIDIPage: View {
             title: CockpitDestination.audioMIDI.title, subtitle: CockpitDestination.audioMIDI.subtitle,
             maxWidth: CockpitLayout.pageWidth
         ) {
-            Button("Refresh") { Task { await model.refresh() } }
+            Button(L("Refresh")) { Task { await model.refresh() } }
                 .symairaButtonStyle(.secondary)
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.isRefreshing)
@@ -38,9 +38,9 @@ public struct AudioMIDIPage: View {
                         SymairaNotice(message: notice, tone: .positive)
                     }
                     if model.isPlanning {
-                        ProgressView("Preparing audio plan…")
+                        ProgressView(L("Preparing audio plan…"))
                     } else if model.isActing {
-                        ProgressView("Applying audio setting…")
+                        ProgressView(L("Applying audio setting…"))
                     }
                     if let plan = model.pending {
                         DevicePlanReview(plan: plan, dismiss: model.dismissPending)
@@ -48,14 +48,14 @@ public struct AudioMIDIPage: View {
                             .id("audio-plan")
                     }
                     SymairaPageState(
-                        state: model.devices.devicePageState, loading: "Loading audio devices…", retry: refresh
+                        state: model.devices.devicePageState, loading: L("Loading audio devices…"), retry: refresh
                     ) { list in
                         if list.devices.isEmpty {
                             SymairaPageEmpty(
-                                icon: .audio, title: "No Audio Devices",
-                                message: "Connect an audio device and refresh."
+                                icon: .audio, title: L("No Audio Devices"),
+                                message: L("Connect an audio device and refresh.")
                             ) {
-                                Button("Refresh", action: refresh).symairaButtonStyle(.secondary)
+                                Button(L("Refresh"), action: refresh).symairaButtonStyle(.secondary)
                             }
                         } else {
                             AudioDevicesCard(direction: .output, list: list, model: model)
@@ -83,20 +83,20 @@ public struct AudioMIDIPage: View {
     }
 
     private var midiCard: some View {
-        SymairaPageState(state: model.midi.devicePageState, loading: "Loading MIDI devices…", retry: refresh) { list in
+        SymairaPageState(state: model.midi.devicePageState, loading: L("Loading MIDI devices…"), retry: refresh) { list in
                         GroupBox {
 
                 if list.isEmpty {
-                    SymairaFormRow("No MIDI Devices", description: "Connect a MIDI device to see it here.")
+                    SymairaFormRow(L("No MIDI Devices"), description: L("Connect a MIDI device to see it here."))
                 }
                 ForEach(list.devices) { device in
                     midiDevice(device)
                 }
                 ForEach(list.standaloneSources, id: \.uniqueId) { endpoint in
-                    midiEndpoint(endpoint, direction: "Source")
+                    midiEndpoint(endpoint, direction: L("Source"))
                 }
                 ForEach(list.standaloneDestinations, id: \.uniqueId) { endpoint in
-                    midiEndpoint(endpoint, direction: "Destination")
+                    midiEndpoint(endpoint, direction: L("Destination"))
                 }
                         } label: {
                 Text("MIDI")
@@ -107,20 +107,20 @@ public struct AudioMIDIPage: View {
     }
 
     private func midiDevice(_ device: MidiDevice) -> some View {
-        let availability = device.offline || !device.present ? "Offline" : "Online"
-        let summary = "\(availability) · \(device.inputs) inputs · \(device.outputs) outputs"
+        let availability = device.offline || !device.present ? L("Offline") : L("Online")
+        let summary = L("%@ · %d inputs · %d outputs", availability, device.inputs, device.outputs)
         return DisclosureGroup {
             ForEach(device.entities, id: \.uniqueId) { entity in
                 SymairaFormRow(entity.name)
                 ForEach(entity.sources, id: \.uniqueId) { endpoint in
-                    midiEndpoint(endpoint, direction: "Source")
+                    midiEndpoint(endpoint, direction: L("Source"))
                 }
                 ForEach(entity.destinations, id: \.uniqueId) { endpoint in
-                    midiEndpoint(endpoint, direction: "Destination")
+                    midiEndpoint(endpoint, direction: L("Destination"))
                 }
             }
             if device.entities.isEmpty {
-                Text("The device reports no MIDI ports.").symairaText(.caption)
+                Text(L("The device reports no MIDI ports.")).symairaText(.caption)
             }
         } label: {
             VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
@@ -132,7 +132,7 @@ public struct AudioMIDIPage: View {
     }
 
     private func midiEndpoint(_ endpoint: MidiEndpoint, direction: String) -> some View {
-        let availability = endpoint.offline || !endpoint.present ? "Offline" : "Online"
+        let availability = endpoint.offline || !endpoint.present ? L("Offline") : L("Online")
         return SymairaFormRow(endpoint.name, description: "\(direction) · \(availability)")
     }
 }
@@ -156,7 +156,7 @@ struct DevicePlanReview: View {
     var body: some View {
         PlanConfirmationView(
             model: plan.confirmation, summary: plan.summary, confirmTitle: plan.confirmTitle,
-            applyingTitle: "Applying changes…", onClose: dismiss
+            applyingTitle: L("Applying changes…"), onClose: dismiss
         )
         .padding(.vertical, SymairaSpacing.small)
     }

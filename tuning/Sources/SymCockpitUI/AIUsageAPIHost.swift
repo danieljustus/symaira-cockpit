@@ -7,7 +7,7 @@ import SymCockpitCore
 @MainActor
 @Observable
 final class AIUsageAPIHost {
-    private(set) var status = "Local API is off"
+    private(set) var status = L("Local API is off")
     private let snapshots = AIUsageLocalSnapshots()
     private var server: AIUsageLocalServer?
     private var requestedEnabled = false
@@ -23,7 +23,7 @@ final class AIUsageAPIHost {
         let store = snapshots
         let instance = AIUsageLocalServer(port: port, snapshots: { store.read() })
         server = instance
-        status = "Starting local API…"
+        status = L("Starting local API…")
         Task { [weak self] in
             let result = await Task.detached { try instance.start() }.result
             guard let self, self.server === instance, self.requestedEnabled else {
@@ -31,11 +31,11 @@ final class AIUsageAPIHost {
                 return
             }
             switch result {
-            case .success(let port): self.status = "Local API: 127.0.0.1:\(port)"
+            case .success(let port): self.status = L("Local API: 127.0.0.1:%d", Int(port))
             case .failure:
                 Self.stopOffMain(instance)
                 self.server = nil
-                self.status = "Could not start local API on port \(self.port). Disable it, free the port, then retry."
+                self.status = L("Could not start local API on port %d. Disable it, free the port, then retry.", Int(self.port))
             }
         }
     }
@@ -45,7 +45,7 @@ final class AIUsageAPIHost {
         snapshots.replace([])
         if let old = server { Self.stopOffMain(old) }
         server = nil
-        status = "Local API is off"
+        status = L("Local API is off")
     }
 
     /// `AIUsageLocalServer.stop()` can wait up to three seconds for its queue,

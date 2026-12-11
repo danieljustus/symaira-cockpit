@@ -55,7 +55,7 @@ public struct AIUsageMetric: Identifiable, Equatable, Sendable {
         var result = metrics(provider: snapshot.providerID, meters: snapshot.meters)
         if let balance = snapshot.balance {
             result.append(Self(id: "balance:\(snapshot.providerID)",
-                meter: AIUsageMeter(label: "Balance", used: balance, unit: .currency(snapshot.currency ?? "USD")),
+                meter: AIUsageMeter(label: L("Balance"), used: balance, unit: .currency(snapshot.currency ?? "USD")),
                 isBalance: true))
         }
         return result
@@ -89,15 +89,17 @@ public struct AIUsageMetric: Identifiable, Equatable, Sendable {
         switch meter.unit {
         case .currency(let code): return String(format: "%.2f %@", number, code)
         case .percent: return String(format: "%.0f%%", number)
-        default: return "\(NSDecimalNumber(decimal: value).stringValue) \(meter.unit.unitLabel)"
+        case .tokens: return L("%@ tokens", NSDecimalNumber(decimal: value).stringValue)
+        case .requests: return L("%@ requests", NSDecimalNumber(decimal: value).stringValue)
+        case .credits: return L("%@ credits", NSDecimalNumber(decimal: value).stringValue)
         }
     }
 
     public func displayValue(remaining: Bool) -> String {
-        guard let value = value(remaining: remaining) else { return "No data" }
-        if isBalance { return value + " available" }
+        guard let value = value(remaining: remaining) else { return L("No data") }
+        if isBalance { return L("%@ available", value) }
         let showsRemaining = remaining && (meter.limit != nil || meter.unit == .percent)
-        return value + (showsRemaining ? " left" : " used")
+        return showsRemaining ? L("%@ left", value) : L("%@ used", value)
     }
 
     public func fraction(remaining: Bool) -> Double? {
@@ -108,7 +110,7 @@ public struct AIUsageMetric: Identifiable, Equatable, Sendable {
     public func reset(absolute: Bool, now: Date) -> String? {
         guard let date = meter.resetsAt else { return nil }
         return absolute
-            ? "Resets \(date.formatted(date: .abbreviated, time: .shortened))"
-            : "Resets in \(AIUsageFormatting.countdownText(until: date, now: now))"
+            ? L("Resets %@", date.formatted(date: .abbreviated, time: .shortened))
+            : L("Resets in %@", AIUsageFormatting.countdownText(until: date, now: now))
     }
 }

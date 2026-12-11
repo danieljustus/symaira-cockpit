@@ -148,13 +148,13 @@ final class AIUsageVaultReferenceTests: XCTestCase {
             AIUsageFormatting.unavailableReason(
                 providerID: "openrouter", error: AIUsageService.notConfiguredMessage, entryPaths: paths
             ),
-            "No SymVault entry at openrouter/x"
+            L("No SymVault entry at %@", "openrouter/x")
         )
         XCTAssertEqual(
             AIUsageFormatting.unavailableReason(
                 providerID: "moonshot", error: AIUsageService.notConfiguredMessage, entryPaths: paths
             ),
-            "No SymVault entry at symtune/moonshot"
+            L("No SymVault entry at %@", "symtune/moonshot")
         )
     }
 
@@ -199,7 +199,7 @@ final class AIUsageVaultReferenceTests: XCTestCase {
                 error: result.error,
                 entryPaths: SymVaultEntryPaths(["openrouter": "openrouter/x"])
             ),
-            "No SymVault entry at openrouter/x"
+            L("No SymVault entry at %@", "openrouter/x")
         )
     }
 

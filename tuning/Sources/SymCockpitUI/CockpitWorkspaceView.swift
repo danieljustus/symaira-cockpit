@@ -98,7 +98,7 @@ public struct CockpitWorkspaceView<Page: View>: View {
         case .starting:
             SymairaPage(title: selection.title, subtitle: selection.subtitle, maxWidth: CockpitLayout.pageWidth) {
                 SymairaPageState<Int, EmptyView>(
-                    state: .loading, loading: "Starting the Cockpit agent…", retry: {}, loaded: { _ in EmptyView() }
+                    state: .loading, loading: L("Starting the Cockpit agent…"), retry: {}, loaded: { _ in EmptyView() }
                 )
             }
         case .failed(let diagnosis):
@@ -173,9 +173,9 @@ public struct CockpitWorkspaceView<Page: View>: View {
 
     static func status(_ phase: CockpitAgentStatus.Phase) -> (String, SymairaTone) {
         switch phase {
-        case .starting: ("Agent starting…", .neutral)
-        case .ready: ("Agent connected", .positive)
-        case .failed: ("Agent not reachable", .critical)
+        case .starting: (L("Agent starting…"), .neutral)
+        case .ready: (L("Agent connected"), .positive)
+        case .failed: (L("Agent not reachable"), .critical)
         }
     }
 }

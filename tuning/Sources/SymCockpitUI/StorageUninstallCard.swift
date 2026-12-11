@@ -8,8 +8,8 @@ struct StorageUninstallCard: View {
     let gate: AgentWorkGate
 
     var body: some View {
-        PageCard(title: "Uninstall an App", icon: .remove, identifier: "storage-uninstall") {
-            Button("Choose App…") {
+        PageCard(title: L("Uninstall an App"), icon: .remove, identifier: "storage-uninstall") {
+            Button(L("Choose App…")) {
                 if let path = FilePanels.chooseApp() {
                     Task { await model.plan(appPath: path) }
                 }
@@ -18,13 +18,13 @@ struct StorageUninstallCard: View {
             .disabled(gate.isBusy || model.confirmation != nil)
             if let confirmation = model.confirmation {
                 PlanConfirmationView(
-                    model: confirmation, summary: "Moves the approved app and related items to the Trash.",
-                    confirmTitle: "Move to Trash", onClose: { model.closeConfirmation() }
+                    model: confirmation, summary: L("Moves the approved app and related items to the Trash."),
+                    confirmTitle: L("Move to Trash"), onClose: { model.closeConfirmation() }
                 )
             } else {
                 SectionStateView(
-                    state: model.state, loading: "Checking the app and its leftovers…",
-                    retry: retry, idle: { MutedNote("Choose an app to see its related files and exclusions.") },
+                    state: model.state, loading: L("Checking the app and its leftovers…"),
+                    retry: retry, idle: { MutedNote(L("Choose an app to see its related files and exclusions.")) },
                     loaded: { plan in details(plan) }
                 )
             }
@@ -42,9 +42,9 @@ struct StorageUninstallCard: View {
                 .symairaText(.subheading)
             MutedNote("\(plan.bundleID) · \(plan.appPath)")
             if plan.items.isEmpty {
-                MutedNote("The agent found no items it can move to the Trash.")
+                MutedNote(L("The agent found no items it can move to the Trash."))
             } else {
-                DisclosureGroup("\(plan.items.count) items · \(StorageFormat.size(plan.totalBytes))") {
+                DisclosureGroup(L("%d items · %@", plan.items.count, StorageFormat.size(plan.totalBytes))) {
                     ForEach(plan.items) { item in
                         VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                             Text(StorageFormat.shortPath(item.path))
@@ -56,12 +56,12 @@ struct StorageUninstallCard: View {
                     }
                 }
                 .symairaText(.body)
-                Button("Review Uninstall Plan…") { model.review() }
+                Button(L("Review Uninstall Plan…")) { model.review() }
                     .symairaButtonStyle(.secondary)
                     .disabled(gate.isBusy)
             }
             if !plan.excluded.isEmpty {
-                DisclosureGroup("\(plan.excluded.count) excluded items") {
+                DisclosureGroup(L("%d excluded items", plan.excluded.count)) {
                     ForEach(plan.excluded) { item in
                         VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                             Text(StorageFormat.shortPath(item.path))

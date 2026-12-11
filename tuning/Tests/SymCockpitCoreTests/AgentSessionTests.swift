@@ -125,7 +125,7 @@ final class AgentSessionTests: XCTestCase {
         await agent.start()
         guard case .failed(.executableMissing) = agent.state else { return XCTFail("\(agent.state)") }
         let diagnosis = AgentDiagnosis.of(agent.state)
-        XCTAssertEqual(diagnosis?.title, "Cockpit agent missing")
+        XCTAssertEqual(diagnosis?.title, L("Cockpit agent missing"))
         XCTAssertTrue(diagnosis?.detail.contains("no-such-agent") ?? false)
         // An action on a dead agent is a failure the UI can show, not a value.
         let outcome = await agent.perform("metrics")
@@ -137,7 +137,7 @@ final class AgentSessionTests: XCTestCase {
         await agent.start()
         XCTAssertEqual(agent.state, .failed(.versionMismatch(clientVersion: 1, agentVersions: [7])))
         let diagnosis = AgentDiagnosis.of(agent.state)
-        XCTAssertEqual(diagnosis?.title, "Cockpit agent has another version")
+        XCTAssertEqual(diagnosis?.title, L("Cockpit agent has another version"))
         XCTAssertTrue(diagnosis?.detail.contains("version 7") ?? false)
     }
 
@@ -145,7 +145,7 @@ final class AgentSessionTests: XCTestCase {
         let agent = session("refuse")
         await agent.start()
         let diagnosis = AgentDiagnosis.of(agent.state)
-        XCTAssertEqual(diagnosis?.title, "Cockpit agent refused to start")
+        XCTAssertEqual(diagnosis?.title, L("Cockpit agent refused to start"))
         XCTAssertTrue(diagnosis?.detail.contains("not the signed com.symaira.cockpit app") ?? false, "\(String(describing: diagnosis))")
     }
 
@@ -167,7 +167,7 @@ final class AgentSessionTests: XCTestCase {
         let outcome = await agent.perform("die")
         XCTAssertNotNil(outcome.failureMessage)
         waitFor("the failed state") { if case .failed(.exited(7, _)) = agent.state { return true } else { return false } }
-        XCTAssertEqual(AgentDiagnosis.of(agent.state)?.title, "Cockpit agent stopped")
+        XCTAssertEqual(AgentDiagnosis.of(agent.state)?.title, L("Cockpit agent stopped"))
 
         await agent.restart()
         guard case .ready = agent.state else { return XCTFail("\(agent.state)") }

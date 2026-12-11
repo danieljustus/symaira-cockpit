@@ -46,7 +46,7 @@ final class AIUsagePriorityStripTests: XCTestCase {
     }
 
     @MainActor
-    func testACrossingPostsOneAlertOnlyWithTheSettingOn() async {
+    func testACrossingPostsOneAlertOnlyWithTheSettingOn() async throws {
         let (model, preferences) = setUp([.init(label: "Weekly", used: 70, unit: .percent)])
         var posted: [String] = []
         model.postAlert = { title, body in posted.append("\(title) | \(body)") }
@@ -57,7 +57,11 @@ final class AIUsagePriorityStripTests: XCTestCase {
         preferences.quotaAlertsEnabled = true
         await settle()
         model.apply([.init(providerID: "p", snapshot: snapshot([.init(label: "Weekly", used: 96, unit: .percent)]), error: nil)])
+        // The alert names the value of the crossing, as the card displays it.
+        let crossingValue = try XCTUnwrap(model.metrics(for: model.rows[0]).first).displayValue(
+            remaining: preferences.layout.remaining)
         model.apply([.init(providerID: "p", snapshot: snapshot([.init(label: "Weekly", used: 97, unit: .percent)]), error: nil)])
-        XCTAssertEqual(posted, ["AI limit nearly used up | p Weekly: 4% left"], "posted at the crossing, not repeated")
+        let expectedBody = "p Weekly: \(crossingValue)"
+        XCTAssertEqual(posted, ["\(L("AI limit nearly used up")) | \(expectedBody)"], "posted at the crossing, not repeated")
     }
 }

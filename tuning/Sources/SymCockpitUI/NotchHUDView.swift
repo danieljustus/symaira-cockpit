@@ -79,7 +79,7 @@ struct NotchHUDView: View {
         }
         .animation(reduceMotion ? nil : HUDMotion.expand, value: isExpanded)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Notch HUD")
+        .accessibilityLabel(L("Notch HUD"))
     }
 
     // MARK: - Shape and fill
@@ -178,7 +178,7 @@ struct NotchHUDView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggle)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(isExpanded ? "Closes the HUD" : "Opens the HUD")
+        .accessibilityHint(isExpanded ? L("Closes the HUD") : L("Opens the HUD"))
     }
 
     private func shoulder(

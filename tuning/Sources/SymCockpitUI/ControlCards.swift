@@ -28,7 +28,7 @@ struct DisplayControlsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: chrome == .embedded ? SymairaSpacing.xLarge : SymairaSpacing.small) {
             TuneSliderRow(
-                title: "Screen Brightness",
+                title: L("Screen Brightness"),
                 icon: .lightMode,
                 value: model.builtinBrightness,
                 range: 0.0...1.0
@@ -46,12 +46,12 @@ struct DisplayControlsCard: View {
             // ``BeyondNormalBrightness`` for why the two are folded together
             // and why OS brightness above stays separate.
             CenterAnchoredSliderRow(
-                title: "Beyond Normal",
+                title: L("Beyond Normal"),
                 icon: .appearance,
                 position: beyondNormalPosition,
-                minimumLabel: "Darker",
-                maximumLabel: "Brighter",
-                maximumDisabledNote: isEDRCapable ? nil : "Brighter (unsupported)",
+                minimumLabel: L("Darker"),
+                maximumLabel: L("Brighter"),
+                maximumDisabledNote: isEDRCapable ? nil : L("Brighter (unsupported)"),
                 onCommit: applyBeyondNormal
             )
 
@@ -66,7 +66,7 @@ struct DisplayControlsCard: View {
             }
 
             TuneSliderRow(
-                title: "Color Warmth",
+                title: L("Color Warmth"),
                 icon: .temperature,
                 value: model.warmth,
                 range: 0.0...1.0
@@ -107,7 +107,7 @@ struct DisplayControlsCard: View {
                         .frame(width: 18)
                         .foregroundStyle(SymairaTokens.selected)
 
-                    Text("Brightness keys")
+                    Text(L("Brightness keys"))
                         .symairaText(.body)
                         .foregroundStyle(SymairaTokens.ink)
 
@@ -115,12 +115,12 @@ struct DisplayControlsCard: View {
                 }
 
                 SymairaSegmentedControl(
-                    "Brightness keys",
+                    L("Brightness keys"),
                     selection: Binding(get: { preferences.handling }, set: { preferences.handling = $0 }),
                     options: [BrightnessKeyHandling.system, .cockpit].map { ($0, $0.displayName) }
                 )
-                .accessibilityLabel("Brightness keys")
-                .help("Who answers F1 and F2 — macOS, or this app with its own HUD")
+                .accessibilityLabel(L("Brightness keys"))
+                .help(L("Who answers F1 and F2 — macOS, or this app with its own HUD"))
 
                 if preferences.handling == .cockpit, let impediment {
                     impedimentNote(impediment)
@@ -141,15 +141,15 @@ struct DisplayControlsCard: View {
             switch impediment {
             case .accessibilityNotGranted:
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Needs Accessibility to see the keys before macOS does")
+                    Text(L("Needs Accessibility to see the keys before macOS does"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.warning)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: SymairaSpacing.small) {
-                        Button("Grant\u{2026}") {
+                        Button(L("Grant…")) {
                             BrightnessKeyController.requestAccessibilityGrant()
                         }
-                        Button("Open Settings") {
+                        Button(L("Open Settings")) {
                             BrightnessKeyController.openAccessibilitySettings()
                         }
                     }
@@ -158,7 +158,7 @@ struct DisplayControlsCard: View {
                 }
             case .noBuiltInDisplay:
                 // External panels are driven over DDC/CI, which this does not do.
-                Text("No built-in display to control")
+                Text(L("No built-in display to control"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.warning)
                     .fixedSize(horizontal: false, vertical: true)
@@ -221,7 +221,7 @@ struct FanControlCard: View {
         if hasFans {
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 HStack {
-                    Label("Fan Control", symairaIcon: .fan, iconSize: 16)
+                    Label(L("Fan Control"), symairaIcon: .fan, iconSize: 16)
                         .symairaText(.subheading)
                         .foregroundStyle(SymairaTokens.ink2)
                     Spacer()
@@ -255,10 +255,10 @@ struct FanControlCard: View {
                 if selectedProfile == .system && model.fanSoftwareOverride {
                     VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                         SymairaNotice(
-                            message: "The fans are still held by software. macOS is not controlling them.",
+                            message: L("The fans are still held by software. macOS is not controlling them."),
                             tone: .warning
                         )
-                        Button("Return fans to macOS") {
+                        Button(L("Return fans to macOS")) {
                             Task { await model.requestFanAuto() }
                         }
                         .buttonStyle(.link)
@@ -271,7 +271,7 @@ struct FanControlCard: View {
                 if let pending = model.pendingFanChange {
                     confirmation(pending)
                 } else if model.fanBusy {
-                    Text("Applying — you may be asked for your administrator password…")
+                    Text(L("Applying — you may be asked for your administrator password…"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -281,7 +281,7 @@ struct FanControlCard: View {
                     // Honest reporting: a selected position with nothing
                     // enforcing it means the fans are still on the firmware
                     // curve, and saying "Cool" would be a lie.
-                    Text("Not in effect — no fan governor is running.")
+                    Text(L("Not in effect — no fan governor is running."))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.critical)
                         .fixedSize(horizontal: false, vertical: true)
@@ -291,12 +291,12 @@ struct FanControlCard: View {
         } else {
             VStack(spacing: 6) {
                 HStack {
-                    Label("Fan Control", symairaIcon: .fan, iconSize: 16)
+                    Label(L("Fan Control"), symairaIcon: .fan, iconSize: 16)
                         .symairaText(.subheading)
                         .foregroundStyle(SymairaTokens.ink2)
                     Spacer()
                 }
-                Text("Not available on this Mac")
+                Text(L("Not available on this Mac"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
             }
@@ -313,7 +313,7 @@ struct FanControlCard: View {
     private func confirmation(_ pending: TuneViewModel.PendingChange) -> some View {
         PlanConfirmationView(
             model: pending.confirmation, summary: pending.summary,
-            confirmTitle: "Apply Fan Setting", onClose: { model.dismissPendingFanChange() }
+            confirmTitle: L("Apply Fan Setting"), onClose: { model.dismissPendingFanChange() }
         )
         .accessibilityIdentifier("fan-plan-confirmation")
     }
@@ -326,7 +326,7 @@ struct FanControlCard: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier(failure.needsHelper ? "fan-rights-hint" : "fan-error")
         if failure.needsHelper {
-            Button("Open helper settings") {
+            Button(L("Open helper settings")) {
                 preferencesManager.requestFanHelperSetup(hint: FanSelectionAction.openHelperPreferences.hint)
                 openPreferences()
             }

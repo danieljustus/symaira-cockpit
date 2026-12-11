@@ -68,12 +68,12 @@ struct SectionStateView<Value: Equatable & Sendable, Idle: View, Loaded: View>: 
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 SymairaNotice(message: message, tone: .critical)
                 if let retry {
-                    Button("Try Again", action: retry)
+                    Button(L("Try Again"), action: retry)
                         .symairaButtonStyle(.secondary)
                 }
             }
         case .unavailable(let message):
-            SymairaNotice(title: "Not Available", message: message, tone: .warning)
+            SymairaNotice(title: L("Not Available"), message: message, tone: .warning)
         case .loaded(let value):
             loaded(value)
         }
@@ -83,7 +83,7 @@ struct SectionStateView<Value: Equatable & Sendable, Idle: View, Loaded: View>: 
 enum FilePanels {
     /// Asks for a folder; `nil` when the person cancels.
     @MainActor
-    static func chooseFolder(message: String, prompt: String = "Choose") -> String? {
+    static func chooseFolder(message: String, prompt: String = L("Choose")) -> String? {
         let panel = NSOpenPanel()
         panel.message = message
         panel.prompt = prompt
@@ -98,8 +98,8 @@ enum FilePanels {
     @MainActor
     static func chooseApp() -> String? {
         let panel = NSOpenPanel()
-        panel.message = "Choose the app to uninstall."
-        panel.prompt = "Choose App"
+        panel.message = L("Choose the app to uninstall.")
+        panel.prompt = L("Choose App")
         panel.allowedContentTypes = [.application]
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -132,10 +132,10 @@ enum StorageFormat {
 
     static func grade(_ grade: HealthGrade) -> (label: String, tone: SymairaTone) {
         switch grade {
-        case .good: ("Good", .positive)
-        case .warning: ("Warning", .warning)
-        case .critical: ("Critical", .critical)
-        case .unknown: ("Unknown", .neutral)
+        case .good: (L("Good"), .positive)
+        case .warning: (L("Warning"), .warning)
+        case .critical: (L("Critical"), .critical)
+        case .unknown: (L("Unknown"), .neutral)
         }
     }
 }

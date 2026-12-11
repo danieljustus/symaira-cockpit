@@ -91,6 +91,7 @@ final class FanSelectionActionTests: XCTestCase {
         XCTAssertNil(FanSelectionAction.proceed(.osascript).hint)
         XCTAssertNotNil(FanSelectionAction.openHelperPreferences.hint)
         XCTAssertNotNil(FanSelectionAction.openSystemSettingsApproval.hint)
-        XCTAssertTrue(FanSelectionAction.openHelperPreferences.hint?.contains("without an administrator password") == true)
+        XCTAssertEqual(FanSelectionAction.openHelperPreferences.hint,
+                       L("Turn on the privileged fan helper to change fan speed without an administrator password."))
     }
 }

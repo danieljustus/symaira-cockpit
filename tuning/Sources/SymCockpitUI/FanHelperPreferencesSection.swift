@@ -13,7 +13,7 @@ struct FanHelperPreferencesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("PRIVILEGED FAN HELPER")
+            Text(L("PRIVILEGED FAN HELPER"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
 
@@ -25,7 +25,7 @@ struct FanHelperPreferencesSection: View {
                     .accessibilityIdentifier("fan-helper-hint")
             }
 
-            Text("An optional background helper, registered with macOS, that applies fan changes without asking for your administrator password and does not depend on a root-owned copy of the command-line tool. It only accepts requests from this app, never lifts the Mac's thermal protection, and hands the fans back to the system curve if the app stops responding. You can remove it here at any time.")
+            Text(L("An optional background helper, registered with macOS, that applies fan changes without asking for your administrator password and does not depend on a root-owned copy of the command-line tool. It only accepts requests from this app, never lifts the Mac's thermal protection, and hands the fans back to the system curve if the app stops responding. You can remove it here at any time."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -35,7 +35,7 @@ struct FanHelperPreferencesSection: View {
                     get: { preferences.isOptedIn },
                     set: { preferences.setOptedIn($0) }
                 )) {
-                    Text("Use the privileged helper for fan control")
+                    Text(L("Use the privileged helper for fan control"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink)
                 }
@@ -58,7 +58,7 @@ struct FanHelperPreferencesSection: View {
             }
 
             if preferences.needsApproval {
-                Button("Open System Settings…") { preferences.openSystemSettings() }
+                Button(L("Open System Settings…")) { preferences.openSystemSettings() }
                     .accessibilityIdentifier("fan-helper-open-settings")
             }
         }

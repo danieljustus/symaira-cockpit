@@ -1,4 +1,5 @@
 import SwiftUI
+import SymCockpitCore
 import SymairaTheme
 
 /// The native macOS switch (E08) with the Symaira selection tint and the
@@ -18,7 +19,7 @@ struct CockpitAccessibleSwitch: View {
             .tint(SymairaTokens.selected)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabel)
-            .accessibilityValue(isOn ? "On" : "Off")
+            .accessibilityValue(isOn ? L("On") : L("Off"))
             .accessibilityAddTraits(.isToggle)
             .accessibilityAction { isOn.toggle() }
     }

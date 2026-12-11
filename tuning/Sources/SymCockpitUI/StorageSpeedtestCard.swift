@@ -9,7 +9,7 @@ struct StorageSpeedtestCard: View {
     let volumes: [StorageVolumeReport]
 
     private var targets: [(value: String?, label: String)] {
-        [(nil, "Home folder")] + volumes.compactMap { volume in
+        [(nil, L("Home folder"))] + volumes.compactMap { volume in
             guard volume.mountPath.hasPrefix("/Volumes/"), volume.isReadOnly != true else { return nil }
             return (volume.mountPath, "\(volume.name) (\(volume.mountPath))")
         }
@@ -20,38 +20,38 @@ struct StorageSpeedtestCard: View {
 
     var body: some View {
         PageCard(
-            title: "Speed Test", icon: .chart,
-            detail: "Test your home folder or a writable drive mounted under /Volumes.",
+            title: L("Speed Test"), icon: .chart,
+            detail: L("Test your home folder or a writable drive mounted under /Volumes."),
             identifier: "storage-speedtest"
         ) {
             HStack(spacing: SymairaSpacing.small) {
-                Picker("Test volume", selection: Binding(get: { model.target }, set: { model.chooseTarget($0) })) {
+                Picker(L("Test volume"), selection: Binding(get: { model.target }, set: { model.chooseTarget($0) })) {
                     ForEach(targets, id: \.value) { target in
                         Text(target.label).tag(target.value)
                     }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .accessibilityLabel("Test volume")
-                TextField("Size (MiB)", value: $model.sizeMiB, format: .number)
+                .accessibilityLabel(L("Test volume"))
+                TextField(L("Size (MiB)"), value: $model.sizeMiB, format: .number)
                     .frame(idealWidth: 72, maxWidth: 88)
-                    .help("Test file size, 1–1024 MiB")
+                    .help(L("Test file size, 1–1024 MiB"))
                 MutedNote("MiB")
-                Button("Run Speed Test") { Task { await model.run() } }
+                Button(L("Run Speed Test")) { Task { await model.run() } }
                     .symairaButtonStyle(.secondary)
                     .disabled(!canRun)
             }
             .disabled(gate.isBusy)
             if !SpeedtestModel.sizes.contains(model.sizeMiB) {
-                SymairaNotice(message: "Enter a file size from 1 to 1024 MiB.", tone: .warning)
+                SymairaNotice(message: L("Enter a file size from 1 to 1024 MiB."), tone: .warning)
             }
             if !targetAvailable {
-                SymairaNotice(message: "The selected volume is unavailable. Choose a mounted writable volume.", tone: .warning)
+                SymairaNotice(message: L("The selected volume is unavailable. Choose a mounted writable volume."), tone: .warning)
             }
             SectionStateView(
-                state: model.state, loading: "Writing and reading the test file…",
+                state: model.state, loading: L("Writing and reading the test file…"),
                 retry: canRun ? { Task { await model.run() } } : nil,
-                idle: { MutedNote("The agent creates a temporary file on the selected volume, measures sequential write and read, then removes it.") },
+                idle: { MutedNote(L("The agent creates a temporary file on the selected volume, measures sequential write and read, then removes it.")) },
                 loaded: { report in results(report) }
             )
         }
@@ -60,21 +60,21 @@ struct StorageSpeedtestCard: View {
     private func results(_ report: SpeedResult) -> some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
             HStack(alignment: .top, spacing: SymairaSpacing.xLarge) {
-                phase("Write", report.write)
-                phase("Read", report.read)
+                phase(L("Write"), report.write)
+                phase(L("Read"), report.read)
             }
             MutedNote("\(report.target) · \(report.sizeMib) MiB")
             if report.cacheMode == "uncached" && !report.cacheModeApplied {
-                SymairaNotice(message: "macOS did not apply cache bypass. These speeds may include cached data.", tone: .warning)
+                SymairaNotice(message: L("macOS did not apply cache bypass. These speeds may include cached data."), tone: .warning)
             } else {
-                MutedNote(report.cacheMode == "uncached" ? "Cache bypass applied." : "Cache mode: \(report.cacheMode).")
+                MutedNote(report.cacheMode == "uncached" ? L("Cache bypass applied.") : L("Cache mode: %@.", report.cacheMode))
             }
             if report.cleanup.removed {
-                MutedNote("Temporary test file removed.")
+                MutedNote(L("Temporary test file removed."))
             } else {
                 SymairaNotice(
-                    title: "Temporary Files Remain",
-                    message: report.cleanup.error ?? "The agent could not remove its test files.",
+                    title: L("Temporary Files Remain"),
+                    message: report.cleanup.error ?? L("The agent could not remove its test files."),
                     tone: .warning
                 )
             }

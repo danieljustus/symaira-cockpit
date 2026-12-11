@@ -31,7 +31,7 @@ public struct FinderPage: View {
             maxWidth: SymairaMetrics.readableContentWidth
         ) {
             Spacer(minLength: 0)
-            Button("Refresh") { Task { await model.load() } }
+            Button(L("Refresh")) { Task { await model.load() } }
                 .symairaButtonStyle(.secondary)
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.state == .loading)
@@ -56,23 +56,23 @@ public struct FinderPage: View {
                 if offset > 0 { SymairaFormDivider() }
                 SymairaFormRow(ext.name, description: ext.summary) {
                     if ext.isInBundle {
-                        SymairaStatusLabel("Status unknown", tone: .neutral)
+                        SymairaStatusLabel(L("Status unknown"), tone: .neutral)
                     } else {
-                        SymairaStatusLabel("Not in this build", tone: .warning)
+                        SymairaStatusLabel(L("Not in this build"), tone: .warning)
                     }
                 }
             }
             SymairaFormDivider()
-            SymairaFormRow("System Settings", description: "General › Login Items & Extensions › Extensions") {
-                Button("Open Extension Settings") { NSWorkspace.shared.open(FinderModel.extensionSettingsURL) }
+            SymairaFormRow(L("System Settings"), description: L("General › Login Items & Extensions › Extensions")) {
+                Button(L("Open Extension Settings")) { NSWorkspace.shared.open(FinderModel.extensionSettingsURL) }
                     .symairaButtonStyle(.primary)
             }
                 } label: {
-            Text("Extensions")
+            Text(L("Extensions"))
                 .symairaText(.sectionLabel)
                 .accessibilityAddTraits(.isHeader)
         }
-            Text("Cockpit cannot see whether macOS has switched an extension on. Check it in System Settings.")
+            Text(L("Cockpit cannot see whether macOS has switched an extension on. Check it in System Settings."))
                 .symairaText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -90,11 +90,11 @@ public struct FinderPage: View {
                 SymairaFormRow(action.title, description: action.summary)
             }
                 } label: {
-            Text("Context Menu")
+            Text(L("Context Menu"))
                 .symairaText(.sectionLabel)
                 .accessibilityAddTraits(.isHeader)
         }
-            Text("Finder passes your choice to Cockpit, which runs it once. Cockpit has to be running for it to work.")
+            Text(L("Finder passes your choice to Cockpit, which runs it once. Cockpit has to be running for it to work."))
                 .symairaText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -108,7 +108,7 @@ public struct FinderPage: View {
         GroupBox {
 
             if let directory = model.jobsDirectory {
-                SymairaFormRow("Folder", description: "Where the Finder extension leaves a file for each action.") {
+                SymairaFormRow(L("Folder"), description: L("Where the Finder extension leaves a file for each action.")) {
                     HStack(spacing: SymairaSpacing.small) {
                         Text(directory.path)
                             .symairaText(.caption)
@@ -116,18 +116,18 @@ public struct FinderPage: View {
                             .truncationMode(.middle)
                             .textSelection(.enabled)
                             .frame(maxWidth: 300, alignment: .trailing)
-                        Button("Show in Finder") {
+                        Button(L("Show in Finder")) {
                             NSWorkspace.shared.activateFileViewerSelecting([directory])
                         }
                         .symairaButtonStyle(.secondary)
                         .disabled(!FileManager.default.fileExists(atPath: directory.path))
-                        .help("The folder is created with the first job")
+                        .help(L("The folder is created with the first job"))
                     }
                 }
             } else {
                 SymairaNotice(
-                    title: "No App Group in This Build",
-                    message: "Finder actions reach Cockpit through an app group, which only a team-signed build has. In this build the menu items cannot run.",
+                    title: L("No App Group in This Build"),
+                    message: L("Finder actions reach Cockpit through an app group, which only a team-signed build has. In this build the menu items cannot run."),
                     tone: .warning
                 )
                 .padding(.vertical, SymairaSpacing.small)
@@ -135,11 +135,11 @@ public struct FinderPage: View {
             SymairaFormDivider()
             counts
                 } label: {
-            Text("Job Files")
+            Text(L("Job Files"))
                 .symairaText(.sectionLabel)
                 .accessibilityAddTraits(.isHeader)
         }
-            Text("A job is dropped when it is older than a minute or was already run.")
+            Text(L("A job is dropped when it is older than a minute or was already run."))
                 .symairaText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -150,30 +150,30 @@ public struct FinderPage: View {
     private var counts: some View {
         switch model.state {
         case .idle, .loading:
-            ProgressView("Reading job status…")
+            ProgressView(L("Reading job status…"))
                 .padding(.vertical, SymairaSpacing.small)
         case .failed(let message):
             VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                 SymairaNotice(message: message, tone: .critical)
-                Button("Retry") { Task { await model.load() } }
+                Button(L("Retry")) { Task { await model.load() } }
                     .symairaButtonStyle(.secondary)
             }
             .padding(.vertical, SymairaSpacing.small)
         case .loaded(let report):
             if !report.isReported {
-                SymairaFormRow("Run since launch", description: "This agent does not report its job service.")
+                SymairaFormRow(L("Run since launch"), description: L("This agent does not report its job service."))
             } else if let status = report.status {
-                SymairaFormRow("Run since launch", description: "Counted by the agent since it started.") {
+                SymairaFormRow(L("Run since launch"), description: L("Counted by the agent since it started.")) {
                     HStack(spacing: SymairaSpacing.medium) {
-                        FinderCountLine(value: status.succeeded, label: "Done")
-                        FinderCountLine(value: status.failed, label: "Failed")
-                        FinderCountLine(value: status.rejected, label: "Refused")
+                        FinderCountLine(value: status.succeeded, label: L("Done"))
+                        FinderCountLine(value: status.failed, label: L("Failed"))
+                        FinderCountLine(value: status.rejected, label: L("Refused"))
                     }
                 }
             } else {
                 SymairaFormRow(
-                    "Run since launch",
-                    description: "The agent was started without a job folder and watches none."
+                    L("Run since launch"),
+                    description: L("The agent was started without a job folder and watches none.")
                 )
             }
         }
@@ -187,14 +187,14 @@ public struct FinderPage: View {
 
             ForEach(Array(Self.steps.enumerated()), id: \.offset) { offset, step in
                 if offset > 0 { SymairaFormDivider() }
-                SymairaFormRow("\(offset + 1). \(step.title)", description: step.detail)
+                SymairaFormRow(L("%d. %@", offset + 1, step.title), description: step.detail)
             }
                 } label: {
-            Text("Turn Them On")
+            Text(L("Turn Them On"))
                 .symairaText(.sectionLabel)
                 .accessibilityAddTraits(.isHeader)
         }
-            Text("Nothing is switched on by installing the app; each extension is yours to enable.")
+            Text(L("Nothing is switched on by installing the app; each extension is yours to enable."))
                 .symairaText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -202,9 +202,9 @@ public struct FinderPage: View {
     }
 
     private static let steps: [(title: String, detail: String)] = [
-        ("Open Cockpit once", "That is how macOS learns the extensions that come with it."),
-        ("Open Extension Settings", "System Settings › General › Login Items & Extensions, then Extensions."),
-        ("Switch them on", "Turn on Finder (Symaira Cockpit) for the context menu and Quick Look for previews."),
+        (L("Open Cockpit once"), L("That is how macOS learns the extensions that come with it.")),
+        (L("Open Extension Settings"), L("System Settings › General › Login Items & Extensions, then Extensions.")),
+        (L("Switch them on"), L("Turn on Finder (Symaira Cockpit) for the context menu and Quick Look for previews.")),
     ]
 }
 

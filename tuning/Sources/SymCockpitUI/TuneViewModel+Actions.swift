@@ -51,13 +51,13 @@ extension TuneViewModel {
     func requestFanProfile(_ profile: FanProfile) async {
         await requestFan(
             "fan.profile", value: .string(profile.rawValue),
-            summary: "Set the fan control to \(profile.displayName)."
+            summary: L("Set the fan control to %@.", profile.displayName)
         )
     }
 
     func requestFanCoolTarget(_ celsius: Double?) async {
-        let summary = celsius.map { "Cool the Mac at a maximum average of \(Int($0.rounded())) °C." }
-            ?? "Turn the Cool temperature target off."
+        let summary = celsius.map { L("Cool the Mac at a maximum average of %d °C.", Int($0.rounded())) }
+            ?? L("Turn the Cool temperature target off.")
         await requestFan("fan.target", value: celsius.map(AgentJSON.number), summary: summary)
     }
 
@@ -80,13 +80,13 @@ extension TuneViewModel {
                 } else {
                     self.pendingFanChange = nil
                     self.fanFailure = FanFailure(
-                        message: SecretRedactor.redact(report.failureMessage ?? "The fans were not returned to macOS."),
+                        message: SecretRedactor.redact(report.failureMessage ?? L("The fans were not returned to macOS.")),
                         needsHelper: report.exitClass == "permission"
                     )
                 }
             }
             pendingFanChange = PendingChange(
-                confirmation: confirmation, summary: "Return the fans to macOS control."
+                confirmation: confirmation, summary: L("Return the fans to macOS control.")
             )
         case .done:
             refreshNow()
@@ -116,7 +116,7 @@ extension TuneViewModel {
         // The register tells which argument a command takes; an agent without
         // the argument cannot change this yet, and the app says so.
         guard let argument = session.argumentName(of: command) else {
-            fanFailure = FanFailure(message: "This Cockpit agent cannot change this fan setting yet.", needsHelper: false)
+            fanFailure = FanFailure(message: L("This Cockpit agent cannot change this fan setting yet."), needsHelper: false)
             return
         }
         fanBusy = true
@@ -134,7 +134,7 @@ extension TuneViewModel {
                     // The failure note below the card keeps the hint for a missing helper approval.
                     self.pendingFanChange = nil
                     self.fanFailure = FanFailure(
-                        message: SecretRedactor.redact(report.failureMessage ?? "The fan change was not applied."),
+                        message: SecretRedactor.redact(report.failureMessage ?? L("The fan change was not applied.")),
                         needsHelper: report.exitClass == "permission"
                     )
                 }
@@ -155,7 +155,7 @@ extension TuneViewModel {
         pendingChargeChange = nil
         let command = percent == nil ? "battery-limit.clear" : "battery-limit.set"
         let params: [String: AgentJSON] = percent.map { ["percent": .number(Double($0))] } ?? [:]
-        let summary = percent.map { "Stop charging at \($0) %." } ?? "Remove the charge limit and charge to 100 %."
+        let summary = percent.map { L("Stop charging at %d %%.", $0) } ?? L("Remove the charge limit and charge to 100 %.")
         chargeBusy = true
         defer { chargeBusy = false }
         switch await session.perform(command, params: params) {
@@ -168,7 +168,7 @@ extension TuneViewModel {
                     self.refreshNow()
                 } else {
                     self.pendingChargeChange = nil
-                    self.chargeFailure = SecretRedactor.redact(report.failureMessage ?? "The charge limit was not applied.")
+                    self.chargeFailure = SecretRedactor.redact(report.failureMessage ?? L("The charge limit was not applied."))
                 }
             }
             pendingChargeChange = PendingChange(confirmation: confirmation, summary: summary)

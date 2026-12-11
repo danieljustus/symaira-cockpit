@@ -18,12 +18,13 @@ public struct AIUsageRecordedHistoryModel: Codable, Sendable, Equatable {
         case missingTokens = "missing_tokens", missingCost = "missing_cost", recordedCost = "recorded_cost"
     }
     public var detail: String {
-        let recorded = recordedCost.map { $0 + " USD recorded" } ?? "recorded cost unknown"
+        let recorded = recordedCost.map { L("%@ USD recorded", $0) } ?? L("recorded cost unknown")
         let costs = costBasis == nil ? recorded :
-            "\(recorded); \(estimatedCost.map { $0 + " USD estimated" } ?? "estimated cost unknown"); "
-            + "\(recordedEvents ?? 0) recorded / \(estimatedEvents ?? 0) estimated events; basis \(costBasis ?? "unknown")"
-        return "\(model): \(costs); \(tokens.map { $0 + " tokens" } ?? "tokens unknown"); \(events) events; "
-            + "\(missingTokens) missing tokens; \(missingCost) missing cost"
+            L("%@; %@; %d recorded / %d estimated events; basis %@", recorded,
+              estimatedCost.map { L("%@ USD estimated", $0) } ?? L("estimated cost unknown"),
+              recordedEvents ?? 0, estimatedEvents ?? 0, costBasis ?? L("unknown"))
+        return L("%@: %@; %@; %d events; %d missing tokens; %d missing cost", model, costs,
+                 tokens.map { L("%@ tokens", $0) } ?? L("tokens unknown"), events, missingTokens, missingCost)
     }
 
     var hasCostCoverage: Bool {
@@ -185,7 +186,7 @@ public struct AIUsageRecordedHistory: Codable, Sendable, Equatable {
     }
 
     public var includesEstimates: Bool { costBasis == "estimated" || costBasis == "mixed" }
-    public var costLabel: String { includesEstimates ? "recorded + estimated" : costBasis == "unknown" ? "unknown" : "recorded" }
+    public var costLabel: String { includesEstimates ? L("recorded + estimated") : costBasis == "unknown" ? L("unknown") : L("recorded") }
 
     public func costDetail(_ bucket: Bucket) -> String {
         let recorded = bucket.models.compactMap(\.recordedCost).compactMap { try? Self.amount($0, fraction: true) }
@@ -193,20 +194,21 @@ public struct AIUsageRecordedHistory: Codable, Sendable, Equatable {
         let coverage = bucket.models.reduce(0) { $0 + ($1.recordedEvents ?? ($1.events - $1.missingCost)) }
         let estimates = bucket.models.reduce(0) { $0 + ($1.estimatedEvents ?? 0) }
         let missing = bucket.models.reduce(0) { $0 + $1.missingCost }
-        return "Recorded subtotal: \(recorded.isEmpty ? "unknown" : "\(recorded.reduce(0, +)) USD"); "
-            + "estimated subtotal: \(estimated.isEmpty ? "unknown" : "\(estimated.reduce(0, +)) USD"); "
-            + "\(coverage) recorded / \(estimates) estimated / \(missing) missing cost events"
+        return L("Recorded subtotal: %@; estimated subtotal: %@; %d recorded / %d estimated / %d missing cost events",
+                 recorded.isEmpty ? L("unknown") : "\(recorded.reduce(0, +)) USD",
+                 estimated.isEmpty ? L("unknown") : "\(estimated.reduce(0, +)) USD",
+                 coverage, estimates, missing)
     }
 
     public func costLabel(for bucket: Bucket) -> String {
         let recorded = bucket.models.contains { $0.recordedCost != nil }
         let estimated = bucket.models.contains { $0.estimatedCost != nil }
-        return estimated ? (recorded ? "recorded + estimated" : "estimated") : recorded ? "recorded" : "unknown"
+        return estimated ? (recorded ? L("recorded + estimated") : L("estimated")) : recorded ? L("recorded") : L("unknown")
     }
 
     public func summary(_ bucket: Bucket) -> String {
-        let cost = total(bucket, cost: true).map { "\($0) USD \(costLabel(for: bucket))" } ?? (includesEstimates ? "Cost incomplete (recorded + estimated)" : "Recorded cost incomplete")
-        let tokens = total(bucket, cost: false).map { "\($0) tokens" } ?? "tokens incomplete"
+        let cost = total(bucket, cost: true).map { L("%@ USD %@", "\($0)", costLabel(for: bucket)) } ?? (includesEstimates ? L("Cost incomplete (recorded + estimated)") : L("Recorded cost incomplete"))
+        let tokens = total(bucket, cost: false).map { L("%@ tokens", "\($0)") } ?? L("tokens incomplete")
         return "\(cost) · \(tokens)"
     }
 }

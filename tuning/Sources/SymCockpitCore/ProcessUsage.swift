@@ -223,12 +223,12 @@ public enum ProcessUsageRanking: Sendable {
 
         var notes: [String] = []
         if elapsed <= 0 {
-            notes.append("CPU percentages need a second sample; only memory is ranked so far.")
+            notes.append(L("CPU percentages need a second sample; only memory is ranked so far."))
         }
         if current.unreadableCount > 0 {
             notes.append(
-                "\(current.unreadableCount) processes are owned by another user (usually root) "
-                + "and are not readable without elevation."
+                L("%d processes are owned by another user (usually root) and are not readable without elevation.",
+                  current.unreadableCount)
             )
         }
 

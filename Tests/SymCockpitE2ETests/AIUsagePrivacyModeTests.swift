@@ -67,7 +67,7 @@ final class AIUsagePrivacyModeTests: XCTestCase {
         let preferences = AIUsagePreferences(defaults: defaults)
         let menu = NSHostingMenu(rootView: AIUsageDisplayControls(preferences: preferences))
         menu.update()
-        let item = try XCTUnwrap(menu.items.firstIndex { $0.title == "Hide usage while the screen is shared or recorded" })
+        let item = try XCTUnwrap(menu.items.firstIndex { $0.title == L("Hide usage while the screen is shared or recorded") })
         menu.performActionForItem(at: item)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertTrue(AIUsagePreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: name))).concealWhileCaptured)

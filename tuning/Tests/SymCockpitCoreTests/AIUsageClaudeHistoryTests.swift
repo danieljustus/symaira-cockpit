@@ -32,13 +32,20 @@ final class AIUsageClaudeHistoryTests: XCTestCase {
             XCTAssertEqual(history.total(bucket, cost: true), basis == "recorded" ? 0 : Decimal(string: "0.0000000001"))
             XCTAssertEqual(bucket.models[0].recordedCost, basis == "estimated" ? nil : "0")
             XCTAssertEqual(bucket.models[0].estimatedCost, basis == "recorded" ? nil : "0.0000000001")
-            XCTAssertEqual(history.costLabel(for: bucket), basis == "mixed" ? "recorded + estimated" : basis)
+            XCTAssertEqual(history.costLabel(for: bucket), L(basis == "mixed" ? "recorded + estimated" : basis))
             XCTAssertEqual(try JSONDecoder().decode(AIUsageRecordedHistory.self, from: JSONEncoder().encode(history)), history)
             let spend = AIUsageLocalRecordedSpend(providerIDs: ["claude"], histories: ["claude": history], period: .today, mode: .cost)
             XCTAssertEqual(spend.total, history.total(bucket, cost: true))
             XCTAssertEqual(spend.includesEstimates, basis != "recorded")
-            XCTAssertTrue(history.costDetail(bucket).contains("recorded /"))
-            if basis != "recorded" { XCTAssertTrue(spend.formatted(try XCTUnwrap(spend.total)).contains("estimated")) }
+            let recordedSubtotal = basis == "estimated" ? L("unknown") : "\(Decimal(0)) USD"
+            let estimatedSubtotal = basis == "recorded" ? L("unknown") : "\(Decimal(string: "0.0000000001")!) USD"
+            XCTAssertEqual(history.costDetail(bucket),
+                           L("Recorded subtotal: %@; estimated subtotal: %@; %d recorded / %d estimated / %d missing cost events",
+                             recordedSubtotal, estimatedSubtotal, basis == "estimated" ? 0 : 1, basis == "recorded" ? 0 : 1, 0))
+            if basis != "recorded" {
+                let total = try XCTUnwrap(spend.total)
+                XCTAssertEqual(spend.formatted(total), L("%@ USD recorded + estimated", "\(total)"))
+            }
         }
         var split = wire(row("estimated"), basis: "mixed")
         split["periods"] = [["key": "today", "models": [row("recorded")]],
@@ -46,14 +53,14 @@ final class AIUsageClaudeHistoryTests: XCTestCase {
         let splitHistory = try decode(split)
         let today = AIUsageLocalRecordedSpend(providerIDs: ["claude"], histories: ["claude": splitHistory], period: .today, mode: .cost)
         XCTAssertFalse(today.includesEstimates, "Another day's estimate must not relabel today's recorded total")
-        XCTAssertEqual(today.formatted(0), "0 USD recorded")
+        XCTAssertEqual(today.formatted(0), L("%@ USD recorded", "0"))
         var legacy = row("recorded")
         for key in ["cost_basis", "recorded_events", "estimated_events"] { legacy.removeValue(forKey: key) }
         var oldWire = wire(legacy, basis: "recorded")
         oldWire.removeValue(forKey: "price_snapshot")
         let old = try decode(oldWire)
         XCTAssertNil(old.priceSnapshot)
-        XCTAssertEqual(old.summary(old.periods[0]), "0 USD recorded · 100 tokens")
+        XCTAssertEqual(old.summary(old.periods[0]), L("%@ USD %@", "0", L("recorded")) + " · " + L("%@ tokens", "100"))
         let encoded = try XCTUnwrap(String(data: JSONEncoder().encode(old), encoding: .utf8))
         XCTAssertFalse(encoded.contains("estimated_cost"))
         XCTAssertFalse(encoded.contains("recorded_events"))
@@ -66,7 +73,8 @@ final class AIUsageClaudeHistoryTests: XCTestCase {
             XCTAssertEqual(history.total(history.periods[0], cost: false), 100)
             let cost = AIUsageLocalRecordedSpend(providerIDs: ["claude"], histories: ["claude": history], period: .today, mode: .cost)
             XCTAssertNil(cost.total)
-            XCTAssertTrue(cost.contributions[0].detail.contains("1 missing cost events"))
+            XCTAssertEqual(cost.contributions[0].detail,
+                           L("%@; %d excluded events", L("Incomplete recorded data"), 0) + "; " + history.costDetail(history.periods[0]))
             let tokens = AIUsageLocalRecordedSpend(providerIDs: ["claude"], histories: ["claude": history], period: .today, mode: .tokens)
             XCTAssertEqual(tokens.total, 100)
         }
@@ -74,7 +82,7 @@ final class AIUsageClaudeHistoryTests: XCTestCase {
         let history = try decode(wire(zero, basis: "estimated"))
         let rate = AIUsageLocalRecordedSpend(providerIDs: ["claude"], histories: ["claude": history], period: .today, mode: .costPerMillion)
         XCTAssertNil(rate.total)
-        XCTAssertTrue(rate.message.contains("undefined"))
+        XCTAssertEqual(rate.message, L("Zero recorded tokens; rate undefined"))
     }
 
     func testCoverageInconsistencyAndInvalidHistoryIsolation() throws {

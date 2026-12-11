@@ -33,21 +33,22 @@ public enum PrivilegedElevation: Sendable {
         public var description: String {
             switch self {
             case .executableUnavailable:
-                return "the symcockpit CLI is not installed in a root-owned location; install it with "
+                return L("the symcockpit CLI is not installed in a root-owned location; install it with "
                     + "`brew install danieljustus/tap/symcockpit`, then place a root-owned copy with "
-                    + "`sudo install -o root -g wheel -m 755 \"$(brew --prefix)/bin/symcockpit\" /usr/local/bin/symcockpit`"
+                    + "`sudo install -o root -g wheel -m 755 \"$(brew --prefix)/bin/symcockpit\" /usr/local/bin/symcockpit`")
             case .untrustedExecutable(let reason):
                 return reason
             case .staleExecutable(let path, let found, let expected):
-                return "refusing to run \(path) as an administrator: it is symcockpit \(found), but this build is "
-                    + "\(expected), so fan control would run different code. Enable the optional fan helper in "
-                    + "Preferences, or refresh the root-owned copy with `\(PrivilegedElevation.refreshCommand(for: path))`"
+                return L("refusing to run %@ as an administrator: it is symcockpit %@, but this build is "
+                    + "%@, so fan control would run different code. Enable the optional fan helper in "
+                    + "Preferences, or refresh the root-owned copy with `%@`",
+                    path, found, expected, PrivilegedElevation.refreshCommand(for: path))
             case .unverifiableExecutable(let path, let reason):
-                return "refusing to run \(path) as an administrator: its version could not be verified "
-                    + "(\(reason)). Enable the optional fan helper in Preferences, or refresh the root-owned copy "
-                    + "with `\(PrivilegedElevation.refreshCommand(for: path))`"
+                return L("refusing to run %@ as an administrator: its version could not be verified "
+                    + "(%@). Enable the optional fan helper in Preferences, or refresh the root-owned copy "
+                    + "with `%@`", path, reason, PrivilegedElevation.refreshCommand(for: path))
             case .cancelledByUser:
-                return "cancelled — administrator password was not provided"
+                return L("cancelled — administrator password was not provided")
             case .failed(let message):
                 return message
             }
@@ -151,22 +152,22 @@ public enum PrivilegedElevation: Sendable {
                 environment
             )
         } catch {
-            return .unreadable("could not run `version --json`: \(error.localizedDescription)")
+            return .unreadable(L("could not run `version --json`: %@", error.localizedDescription))
         }
         if result.timedOut {
-            return .unreadable("`version --json` did not answer within \(Int(versionProbeTimeoutSeconds)) s")
+            return .unreadable(L("`version --json` did not answer within %d s", Int(versionProbeTimeoutSeconds)))
         }
         guard result.terminationStatus == 0 else {
-            return .unreadable("`version --json` exited with status \(result.terminationStatus)")
+            return .unreadable(L("`version --json` exited with status %d", Int(result.terminationStatus)))
         }
         if result.truncated {
-            return .unreadable("`version --json` produced more output than expected")
+            return .unreadable(L("`version --json` produced more output than expected"))
         }
         guard let object = try? JSONSerialization.jsonObject(with: result.standardOutput) as? [String: Any],
               let version = (object["version"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
               !version.isEmpty
         else {
-            return .unreadable("`version --json` did not print a version")
+            return .unreadable(L("`version --json` did not print a version"))
         }
         return .version(version)
     }
@@ -343,18 +344,18 @@ public enum PrivilegedElevation: Sendable {
                 timeoutSeconds: timeoutSeconds
             )
         } catch {
-            throw ElevationError.failed("could not launch the authorization prompt: \(error.localizedDescription)")
+            throw ElevationError.failed(L("could not launch the authorization prompt: %@", error.localizedDescription))
         }
 
         guard !result.timedOut else {
-            throw ElevationError.failed("the privileged command did not finish in time")
+            throw ElevationError.failed(L("the privileged command did not finish in time"))
         }
         guard result.terminationStatus == 0 else {
             let stderrText = String(data: result.standardError, encoding: .utf8) ?? ""
             if stderrText.contains("User canceled") || stderrText.contains("(-128)") {
                 throw ElevationError.cancelledByUser
             }
-            throw ElevationError.failed(stderrText.isEmpty ? "privileged command failed" : stderrText)
+            throw ElevationError.failed(stderrText.isEmpty ? L("privileged command failed") : stderrText)
         }
         return result.standardOutput
     }
@@ -390,18 +391,18 @@ public enum PrivilegedElevation: Sendable {
                 timeoutSeconds: 120
             )
         } catch {
-            throw ElevationError.failed("could not launch the authorization prompt: \(error.localizedDescription)")
+            throw ElevationError.failed(L("could not launch the authorization prompt: %@", error.localizedDescription))
         }
 
         guard !result.timedOut else {
-            throw ElevationError.failed("the authorization prompt did not finish in time")
+            throw ElevationError.failed(L("the authorization prompt did not finish in time"))
         }
         guard result.terminationStatus == 0 else {
             let stderrText = String(data: result.standardError, encoding: .utf8) ?? ""
             if stderrText.contains("User canceled") || stderrText.contains("(-128)") {
                 throw ElevationError.cancelledByUser
             }
-            throw ElevationError.failed(stderrText.isEmpty ? "privileged command failed" : stderrText)
+            throw ElevationError.failed(stderrText.isEmpty ? L("privileged command failed") : stderrText)
         }
     }
 

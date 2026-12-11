@@ -50,7 +50,7 @@ struct MainStatusView: View {
     var onOpenCockpit: (() -> Void)? = nil
 
     /// Title of the ``onOpenCockpit`` row inside the popover.
-    var openCockpitTitle: String = "Open Cockpit…"
+    var openCockpitTitle: String = L("Open Cockpit…")
 
     /// Header title and version line (branding override — see
     /// ``StatusHeaderView``).
@@ -115,7 +115,7 @@ struct MainStatusView: View {
     private var controlCards: some View {
         VStack(spacing: SymairaSpacing.medium) {
             VStack(spacing: SymairaSpacing.medium) {
-                GroupLabel("CONTROLS")
+                GroupLabel(L("CONTROLS"))
                 if shows(.displayControls) {
                     DisplayControlsCard(
                         model: model,
@@ -307,13 +307,13 @@ struct KeepAwakeSection: View {
 
     /// Duration presets: indefinite + 15m, 30m, 1h, 2h, 4h, 8h
     private static let presets: [(label: String, seconds: TimeInterval?)] = [
-        ("Indefinite", nil),
-        ("15 minutes", 900),
-        ("30 minutes", 1800),
-        ("1 hour", 3600),
-        ("2 hours", 7200),
-        ("4 hours", 14400),
-        ("8 hours", 28800),
+        (L("Indefinite"), nil),
+        (L("15 minutes"), 900),
+        (L("30 minutes"), 1800),
+        (L("1 hour"), 3600),
+        (L("2 hours"), 7200),
+        (L("4 hours"), 14400),
+        (L("8 hours"), 28800),
     ]
 
     @State private var durationIndex = 0
@@ -346,7 +346,7 @@ struct KeepAwakeSection: View {
         let session = model.keepAwake
         guard session.active, let expiresAt = session.expiresAt else { return nil }
         let remaining = expiresAt.timeIntervalSinceNow
-        guard remaining > 0 else { return "expiring…" }
+        guard remaining > 0 else { return L("expiring…") }
         let hours = Int(remaining) / 3600
         let minutes = (Int(remaining) % 3600) / 60
         return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"

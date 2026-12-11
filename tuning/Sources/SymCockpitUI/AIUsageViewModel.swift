@@ -24,7 +24,7 @@ struct AIUsagePin: Equatable {
     let value: String
     let fraction: Double?
     let stale: Bool
-    var text: String { "\(label) \(value)\(stale ? " (stale)" : "")" }
+    var text: String { "\(label) \(value)\(stale ? L(" (stale)") : "")" }
 }
 
 @MainActor
@@ -114,7 +114,7 @@ final class AIUsageViewModel {
         switch await session.perform("ai-usage", params: params) {
         case .done(let json):
             guard let all = try? AgentDecoding.decode([AIUsageService.ProviderResult].self, from: json) else {
-                return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: "AI usage could not be read from the Cockpit agent.") }
+                return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: L("AI usage could not be read from the Cockpit agent.")) }
             }
             return all.filter { selected.contains($0.providerID) }.map { result in
                 guard result.history != nil, !consented.contains(result.providerID) else { return result }
@@ -123,7 +123,7 @@ final class AIUsageViewModel {
         case .failed(let message, _):
             return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: SecretRedactor.redact(message)) }
         case .needsConfirmation:
-            return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: "AI usage needs a confirmation.") }
+            return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: L("AI usage needs a confirmation.")) }
         }
     }
 
@@ -212,7 +212,7 @@ final class AIUsageViewModel {
         isStopped = false
         updateCaptureWatch()
         apply(cached(preferences.enabledProviders).map {
-            .init(providerID: $0.providerID, snapshot: $0.snapshot, error: $0.error ?? "Cached usage; awaiting refresh")
+            .init(providerID: $0.providerID, snapshot: $0.snapshot, error: $0.error ?? L("Cached usage; awaiting refresh"))
         }, recordSamples: false)
         refreshTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -396,9 +396,9 @@ final class AIUsageViewModel {
         for alert in alerts {
             guard let match = candidates.first(where: { $0.item.metricID == alert.item.metricID }) else { continue }
             let title = switch alert.severity {
-            case .usedUp: "AI limit used up"
-            case .critical: "AI limit nearly used up"
-            default: "AI limit running low"
+            case .usedUp: L("AI limit used up")
+            case .critical: L("AI limit nearly used up")
+            default: L("AI limit running low")
             }
             let value = match.metric.displayValue(remaining: preferences.layout.remaining)
             postAlert(title, isConcealing

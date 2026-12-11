@@ -74,7 +74,7 @@ final class BrightnessHUDPanel {
         iconView.contentTintColor = .labelColor
         iconView.image = NSImage(
             systemSymbolName: "sun.max.fill",
-            accessibilityDescription: "Brightness"
+            accessibilityDescription: L("Brightness")
         )
         content.addSubview(iconView)
 

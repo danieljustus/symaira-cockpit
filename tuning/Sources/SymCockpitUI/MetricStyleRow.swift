@@ -21,19 +21,19 @@ struct MetricStyleRow: View {
         let style = manager.style(for: metric)
 
         return HStack(spacing: 10) {
-            stylePicker("Label", selection: style.label) { label in
+            stylePicker(L("Label"), selection: style.label) { label in
                 switch label {
                 case .text: return metric.statusItemLabel
-                case .icon: return "Icon"
-                case .hidden: return "None"
+                case .icon: return L("Icon")
+                case .hidden: return L("None")
                 }
             }
 
-            stylePicker("Value", selection: style.scale) { scale in
+            stylePicker(L("Value"), selection: style.scale) { scale in
                 switch scale {
-                case .absolute: return "Amount"
-                case .relative: return "Percent"
-                case .both: return "Both"
+                case .absolute: return L("Amount")
+                case .relative: return L("Percent")
+                case .both: return L("Both")
                 }
             }
             // CPU is already a percentage and throughput has no total to
@@ -41,16 +41,16 @@ struct MetricStyleRow: View {
             .disabled(!metric.supportsRelativeScale)
             .opacity(metric.supportsRelativeScale ? 1 : 0.4)
 
-            stylePicker("Units", selection: style.unit) { unit in
+            stylePicker(L("Units"), selection: style.unit) { unit in
                 switch unit {
-                case .abbreviated: return "Short"
-                case .full: return "Full"
-                case .hidden: return "None"
+                case .abbreviated: return L("Short")
+                case .full: return L("Full")
+                case .hidden: return L("None")
                 }
             }
 
-            stylePicker("Basis", selection: style.basis) { basis in
-                basis == .used ? "Used" : "Free"
+            stylePicker(L("Basis"), selection: style.basis) { basis in
+                basis == .used ? L("Used") : L("Free")
             }
             // CPU and network have no free side to report, so this control is
             // inert for them the same way the Value picker is.

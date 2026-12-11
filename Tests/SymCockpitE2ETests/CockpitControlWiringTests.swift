@@ -22,7 +22,7 @@ final class CockpitControlWiringTests: XCTestCase {
         let source = try String(contentsOf: ui.appendingPathComponent("ControlCards.swift"), encoding: .utf8)
         XCTAssertTrue(source.contains("BrightnessKeyRow(preferences:"))
         XCTAssertTrue(source.contains("@ObservedObject var preferences: BrightnessKeyPreferences"))
-        XCTAssertTrue(source.contains(".accessibilityLabel(\"Brightness keys\")"))
+        XCTAssertTrue(source.contains(".accessibilityLabel(L(\"Brightness keys\"))"))
     }
 
     func testCredentialRemovalIsIndependentOfInputAndRequiresConfirmation() throws {

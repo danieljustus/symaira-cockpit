@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- German user interface: the app, menu bar, popover, HUD and preferences now ship English and
+  German and follow the macOS system language; there is no in-app language switch. All copy
+  goes through `L("…")` with one catalog,
+  `tuning/Sources/SymCockpitCore/Resources/Localizable.xcstrings`, and `make check-strings`
+  (also in CI) fails on a missing German translation. Texts the Rust agent sends (plan
+  summaries, refusal reasons) and CLI/MCP output stay English for now.
+
 ## [0.15.0] (2026-12-03)
 
 ### Changed

@@ -54,7 +54,7 @@ struct BatteryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-            Text("BATTERY")
+            Text(L("BATTERY"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
             if let battery {
@@ -62,30 +62,30 @@ struct BatteryCard: View {
                     HStack(alignment: .top, spacing: SymairaSpacing.xLarge) {
                         CockpitStatGauge(
                             value: battery.currentCapacityPercent.map(Double.init) ?? 0,
-                            label: "Charge", display: battery.currentCapacityPercent.map { "\($0) %" } ?? "—",
+                            label: L("Charge"), display: battery.currentCapacityPercent.map { "\($0) %" } ?? "—",
                             detail: state(battery)
                         )
                         CockpitStatGauge(
                             value: (battery.appleMaximumCapacityPercent ?? battery.healthPercent).map(Double.init) ?? 0,
-                            label: "Maximum Capacity",
+                            label: L("Maximum Capacity"),
                             display: (battery.appleMaximumCapacityPercent ?? battery.healthPercent).map { "\($0) %" } ?? "—",
                             detail: battery.appleCondition
                         )
                         CockpitStatValue(
                             value: battery.cycleCount.map(String.init) ?? "—",
-                            label: "Cycles"
+                            label: L("Cycles")
                         )
                         if let celsius = battery.temperatureCelsius {
-                            CockpitStatValue(value: String(format: "%.0f °C", celsius), label: "Temperature")
+                            CockpitStatValue(value: String(format: "%.0f °C", celsius), label: L("Temperature"))
                         }
                     }
                 } else {
-                    Text("No battery detected. This Mac runs on mains power only.")
+                    Text(L("No battery detected. This Mac runs on mains power only."))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }
             } else {
-                ProgressView("Reading battery…")
+                ProgressView(L("Reading battery…"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,7 +94,7 @@ struct BatteryCard: View {
     }
 
     private func state(_ battery: BatteryReport) -> String {
-        if battery.charging == true { return "Charging" }
-        return battery.externalConnected == true ? "On AC" : "On Battery"
+        if battery.charging == true { return L("Charging") }
+        return battery.externalConnected == true ? L("On AC") : L("On Battery")
     }
 }

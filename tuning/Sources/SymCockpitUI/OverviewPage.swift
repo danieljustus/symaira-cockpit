@@ -45,7 +45,7 @@ struct OverviewPage: View {
     /// bar's preferences use, kept here because the window is where they are chosen.
     private var readout: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.medium) {
-            GroupLabel("Menu Bar & HUD")
+            GroupLabel(L("Menu Bar & HUD"))
             MenuBarVisibilityCard(
                 preferences: context.preferencesManager,
                 aiUsage: context.aiUsageModel.preferences,
@@ -83,12 +83,12 @@ struct HealthCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-            Text("HEALTH")
+            Text(L("HEALTH"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
             if let health {
                 HStack(alignment: .top, spacing: SymairaSpacing.xLarge) {
-                    CockpitStatGauge(value: Double(health.score), label: "Health Score", display: "\(health.score)", detail: "of 100")
+                    CockpitStatGauge(value: Double(health.score), label: L("Health Score"), display: "\(health.score)", detail: L("of 100"))
                         .frame(width: 120, alignment: .leading)
                     VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
                         Text(health.message)
@@ -96,7 +96,7 @@ struct HealthCard: View {
                             .foregroundStyle(SymairaTokens.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         if health.recommendations.isEmpty {
-                            Text("Nothing to do right now.")
+                            Text(L("Nothing to do right now."))
                                 .symairaText(.caption)
                                 .foregroundStyle(SymairaTokens.ink3)
                         }
@@ -109,7 +109,7 @@ struct HealthCard: View {
                     }
                 }
             } else {
-                ProgressView("Reading health…")
+                ProgressView(L("Reading health…"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,7 +137,7 @@ struct SensorsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-            Text("SENSORS")
+            Text(L("SENSORS"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
             content
@@ -151,14 +151,14 @@ struct SensorsCard: View {
     private var content: some View {
         if let sensors {
             if !sensors.smcSupported {
-                note("SMC unavailable on this macOS build. Thermal pressure is still reported above.")
+                note(L("SMC unavailable on this macOS build. Thermal pressure is still reported above."))
             } else if sensors.temperatures.isEmpty && sensors.fans.isEmpty {
-                note("No detailed sensors reported. This Mac exposes none to Cockpit.")
+                note(L("No detailed sensors reported. This Mac exposes none to Cockpit."))
             } else {
                 readings(sensors)
             }
         } else {
-            ProgressView("Reading sensors…")
+            ProgressView(L("Reading sensors…"))
         }
     }
 
@@ -174,7 +174,7 @@ struct SensorsCard: View {
                 row(reading.label, String(format: "%.1f °C", reading.celsius))
             }
             if temperatures.count > Self.collapsedCount {
-                Button(showsAll ? "Show Fewer Sensors" : "Show All \(temperatures.count) Sensors") { showsAll.toggle() }
+                Button(showsAll ? L("Show Fewer Sensors") : L("Show All %d Sensors", temperatures.count)) { showsAll.toggle() }
                     .buttonStyle(.link)
                     .symairaText(.caption)
             }

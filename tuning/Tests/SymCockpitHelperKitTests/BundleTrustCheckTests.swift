@@ -1,4 +1,5 @@
 import XCTest
+import SymCockpitCore
 @testable import SymCockpitHelperKit
 
 final class BundleTrustCheckTests: XCTestCase {
@@ -41,7 +42,9 @@ final class BundleTrustCheckTests: XCTestCase {
     func testGroupOrOtherWritableHelperIsRefused() {
         var table = ok()
         table[helper.path] = .init(mode: 0o775, owner: me)
-        XCTAssertTrue(problem(table)?.contains("writable by other users") ?? false)
+        XCTAssertEqual(problem(table),
+                       L("%@ is writable by other users (%@); not registering the privileged helper. Remove group/other write access first.",
+                         L("The fan helper"), helper.path))
     }
 
     func testForeignOwnerSymlinkAndMissingFilesAreRefused() {

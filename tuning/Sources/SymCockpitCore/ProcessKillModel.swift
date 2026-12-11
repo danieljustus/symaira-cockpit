@@ -33,8 +33,8 @@ public final class ProcessKillModel {
     }
 
     public func protection(for pid: Int32) -> String? {
-        if Int(pid) < minimumPID { return "Protected system process (PID below \(minimumPID))." }
-        if pid == session.processID { return "Protected Cockpit agent process." }
+        if Int(pid) < minimumPID { return L("Protected system process (PID below %d).", minimumPID) }
+        if pid == session.processID { return L("Protected Cockpit agent process.") }
         return nil
     }
 
@@ -63,7 +63,7 @@ public final class ProcessKillModel {
                 failure = text
             }
         case .done:
-            failure = "The Cockpit agent answered without a plan."
+            failure = L("The Cockpit agent answered without a plan.")
         }
     }
 

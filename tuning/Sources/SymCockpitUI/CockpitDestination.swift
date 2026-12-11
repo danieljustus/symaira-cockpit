@@ -12,34 +12,34 @@ public enum CockpitDestination: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .overview: "Overview"
-        case .display: "Display"
-        case .powerFans: "Power & Fans"
-        case .storage: "Storage"
-        case .audioMIDI: "Audio & MIDI"
-        case .bluetoothInput: "Bluetooth & Input"
-        case .processes: "Processes"
-        case .clipboard: "Clipboard"
-        case .finder: "Finder"
-        case .aiUsage: "AI Usage"
-        case .history: "History"
+        case .overview: L("Overview")
+        case .display: L("Display")
+        case .powerFans: L("Power & Fans")
+        case .storage: L("Storage")
+        case .audioMIDI: L("Audio & MIDI")
+        case .bluetoothInput: L("Bluetooth & Input")
+        case .processes: L("Processes")
+        case .clipboard: L("Clipboard")
+        case .finder: L("Finder")
+        case .aiUsage: L("AI Usage")
+        case .history: L("History")
         }
     }
 
     /// The one line under the page title.
     public var subtitle: String {
         switch self {
-        case .overview: "How this Mac is doing right now"
-        case .display: "Brightness, warmth, wake lock and saved profiles"
-        case .powerFans: "Fan profile, battery and charge limit"
-        case .storage: "Volumes, space and cleanup"
-        case .audioMIDI: "Audio devices, per-app volume and MIDI"
-        case .bluetoothInput: "Bluetooth devices, keyboards and pointers"
-        case .processes: "What is running and what it costs"
-        case .clipboard: "Clipboard history, kept on this Mac"
-        case .finder: "Finder actions and cut and paste"
-        case .aiUsage: "Usage and limits of your AI providers"
-        case .history: "What Cockpit changed on this Mac"
+        case .overview: L("How this Mac is doing right now")
+        case .display: L("Brightness, warmth, wake lock and saved profiles")
+        case .powerFans: L("Fan profile, battery and charge limit")
+        case .storage: L("Volumes, space and cleanup")
+        case .audioMIDI: L("Audio devices, per-app volume and MIDI")
+        case .bluetoothInput: L("Bluetooth devices, keyboards and pointers")
+        case .processes: L("What is running and what it costs")
+        case .clipboard: L("Clipboard history, kept on this Mac")
+        case .finder: L("Finder actions and cut and paste")
+        case .aiUsage: L("Usage and limits of your AI providers")
+        case .history: L("What Cockpit changed on this Mac")
         }
     }
 
@@ -106,7 +106,7 @@ public final class CockpitAgentStatus {
         case .stopped, .starting: .starting
         case .ready(let hello): .ready(version: hello.serverVersion)
         case .failed:
-            .failed(AgentDiagnosis.of(state) ?? AgentDiagnosis(title: "Cockpit agent stopped", detail: "The agent is not running."))
+            .failed(AgentDiagnosis.of(state) ?? AgentDiagnosis(title: L("Cockpit agent stopped"), detail: L("The agent is not running.")))
         }
     }
 }

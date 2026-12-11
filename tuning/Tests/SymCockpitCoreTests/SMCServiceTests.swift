@@ -27,10 +27,10 @@ final class SMCServiceTests: XCTestCase {
         // fixture has to be a temperature a running Mac could actually report.
         #if arch(arm64)
         let key = "Tp01"
-        let label = "CPU Core 1"
+        let label = L("CPU Core %d", 1)
         #else
         let key = "TC0C"
-        let label = "CPU Core 1"
+        let label = L("CPU Core %d", 1)
         #endif
         let conn = FakeSMCConnection(isOpen: true, keys: [
             key: FakeSMCKeyResult(dataType: fpe2, bytes: [0x00, 0xC8])
@@ -67,7 +67,7 @@ final class SMCServiceTests: XCTestCase {
         let fans = service.readFans()
         XCTAssertEqual(fans.count, 1)
         XCTAssertEqual(fans.first?.index, 0)
-        XCTAssertEqual(fans.first?.label, "Main Fan")
+        XCTAssertEqual(fans.first?.label, L("Main Fan"))
         XCTAssertEqual(fans.first?.rpm, 5)
     }
 

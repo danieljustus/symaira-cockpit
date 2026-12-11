@@ -11,7 +11,7 @@ struct FanProfileSliderRow: View {
 
     var body: some View {
         TuneSliderRow(
-            title: "Fan Profile",
+            title: L("Fan Profile"),
             icon: .fan,
             value: Double(profile.step),
             range: 0...Double(FanProfile.ordered.count - 1),

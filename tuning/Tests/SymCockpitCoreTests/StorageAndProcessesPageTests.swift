@@ -110,7 +110,7 @@ final class StorageAndProcessesPageTests: XCTestCase {
         XCTAssertTrue(try calls("plan.confirm").isEmpty)
         let report = await confirmation.confirm()
         XCTAssertEqual(report?.items.map(\.outcome), [.confirmed, .skippedChanged])
-        XCTAssertEqual(report?.headline, "Partly applied")
+        XCTAssertEqual(report?.headline, L("Partly applied"))
         XCTAssertEqual(try calls("plan.confirm"), [.object(["plan_id": .string("pl_clean")])])
         XCTAssertTrue(try requests("confirm").isEmpty)
     }
@@ -181,7 +181,7 @@ final class StorageAndProcessesPageTests: XCTestCase {
         let model = ProcessKillModel(session: session)
         XCTAssertNotNil(model.protection(for: 1))
         let agentPID = try XCTUnwrap(session.processID)
-        XCTAssertEqual(model.protection(for: agentPID), "Protected Cockpit agent process.")
+        XCTAssertEqual(model.protection(for: agentPID), L("Protected Cockpit agent process."))
         await model.request(pid: 1, name: "launchd")
         await model.request(pid: agentPID, name: "symcockpit")
         XCTAssertTrue(try calls("processes.kill").isEmpty)
@@ -205,7 +205,7 @@ final class StorageAndProcessesPageTests: XCTestCase {
 
         let report = await confirmation.confirm()
         XCTAssertEqual(report?.status, .unconfirmed)
-        XCTAssertEqual(report?.headline, "Outcome not verified")
+        XCTAssertEqual(report?.headline, L("Outcome not verified"))
         XCTAssertEqual(report?.items.first?.detail, "still running 3 s after SIGTERM")
         XCTAssertTrue(refreshed)
         XCTAssertEqual(try calls("plan.confirm"), [.object(["plan_id": .string("pl_kill")])])

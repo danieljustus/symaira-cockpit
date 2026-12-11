@@ -35,18 +35,22 @@ public enum AIUsageFormatting {
     public static func remainingText(for meter: AIUsageMeter) -> String {
         guard let limit = meter.limit else {
             if let used = meter.used {
-                return "\(amountText(used, unit: meter.unit)) used"
+                return L("%@ used", amountText(used, unit: meter.unit))
             }
             return "—"
         }
         let remaining = (meter.used.map { limit - $0 }) ?? limit
         switch meter.unit {
         case .percent:
-            return "\(percentText(remaining))% left"
+            return L("%@%% left", percentText(remaining))
         case .currency(let code):
-            return "\(currencyText(remaining, code: code)) of \(currencyText(limit, code: code)) left"
-        case .tokens, .requests, .credits:
-            return "\(plainText(remaining)) of \(plainText(limit)) \(meter.unit.unitLabel) left"
+            return L("%@ of %@ left", currencyText(remaining, code: code), currencyText(limit, code: code))
+        case .tokens:
+            return L("%@ of %@ tokens left", plainText(remaining), plainText(limit))
+        case .requests:
+            return L("%@ of %@ requests left", plainText(remaining), plainText(limit))
+        case .credits:
+            return L("%@ of %@ credits left", plainText(remaining), plainText(limit))
         }
     }
 
@@ -92,7 +96,7 @@ public enum AIUsageFormatting {
     /// reports none.
     public static func balanceText(for snapshot: AIUsageSnapshot) -> String? {
         guard let balance = snapshot.balance else { return nil }
-        return "Balance: " + currencyText(balance, code: snapshot.currency ?? "USD")
+        return L("Balance: %@", currencyText(balance, code: snapshot.currency ?? "USD"))
     }
 
     /// Why a successful fetch produced nothing to show. A provider can answer
@@ -101,7 +105,7 @@ public enum AIUsageFormatting {
     /// empty box that looks like a broken card.
     public static func emptySnapshotText(for snapshot: AIUsageSnapshot) -> String? {
         guard snapshot.meters.isEmpty, snapshot.balance == nil else { return nil }
-        return "No quota reported for this account."
+        return L("No quota reported for this account.")
     }
 
     /// Why a provider has no data, in words the card can show. A key provider
@@ -117,7 +121,7 @@ public enum AIUsageFormatting {
         guard let error, !error.isEmpty else { return nil }
         if error == AIUsageService.notConfiguredMessage,
            entryPaths.reference(for: providerID) != nil {
-            return "No SymVault entry at \(entryPaths.path(for: providerID))"
+            return L("No SymVault entry at %@", entryPaths.path(for: providerID))
         }
         return error
     }
@@ -184,34 +188,38 @@ extension AIUsageFormatting {
     /// billing, reset grants and which local login the row reads when there are several.
     public static func detailLines(snapshot: AIUsageSnapshot?, accounts: [AIUsageAccount], now: Date) -> [String] {
         var lines: [String] = []
-        if let plan = snapshot?.plan, !plan.isEmpty { lines.append("Plan: \(plan)") }
+        if let plan = snapshot?.plan, !plan.isEmpty { lines.append(L("Plan: %@", plan)) }
         if let billing = snapshot?.orgBilling {
             if billing.state == "available", let org = billing.organization {
-                lines.append("Billed to organization \(org)")
+                lines.append(L("Billed to organization %@", org))
             } else {
-                lines.append("Organization billing: \(billing.detail)")
+                lines.append(L("Organization billing: %@", billing.detail))
             }
         }
         if let status = snapshot?.resetGrants {
             let open = status.grants.filter { $0.resetsLeft > 0 }
             if !status.eligible {
-                lines.append("Usage resets: not eligible")
+                lines.append(L("Usage resets: not eligible"))
             } else if open.isEmpty {
-                lines.append("Usage resets: none left")
+                lines.append(L("Usage resets: none left"))
             }
             for grant in open {
-                var text = "\(grant.resetsLeft) usage reset\(grant.resetsLeft == 1 ? "" : "s") left"
+                var text = grant.resetsLeft == 1
+                    ? L("1 usage reset left")
+                    : L("%d usage resets left", grant.resetsLeft)
                 if !grant.clears.isEmpty { text += " (\(grant.clears.joined(separator: ", ")))" }
-                if let end = grant.endsAt, end > now { text += ", expires in \(countdownText(until: end, now: now))" }
+                if let end = grant.endsAt, end > now { text += L(", expires in %@", countdownText(until: end, now: now)) }
                 lines.append(text)
             }
         }
         if accounts.count > 1 || accounts.contains(where: { $0.state == "unattributed" }) {
             if let used = accounts.first(where: { $0.state == "used" }) {
-                lines.append("Reads login \(used.label) (\(accounts.count) local logins found)")
+                lines.append(L("Reads login %@ (%d local logins found)", used.label, accounts.count))
             } else {
                 let candidates = accounts.filter { $0.state == "candidate" }.count
-                lines.append("Login not attributed: \(candidates) possible owner\(candidates == 1 ? "" : "s")")
+                lines.append(candidates == 1
+                    ? L("Login not attributed: 1 possible owner")
+                    : L("Login not attributed: %d possible owners", candidates))
             }
         }
         return lines

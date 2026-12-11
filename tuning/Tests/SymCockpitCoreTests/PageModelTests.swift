@@ -88,7 +88,7 @@ final class PageModelTests: XCTestCase {
         let model = HistoryModel(session: try await started(fixtures: ["history": ["x"]]))
         await model.load()
         guard case .failed(let message) = model.state else { return XCTFail("expected a failure: \(model.state)") }
-        XCTAssertTrue(message.hasPrefix("The history could not be read"))
+        XCTAssertTrue(message.hasPrefix(L("The history could not be read: %@", "")))
     }
 
     // MARK: Profiles
@@ -106,7 +106,7 @@ final class PageModelTests: XCTestCase {
         var changed = 0
         let model = ProfilesModel(session: try await started(), didChangeDisplay: { changed += 1 })
         await model.apply("reading")
-        XCTAssertEqual(model.notice, "Applied “reading”.")
+        XCTAssertEqual(model.notice, L("Applied “%@”.", "reading"))
         XCTAssertNil(model.failure)
         XCTAssertEqual(changed, 1)
         let text = try String(contentsOf: log, encoding: .utf8)
@@ -121,7 +121,7 @@ final class PageModelTests: XCTestCase {
         XCTAssertEqual(model.state.value?.map(\.name), ["day", "evening", "reading"])
         await model.delete("day")
         XCTAssertEqual(model.state.value?.map(\.name), ["evening", "reading"])
-        XCTAssertEqual(model.notice, "Deleted “day”.")
+        XCTAssertEqual(model.notice, L("Deleted “%@”.", "day"))
     }
 
     func testAnInvalidNameIsRefusedWithoutAskingTheAgent() async throws {

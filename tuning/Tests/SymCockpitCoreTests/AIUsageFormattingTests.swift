@@ -39,12 +39,12 @@ final class AIUsageFormattingTests: XCTestCase {
 
     func testRemainingPercentMeter() {
         let meter = AIUsageMeter(label: "5h window", used: 58, limit: 100, unit: .percent)
-        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), "42% left")
+        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), L("%@%% left", "42"))
     }
 
     func testRemainingRequestsMeter() {
         let meter = AIUsageMeter(label: "Weekly quota", used: 214, limit: 2048, unit: .requests)
-        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), "1834 of 2048 requests left")
+        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), L("%@ of %@ requests left", "1834", "2048"))
     }
 
     /// Money arrives in the currency's major unit — OpenRouter's `usage` and
@@ -53,19 +53,19 @@ final class AIUsageFormattingTests: XCTestCase {
     /// treating the figures as cents produced.
     func testRemainingCurrencyMeter() {
         let meter = AIUsageMeter(label: "On-demand", used: 7.34, limit: 100, unit: .currency("USD"))
-        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), "$92.66 of $100.00 left")
+        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), L("%@ of %@ left", "$92.66", "$100.00"))
     }
 
     func testRemainingWithoutLimitFallsBackToUsed() {
         let meter = AIUsageMeter(label: "Cash balance", used: 42, limit: nil, unit: .currency("USD"))
-        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), "$42.00 used")
+        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), L("%@ used", "$42.00"))
     }
 
     /// A currency without a known symbol keeps its code rather than being
     /// silently rendered as dollars.
     func testRemainingUnknownCurrencyKeepsItsCode() {
         let meter = AIUsageMeter(label: "Spend", used: 12.5, limit: nil, unit: .currency("CHF"))
-        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), "12.50 CHF used")
+        XCTAssertEqual(AIUsageFormatting.remainingText(for: meter), L("%@ used", "12.50 CHF"))
     }
 
     // MARK: Progress fraction
@@ -125,7 +125,7 @@ final class AIUsageFormattingTests: XCTestCase {
         let empty = AIUsageSnapshot(providerID: "codex", meters: [], source: "oauth")
         XCTAssertEqual(
             AIUsageFormatting.emptySnapshotText(for: empty),
-            "No quota reported for this account."
+            L("No quota reported for this account.")
         )
 
         let metered = AIUsageSnapshot(
@@ -144,7 +144,7 @@ final class AIUsageFormattingTests: XCTestCase {
             source: "api"
         )
         XCTAssertNil(AIUsageFormatting.emptySnapshotText(for: balanceOnly))
-        XCTAssertEqual(AIUsageFormatting.balanceText(for: balanceOnly), "Balance: $3.00")
+        XCTAssertEqual(AIUsageFormatting.balanceText(for: balanceOnly), L("Balance: %@", "$3.00"))
         XCTAssertNil(AIUsageFormatting.balanceText(for: empty))
     }
 }

@@ -44,15 +44,17 @@ final class CockpitGUIContractTests: XCTestCase {
         let keepAwake = try String(
             contentsOf: ui.appendingPathComponent("KeepAwakeCard.swift"), encoding: .utf8
         )
-        XCTAssertTrue(keepAwake.contains("Toggle(\"Keep display awake\""))
-        XCTAssertTrue(keepAwake.contains(".accessibilityLabel(\"Keep display awake\")"))
-        XCTAssertTrue(keepAwake.contains("Text(\"Duration\")"))
+        XCTAssertTrue(keepAwake.contains("Toggle(L(\"Keep display awake\")"))
+        XCTAssertTrue(keepAwake.contains(".accessibilityLabel(L(\"Keep display awake\"))"))
+        XCTAssertTrue(keepAwake.contains("Text(L(\"Duration\"))"))
         let status = try String(
             contentsOf: ui.appendingPathComponent("StatusCards.swift"), encoding: .utf8
         )
         XCTAssertTrue(status.contains(".accessibilityLabel(label)"))
-        XCTAssertTrue(status.contains("Loading battery…"))
-        XCTAssertTrue(status.contains("sensors?.thermalPressure ?? \"Loading…\""))
+        XCTAssertTrue(status.contains("L(\"Loading battery…\")"))
+        // The raw agent value is localized in Core; the panel owns only the loading fallback.
+        XCTAssertTrue(status.contains("sensors?.thermalPressureTitle ?? L(\"Loading…\")"))
+        XCTAssertFalse(status.contains("?? \"nominal\""), "nothing may claim a thermal pressure it did not read")
         XCTAssertFalse(status.contains("sensors?.thermalPressure ?? \"nominal\""))
         let panel = try String(
             contentsOf: ui.appendingPathComponent("MainStatusView.swift"), encoding: .utf8

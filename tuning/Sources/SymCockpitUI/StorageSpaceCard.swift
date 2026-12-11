@@ -11,15 +11,15 @@ struct StorageSpaceCard: View {
 
     var body: some View {
         PageCard(
-            title: "Space Analysis", icon: .folder,
-            detail: "Choose a folder to see which items take the space. Sizes are what the disk really allocates.",
+            title: L("Space Analysis"), icon: .folder,
+            detail: L("Choose a folder to see which items take the space. Sizes are what the disk really allocates."),
             identifier: "storage-space"
         ) {
             controls
             SectionStateView(
-                state: model.state, loading: "Measuring “\(StorageFormat.shortPath(model.folder ?? ""))”… This can take a while for a large folder.",
+                state: model.state, loading: L("Measuring “%@”… This can take a while for a large folder.", StorageFormat.shortPath(model.folder ?? "")),
                 retry: gate.isBusy ? nil : { Task { await model.analyze() } },
-                idle: { MutedNote("No folder chosen yet.") },
+                idle: { MutedNote(L("No folder chosen yet.")) },
                 loaded: { report in tree(report) }
             )
         }
@@ -27,21 +27,21 @@ struct StorageSpaceCard: View {
 
     private var controls: some View {
         HStack(spacing: SymairaSpacing.small) {
-            Button("Choose Folder…") {
-                if let path = FilePanels.chooseFolder(message: "Choose the folder to analyse.", prompt: "Analyse") {
+            Button(L("Choose Folder…")) {
+                if let path = FilePanels.chooseFolder(message: L("Choose the folder to analyse."), prompt: L("Analyse")) {
                     Task { await model.analyze(path) }
                 }
             }
             .symairaButtonStyle(isPrimary ? .primary : .secondary)
             .disabled(gate.isBusy)
-            Picker("Tree depth", selection: $model.depth) {
+            Picker(L("Tree depth"), selection: $model.depth) {
                 ForEach(SpaceModel.depths, id: \.self) { depth in
-                    Text(depth == 1 ? "1 level" : "\(depth) levels").tag(depth)
+                    Text(depth == 1 ? L("1 level") : L("%d levels", depth)).tag(depth)
                 }
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .accessibilityLabel("Tree depth")
+            .accessibilityLabel(L("Tree depth"))
             .disabled(gate.isBusy)
             .onChange(of: model.depth) { _, _ in
                 if model.folder != nil { Task { await model.analyze() } }
@@ -62,25 +62,25 @@ struct StorageSpaceCard: View {
         let total = max(report.root.allocatedBytes, 1)
         return VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
             HStack(spacing: SymairaSpacing.xLarge) {
-                CockpitStatValue(value: StorageFormat.size(report.root.allocatedBytes), label: "In This Folder")
+                CockpitStatValue(value: StorageFormat.size(report.root.allocatedBytes), label: L("In This Folder"))
                 CockpitStatValue(
-                    value: StorageFormat.count(report.entriesVisited), label: "Items Looked At",
-                    detail: report.errorCount > 0 ? "\(report.errorCount) could not be read" : nil
+                    value: StorageFormat.count(report.entriesVisited), label: L("Items Looked At"),
+                    detail: report.errorCount > 0 ? L("%d could not be read", report.errorCount) : nil
                 )
             }
             if report.truncated {
-                SymairaNotice(message: "The folder is too large to read completely; the tree shows what was measured before the agent stopped.", tone: .warning)
+                SymairaNotice(message: L("The folder is too large to read completely; the tree shows what was measured before the agent stopped."), tone: .warning)
             }
             if let children = report.root.children {
                 OutlineGroup(children, children: \.children) { node in
                     SpaceRow(node: node, total: total)
                 }
             } else {
-                MutedNote(report.errorCount > 0 ? "No readable entries at this depth." : "No entries at this depth.")
+                MutedNote(report.errorCount > 0 ? L("No readable entries at this depth.") : L("No entries at this depth."))
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Size tree of \(report.path)")
+        .accessibilityLabel(L("Size tree of %@", report.path))
     }
 }
 
@@ -107,7 +107,7 @@ private struct SpaceRow: View {
             }
             ProgressView(value: min(Double(node.allocatedBytes) / Double(total), 1))
                 .progressViewStyle(CockpitProgressStyle(height: 3))
-                .accessibilityLabel("Share of the folder")
+                .accessibilityLabel(L("Share of the folder"))
                 .accessibilityValue(String(format: "%.0f%%", Double(node.allocatedBytes) / Double(total) * 100))
         }
         .help(node.name)

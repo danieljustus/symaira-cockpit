@@ -1,4 +1,5 @@
 import Foundation
+import SymCockpitCore
 
 /// Refuses to register the root helper out of a bundle somebody else could
 /// rewrite (issue #405).
@@ -57,27 +58,29 @@ public enum BundleTrustCheck {
         guard helperParts.count > rootParts.count,
               Array(helperParts.prefix(rootParts.count)) == rootParts
         else {
-            return "The fan helper is not inside the app bundle (\(helperExecutable.path)); not registering the privileged helper."
+            return L("The fan helper is not inside the app bundle (%@); not registering the privileged helper.",
+                     helperExecutable.path)
         }
-        var chain: [(String, URL)] = [("The app bundle", root)]
+        var chain: [(String, URL)] = [(L("The app bundle"), root)]
         var current = root
         for (index, part) in helperParts.dropFirst(rootParts.count).enumerated() {
             current = current.appendingPathComponent(part)
             let isHelper = index == helperParts.count - rootParts.count - 1
-            chain.append((isHelper ? "The fan helper" : "The bundle directory", current))
+            chain.append((isHelper ? L("The fan helper") : L("The bundle directory"), current))
         }
         for (label, url) in chain {
             guard let info = lookup(url) else {
-                return "\(label) cannot be inspected (\(url.path)); not registering the privileged helper."
+                return L("%@ cannot be inspected (%@); not registering the privileged helper.", label, url.path)
             }
             if info.isSymlink {
-                return "\(label) is a symbolic link (\(url.path)); not registering the privileged helper."
+                return L("%@ is a symbolic link (%@); not registering the privileged helper.", label, url.path)
             }
             if info.mode & 0o022 != 0 {
-                return "\(label) is writable by other users (\(url.path)); not registering the privileged helper. Remove group/other write access first."
+                return L("%@ is writable by other users (%@); not registering the privileged helper. Remove group/other write access first.",
+                         label, url.path)
             }
             if info.owner != currentUser && info.owner != 0 {
-                return "\(label) is owned by another user (\(url.path)); not registering the privileged helper."
+                return L("%@ is owned by another user (%@); not registering the privileged helper.", label, url.path)
             }
         }
         return nil

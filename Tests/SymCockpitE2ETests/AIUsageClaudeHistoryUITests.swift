@@ -128,8 +128,9 @@ final class AIUsageClaudeHistoryUITests: XCTestCase {
         preferences.enabledProviders = ["claude"]
         preferences.claudeHistoryEnabled = true
         let model = AIUsageViewModel(providers: SymBrainUsageProvider.catalog(), preferences: preferences, fetch: { _, _ in [] })
+        let fixture = try history()
         model.stop()
-        model.apply([.init(providerID: "claude", snapshot: nil, error: "Example quota unavailable", history: try history())])
+        model.apply([.init(providerID: "claude", snapshot: nil, error: "Example quota unavailable", history: fixture)])
         let root = VStack(alignment: .leading) {
             Text("Example — Synthetic Claude History")
             AIUsageHistoryConsent(preferences: preferences)
@@ -165,20 +166,24 @@ final class AIUsageClaudeHistoryUITests: XCTestCase {
             typealias Action = @convention(c) (AnyObject, Selector) -> Bool
             XCTAssertTrue(unsafeBitCast(node.method(for: selector), to: Action.self)(node, selector))
         }
-        try press("Today Models (1)")
-        try press("Frozen Price Provenance")
+        try press(L("%@ Models (%d)", L("Today"), 1))
+        try press(L("Frozen Price Provenance"))
         try await Task.sleep(for: .milliseconds(100))
         let evidence = nodes().map { node in
             ["accessibilityLabel", "accessibilityValue", "accessibilityRole"].map { attribute(node, $0) }.joined(separator: " | ")
         }
-        XCTAssertTrue(evidence.contains { $0.contains("0.2 USD recorded") && $0.contains("0.1000000001 USD estimated") })
-        XCTAssertTrue(evidence.contains { $0.contains("1 recorded / 1 estimated events") })
+        let recordedRow = try XCTUnwrap(fixture.daily.first?.models.first)
+        XCTAssertTrue(evidence.contains { $0.contains(recordedRow.detail) },
+                      "the AX text carries the localized recorded cost line")
+        XCTAssertTrue(evidence.contains {
+            $0.contains(L("%@ USD recorded", "0.2")) && $0.contains(L("%@ USD estimated", "0.1000000001"))
+        })
         XCTAssertTrue(evidence.contains { $0.contains(Self.snapshot) })
-        XCTAssertTrue(evidence.contains { $0.contains("Includes Estimates") || $0.contains("includes estimates") })
-        try press("Claude history only, skip Claude quota credentials and requests")
+        XCTAssertTrue(evidence.contains { $0.contains(L("30-Day Cost Trend (USD, Includes Estimates)")) })
+        try press(L("Claude history only, skip Claude quota credentials and requests"))
         XCTAssertTrue(preferences.claudeHistoryOnly)
         XCTAssertTrue(preferences.claudeHistoryEnabled)
-        try press("Read local Claude session usage, unattributed")
+        try press(L("Read local Claude session usage, unattributed"))
         XCTAssertFalse(preferences.claudeHistoryEnabled)
         XCTAssertNil(model.rows.first?.recordedHistory)
         XCTAssertTrue(model.localRecordedSpend.contributions.isEmpty)

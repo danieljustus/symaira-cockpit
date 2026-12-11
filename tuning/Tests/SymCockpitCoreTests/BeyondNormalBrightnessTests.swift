@@ -126,8 +126,8 @@ final class BeyondNormalBrightnessTests: XCTestCase {
 
     func testReadoutNamesTheSideOfCentre() {
         XCTAssertEqual(BeyondNormalBrightness.readout(position: 0), "Normal")
-        XCTAssertEqual(BeyondNormalBrightness.readout(position: -0.4), "Dim 40%")
-        XCTAssertEqual(BeyondNormalBrightness.readout(position: 0.25), "Bright +25%")
+        XCTAssertEqual(BeyondNormalBrightness.readout(position: -0.4), L("Dim %d%%", 40))
+        XCTAssertEqual(BeyondNormalBrightness.readout(position: 0.25), L("Bright +%d%%", 25))
     }
 
     func testReadoutTreatsNearCentreAsNormal() {

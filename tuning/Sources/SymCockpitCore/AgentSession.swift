@@ -435,17 +435,17 @@ public final class AgentSession: @unchecked Sendable {
         _ command: String, params: [String: AgentJSON] = [:], timeout: TimeInterval? = nil
     ) async -> ActionOutcome {
         if let hello, !hello.commands.contains(where: { $0.name == command }) {
-            return .failed(message: "The Cockpit agent does not offer \(command).", exitClass: "unsupported")
+            return .failed(message: L("The Cockpit agent does not offer %@.", command), exitClass: "unsupported")
         }
         switch await perform(command, params: params, timeout: timeout) {
         case .done(let output):
             guard let id = output["id"]?.stringValue, !id.isEmpty,
                   output["state"]?.stringValue == "pending",
                   output["items"]?.arrayValue != nil else {
-                return .failed(message: "The agent's answer to \(command) holds no plan.", exitClass: nil)
+                return .failed(message: L("The agent's answer to %@ holds no plan.", command), exitClass: nil)
             }
             if let hello, !hello.commands.contains(where: { $0.name == "plan.confirm" }) {
-                return .failed(message: "The Cockpit agent cannot apply this plan.", exitClass: "unsupported")
+                return .failed(message: L("The Cockpit agent cannot apply this plan."), exitClass: "unsupported")
             }
             return .needsConfirmation(AgentPlan(
                 command: command, planID: id, plan: output, confirmsThroughPlanCommand: true
@@ -460,7 +460,7 @@ public final class AgentSession: @unchecked Sendable {
         let report = await confirmReport(plan)
         guard report.isConfirmed else {
             return .failed(
-                message: report.failureMessage ?? "\(plan.command) was not applied (\(report.status.rawValue)).",
+                message: report.failureMessage ?? L("%@ was not applied (%@).", plan.command, report.status.rawValue),
                 exitClass: report.exitClass
             )
         }
@@ -523,7 +523,7 @@ public final class AgentSession: @unchecked Sendable {
         switch await perform(command, params: params) {
         case .done(let output): return try AgentDecoding.decode(type, from: output)
         case .failed(let message, _): throw AgentFailure.protocolViolation(message)
-        case .needsConfirmation: throw AgentFailure.protocolViolation("\(command) needs a confirmation")
+        case .needsConfirmation: throw AgentFailure.protocolViolation(L("%@ needs a confirmation", command))
         }
     }
 

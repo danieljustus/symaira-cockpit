@@ -39,12 +39,12 @@ final class AIUsagePresentationTests: XCTestCase {
 
     func testUsedRemainingAndOverLimitClamping() {
         let quota = metric(.init(label: "Requests", used: 25, limit: 100, unit: .requests))
-        XCTAssertEqual(quota.value(remaining: true), "75 requests")
-        XCTAssertEqual(quota.value(remaining: false), "25 requests")
+        XCTAssertEqual(quota.value(remaining: true), L("%@ requests", "75"))
+        XCTAssertEqual(quota.value(remaining: false), L("%@ requests", "25"))
         XCTAssertEqual(quota.fraction(remaining: true), 0.75)
         XCTAssertEqual(quota.fraction(remaining: false), 0.25)
         let exhausted = metric(.init(label: "Requests", used: 120, limit: 100, unit: .requests))
-        XCTAssertEqual(exhausted.value(remaining: true), "0 requests")
+        XCTAssertEqual(exhausted.value(remaining: true), L("%@ requests", "0"))
         XCTAssertEqual(exhausted.fraction(remaining: true), 0)
     }
 
@@ -57,8 +57,8 @@ final class AIUsagePresentationTests: XCTestCase {
     func testCountdownTicksWithoutNewSnapshot() {
         let now = Date(timeIntervalSince1970: 1000)
         let quota = metric(.init(label: "Weekly", unit: .percent, resetsAt: now.addingTimeInterval(90)))
-        XCTAssertEqual(quota.reset(absolute: false, now: now), "Resets in 1m")
-        XCTAssertEqual(quota.reset(absolute: false, now: now.addingTimeInterval(60)), "Resets in 30s")
+        XCTAssertEqual(quota.reset(absolute: false, now: now), L("Resets in %@", "1m"))
+        XCTAssertEqual(quota.reset(absolute: false, now: now.addingTimeInterval(60)), L("Resets in %@", "30s"))
         XCTAssertEqual(quota.reset(absolute: true, now: now), quota.reset(absolute: true, now: now.addingTimeInterval(60)))
     }
 

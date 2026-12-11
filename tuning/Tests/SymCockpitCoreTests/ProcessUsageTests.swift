@@ -139,7 +139,7 @@ final class ProcessUsageRankingTests: XCTestCase {
         XCTAssertTrue(report.processes.allSatisfy { $0.cpuPercent == nil })
         // Memory breaks the tie, so the first frame is still ordered sensibly.
         XCTAssertEqual(report.processes.first?.pid, 2)
-        XCTAssertTrue(report.notes.contains { $0.contains("second sample") })
+        XCTAssertTrue(report.notes.contains(L("CPU percentages need a second sample; only memory is ranked so far.")))
     }
 
     func testRestartedPIDDoesNotUnderflowIntoAHugePercentage() {
@@ -192,7 +192,7 @@ final class ProcessUsageRankingTests: XCTestCase {
 
         XCTAssertEqual(report.unreadableProcessCount, 212)
         XCTAssertEqual(report.sampledProcessCount, 1)
-        XCTAssertTrue(report.notes.contains { $0.contains("another user") })
+        XCTAssertTrue(report.notes.contains(L("%d processes are owned by another user (usually root) and are not readable without elevation.", 212)))
     }
 
     func testLimitTruncatesTheRanking() {

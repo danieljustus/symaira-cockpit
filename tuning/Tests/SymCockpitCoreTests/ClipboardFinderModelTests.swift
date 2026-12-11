@@ -149,7 +149,7 @@ final class ClipboardFinderModelTests: XCTestCase {
         await model.load()
         await model.clearAll()
         XCTAssertEqual(model.state.value?.items, [])
-        XCTAssertEqual(model.notice, "Deleted 2 entries.")
+        XCTAssertEqual(model.notice, L("Deleted %d entries.", 2))
         XCTAssertTrue(try requests().contains("\"command\":\"clipboard.clear\""))
     }
 
@@ -166,7 +166,7 @@ final class ClipboardFinderModelTests: XCTestCase {
         let model = ClipboardModel(session: try await started(fixtures: seeded()))
         await model.load()
         await model.copyBack("c1")
-        XCTAssertEqual(model.notice, "Copied back to the clipboard.")
+        XCTAssertEqual(model.notice, L("Copied back to the clipboard."))
         let text = try requests()
         XCTAssertTrue(text.contains("\"method\":\"clipboard.copy\""))
         XCTAssertTrue(text.contains("\"id\":\"c1\""))
@@ -180,7 +180,7 @@ final class ClipboardFinderModelTests: XCTestCase {
         XCTAssertEqual(model.state.value?.settings.excludedApps, ["com.1password.1password", "com.example.Notes"])
         let again = await model.addExcludedApp("COM.EXAMPLE.NOTES")
         XCTAssertFalse(again)
-        XCTAssertEqual(model.failure, "That app is already excluded.")
+        XCTAssertEqual(model.failure, L("That app is already excluded."))
         let invalid = await model.addExcludedApp("not a bundle id")
         XCTAssertFalse(invalid)
         await model.removeExcludedApp("com.1password.1password")
@@ -259,7 +259,7 @@ final class ClipboardFinderModelTests: XCTestCase {
     func testTheExtensionsInTheBundleAreReportedAsFactAndTheirStateIsNotGuessed() async throws {
         let bundle = try bundle(plugIns: ["SymCockpitFinderSync.appex"], appGroup: nil)
         let model = FinderModel(session: try await started(), bundle: bundle)
-        XCTAssertEqual(model.extensions.map(\.name), ["Finder Actions", "Quick Look"])
+        XCTAssertEqual(model.extensions.map(\.name), [L("Finder Actions"), "Quick Look"])
         XCTAssertEqual(model.extensions.map(\.isInBundle), [true, false])
         XCTAssertNil(model.jobsDirectory, "a build without an app group has no job folder")
     }

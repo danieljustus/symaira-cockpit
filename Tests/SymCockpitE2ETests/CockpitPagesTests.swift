@@ -12,8 +12,8 @@ import XCTest
 final class CockpitPagesTests: XCTestCase {
     func testTheSidebarHasTheElevenDestinationsInOrder() {
         XCTAssertEqual(CockpitDestination.allCases.map(\.title), [
-            "Overview", "Display", "Power & Fans", "Storage", "Audio & MIDI", "Bluetooth & Input",
-            "Processes", "Clipboard", "Finder", "AI Usage", "History",
+            L("Overview"), L("Display"), L("Power & Fans"), L("Storage"), L("Audio & MIDI"), L("Bluetooth & Input"),
+            L("Processes"), L("Clipboard"), L("Finder"), L("AI Usage"), L("History"),
         ])
         XCTAssertEqual(Set(CockpitDestination.allCases.map(\.id)).count, 11)
     }
@@ -37,19 +37,19 @@ final class CockpitPagesTests: XCTestCase {
         guard case .failed(let diagnosis) = CockpitAgentStatus.phase(for: .failed(.exited(status: 3, stderr: "x"))) else {
             return XCTFail("a failed agent is a diagnosis")
         }
-        XCTAssertEqual(diagnosis.title, "Cockpit agent refused to start")
+        XCTAssertEqual(diagnosis.title, L("Cockpit agent refused to start"))
     }
 
     func testTheSidebarStatusLineNamesEveryPhase() {
         let starting = CockpitWorkspaceView<EmptyView>.status(.starting)
         let ready = CockpitWorkspaceView<EmptyView>.status(.ready(version: "1"))
         let failed = CockpitWorkspaceView<EmptyView>.status(.failed(AgentDiagnosis(title: "t", detail: "d")))
-        XCTAssertEqual([starting.0, ready.0, failed.0], ["Agent starting…", "Agent connected", "Agent not reachable"])
+        XCTAssertEqual([starting.0, ready.0, failed.0], [L("Agent starting…"), L("Agent connected"), L("Agent not reachable")])
     }
 
     func testPlanOutcomesGetPlainWordsAndATone() {
         let words = [PlanOutcome.confirmed, .unconfirmed, .skippedChanged, .failed, .unsupported].map(\.label)
-        XCTAssertEqual(words, ["Done", "Not verified", "Skipped, changed since planning", "Failed", "Not supported"])
+        XCTAssertEqual(words, [L("Done"), L("Not verified"), L("Skipped, changed since planning"), L("Failed"), L("Not supported")])
         XCTAssertEqual(PlanConfirmationView.tone(.confirmed), .positive)
         XCTAssertEqual(PlanConfirmationView.tone(.skippedChanged), .warning)
         XCTAssertEqual(PlanConfirmationView.tone(.failed), .critical)
@@ -81,8 +81,9 @@ final class CockpitPagesTests: XCTestCase {
 
     func testAProfileRowListsOnlyWhatTheProfileHolds() throws {
         let both = try TuneProfile(name: "reading", brightness: 0.4, dim: 0.8, warmth: 0.6)
-        XCTAssertEqual(ProfilesCard.summary(both), "Brightness 40 % · Dimming 20 % · Warmth 60 %")
-        XCTAssertEqual(ProfilesCard.summary(try TuneProfile(name: "day", brightness: 0.9)), "Brightness 90 %")
-        XCTAssertEqual(ProfilesCard.summary(try TuneProfile(name: "empty")), "No display values")
+        XCTAssertEqual(ProfilesCard.summary(both),
+                       [L("Brightness %d %%", 40), L("Dimming %d %%", 20), L("Warmth %d %%", 60)].joined(separator: " · "))
+        XCTAssertEqual(ProfilesCard.summary(try TuneProfile(name: "day", brightness: 0.9)), L("Brightness %d %%", 90))
+        XCTAssertEqual(ProfilesCard.summary(try TuneProfile(name: "empty")), L("No display values"))
     }
 }

@@ -202,6 +202,11 @@ for resource in GoogleSansFlex.ttf GoogleSansFlex-OFL.txt GoogleSansFlex-TRADEMA
     exit 1
   }
 done
+# The German UI text (COPY-1); without it the app silently falls back to English.
+[[ -s "$APP_PATH/Contents/Resources/tuning_SymCockpitCore.bundle/Contents/Resources/de.lproj/Localizable.strings" ]] || {
+  printf 'Missing German string table in tuning_SymCockpitCore.bundle\n' >&2
+  exit 1
+}
 cp -R "$ICON_SOURCE" "$APP_PATH/Contents/Resources/AppIcon.icon"
 cp "$ICNS_SOURCE" "$APP_PATH/Contents/Resources/AppIcon.icns"
 

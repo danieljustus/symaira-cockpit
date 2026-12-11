@@ -25,7 +25,7 @@ public struct BluetoothInputPage: View {
             title: CockpitDestination.bluetoothInput.title, subtitle: CockpitDestination.bluetoothInput.subtitle,
             maxWidth: CockpitLayout.pageWidth
         ) {
-            Button("Refresh", action: refresh)
+            Button(L("Refresh"), action: refresh)
                 .symairaButtonStyle(.secondary)
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(bluetooth.isLoadingPaired || bluetooth.radioIsBusy)
@@ -71,14 +71,14 @@ public struct BluetoothInputPage: View {
     }
 
     private var pairedCard: some View {
-        SymairaPageState(state: bluetooth.paired.devicePageState, loading: "Loading paired devices…", retry: {
+        SymairaPageState(state: bluetooth.paired.devicePageState, loading: L("Loading paired devices…"), retry: {
             Task { await bluetooth.loadPaired() }
         }) { devices in
                         GroupBox {
 
                 if devices.isEmpty {
-                    SymairaFormRow("No Paired Devices", description: "Pair a device in System Settings, then refresh.") {
-                        DeviceSettingsLink("Open Bluetooth Settings", pane: "com.apple.BluetoothSettings")
+                    SymairaFormRow(L("No Paired Devices"), description: L("Pair a device in System Settings, then refresh.")) {
+                        DeviceSettingsLink(L("Open Bluetooth Settings"), pane: "com.apple.BluetoothSettings")
                     }
                 }
                 ForEach(devices.indices, id: \.self) { index in
@@ -86,13 +86,13 @@ public struct BluetoothInputPage: View {
                     if index > 0 { SymairaFormDivider() }
                     SymairaFormRow(device.name, description: device.battery.summary) {
                         SymairaStatusLabel(
-                            device.connected ? "Connected" : "Disconnected",
+                            device.connected ? L("Connected") : L("Disconnected"),
                             tone: device.connected ? .positive : .neutral
                         )
                     }
                 }
                         } label: {
-                Text("Paired Devices")
+                Text(L("Paired Devices"))
                     .symairaText(.sectionLabel)
                     .accessibilityAddTraits(.isHeader)
             }

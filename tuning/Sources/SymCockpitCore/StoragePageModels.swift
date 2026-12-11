@@ -167,12 +167,12 @@ public final class StorageHealthModel {
             do {
                 report = .loaded(try AgentDecoding.decode(DriveHealth.self, from: output))
             } catch {
-                report = .failed("The drive health could not be read: \(error.localizedDescription)")
+                report = .failed(L("The drive health could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             report = .failure(message, exitClass: exitClass)
         case .needsConfirmation:
-            report = .failed("The Cockpit agent asked for a confirmation to read the drive health.")
+            report = .failed(L("The Cockpit agent asked for a confirmation to read the drive health."))
         }
     }
 
@@ -182,12 +182,12 @@ public final class StorageHealthModel {
             do {
                 history = .loaded(try AgentDecoding.decode(HealthHistoryAnswer.self, from: output).samples)
             } catch {
-                history = .failed("The history could not be read: \(error.localizedDescription)")
+                history = .failed(L("The history could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             history = .failure(message, exitClass: exitClass)
         case .needsConfirmation:
-            history = .failed("The Cockpit agent asked for a confirmation to read the history.")
+            history = .failed(L("The Cockpit agent asked for a confirmation to read the history."))
         }
     }
 }
@@ -245,7 +245,8 @@ private struct SpaceAnswer: Decodable {
             let others = node.other.count
             if others > 0 {
                 kids.append(SpaceNode(
-                    id: "\(path)\u{0}others", name: others == 1 ? "1 smaller item" : "\(others) smaller items",
+                    id: "\(path)\u{0}others",
+                    name: others == 1 ? L("1 smaller item") : L("%d smaller items", others),
                     isDirectory: false, allocatedBytes: node.other.allocatedBytes, files: others,
                     children: nil
                 ))
@@ -283,7 +284,7 @@ public final class SpaceModel {
 
     /// Analyses `path`, or the folder chosen before when `nil` (a new depth).
     public func analyze(_ path: String? = nil) async {
-        guard let target = path ?? folder, gate.begin("Space analysis") else { return }
+        guard let target = path ?? folder, gate.begin(L("Space analysis")) else { return }
         defer { gate.end() }
         folder = target
         state = .loading
@@ -297,12 +298,12 @@ public final class SpaceModel {
             do {
                 state = .loaded(try AgentDecoding.decode(SpaceAnswer.self, from: output).report())
             } catch {
-                state = .failed("The space analysis could not be read: \(error.localizedDescription)")
+                state = .failed(L("The space analysis could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             state = .failure(message, exitClass: exitClass)
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to analyse a folder.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to analyse a folder."))
         }
     }
 }
@@ -367,7 +368,7 @@ public final class CleanModel {
     }
 
     public func scanSelected() async {
-        guard !selected.isEmpty, gate.begin("Cleanup scan") else { return }
+        guard !selected.isEmpty, gate.begin(L("Cleanup scan")) else { return }
         defer { gate.end() }
         confirmation = nil
         scan = .loading
@@ -384,12 +385,12 @@ public final class CleanModel {
                     skipped: plan.details["skipped"]?.arrayValue?.count ?? 0
                 ))
             } catch {
-                scan = .failed("The scan result could not be read: \(error.localizedDescription)")
+                scan = .failed(L("The scan result could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             scan = .failure(message, exitClass: exitClass)
         case .done:
-            scan = .failed("The Cockpit agent answered without a plan.")
+            scan = .failed(L("The Cockpit agent answered without a plan."))
         }
     }
 
@@ -433,10 +434,10 @@ public struct DuplicateScan: Decodable, Equatable, Sendable {
 public final class DuplicatesModel {
     /// Smallest file the search looks at, in bytes: the choices of the page.
     public static let minimumSizes: [(bytes: Int, label: String)] = [
-        (1, "Non-empty files"),
-        (1 << 20, "1 MiB and larger"),
-        (10 << 20, "10 MiB and larger"),
-        (100 << 20, "100 MiB and larger"),
+        (1, L("Non-empty files")),
+        (1 << 20, L("1 MiB and larger")),
+        (10 << 20, L("10 MiB and larger")),
+        (100 << 20, L("100 MiB and larger")),
     ]
 
     public private(set) var state: SectionState<DuplicateScan> = .idle
@@ -456,7 +457,7 @@ public final class DuplicatesModel {
     }
 
     public func search(_ path: String? = nil) async {
-        guard let target = path ?? folder, gate.begin("Duplicate search") else { return }
+        guard let target = path ?? folder, gate.begin(L("Duplicate search")) else { return }
         defer { gate.end() }
         folder = target
         selection = []
@@ -473,12 +474,12 @@ public final class DuplicatesModel {
             do {
                 state = .loaded(try AgentDecoding.decode(DuplicateScan.self, from: output))
             } catch {
-                state = .failed("The duplicate search could not be read: \(error.localizedDescription)")
+                state = .failed(L("The duplicate search could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             state = .failure(message, exitClass: exitClass)
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to search a folder.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to search a folder."))
         }
     }
 
@@ -516,7 +517,7 @@ public final class DuplicatesModel {
     public func requestRemoval() async {
         guard let scan = state.value, !selection.isEmpty, confirmation == nil,
               scan.groups.allSatisfy({ group in group.files.contains { !selection.contains($0) } }),
-              gate.begin("Duplicate removal planning") else { return }
+              gate.begin(L("Duplicate removal planning")) else { return }
         planning = true
         failure = nil
         defer {
@@ -544,7 +545,7 @@ public final class DuplicatesModel {
         case .failed(let message, _):
             failure = SecretRedactor.redact(message)
         case .done:
-            failure = "The Cockpit agent answered without a plan."
+            failure = L("The Cockpit agent answered without a plan.")
         }
     }
 
@@ -595,7 +596,7 @@ public final class UninstallModel {
 
     /// Records the uninstall plan of the app at `path`; nothing is removed.
     public func plan(appPath path: String) async {
-        guard confirmation == nil, gate.begin("Uninstall planning") else { return }
+        guard confirmation == nil, gate.begin(L("Uninstall planning")) else { return }
         defer { gate.end() }
         appPath = path
         state = .loading
@@ -625,7 +626,7 @@ public final class UninstallModel {
         case .failed(let message, let exitClass):
             state = .failure(message, exitClass: exitClass)
         case .done:
-            state = .failed("The Cockpit agent answered without a plan.")
+            state = .failed(L("The Cockpit agent answered without a plan."))
         }
     }
 
@@ -687,7 +688,7 @@ public final class SpeedtestModel {
     public func chooseTarget(_ path: String?) { target = path }
 
     public func run() async {
-        guard Self.sizes.contains(sizeMiB), gate.begin("Speed test") else { return }
+        guard Self.sizes.contains(sizeMiB), gate.begin(L("Speed test")) else { return }
         defer { gate.end() }
         state = .loading
         var params: [String: AgentJSON] = ["size_mib": .number(Double(sizeMiB))]
@@ -697,12 +698,12 @@ public final class SpeedtestModel {
             do {
                 state = .loaded(try AgentDecoding.decode(SpeedResult.self, from: output))
             } catch {
-                state = .failed("The speed test result could not be read: \(error.localizedDescription)")
+                state = .failed(L("The speed test result could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             state = .failure(message, exitClass: exitClass)
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to run the speed test.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to run the speed test."))
         }
     }
 }

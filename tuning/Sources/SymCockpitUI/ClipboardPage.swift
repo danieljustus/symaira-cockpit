@@ -36,23 +36,23 @@ public struct ClipboardPage: View {
         ) {
             if model.isOffered, model.state.value != nil {
                 SymairaSegmentedControl(
-                    "Clipboard view", selection: $tab,
-                    options: [(Tab.history, "History"), (Tab.settings, "Settings")]
+                    L("Clipboard view"), selection: $tab,
+                    options: [(Tab.history, L("History")), (Tab.settings, L("Settings"))]
                 )
                 .frame(width: 220)
                 Spacer(minLength: 0)
                 if let settings = model.state.value?.settings, settings.enabled {
-                    Button(settings.paused ? "Resume Capture" : "Pause Capture") {
+                    Button(settings.paused ? L("Resume Capture") : L("Pause Capture")) {
                         Task { await model.setPaused(!settings.paused) }
                     }
                     .symairaButtonStyle(.secondary)
                     .disabled(model.isBusy)
-                    .help(settings.paused ? "Start recording copies again" : "Stop recording copies; saved entries stay")
+                    .help(settings.paused ? L("Start recording copies again") : L("Stop recording copies; saved entries stay"))
                 }
             } else {
                 Spacer(minLength: 0)
             }
-            Button("Refresh") { Task { await model.load() } }
+            Button(L("Refresh")) { Task { await model.load() } }
                 .symairaButtonStyle(.secondary)
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(!model.isOffered || model.state == .loading || model.isBusy)
@@ -61,7 +61,7 @@ public struct ClipboardPage: View {
                 messages
                 if model.isOffered {
                     SymairaPageState(
-                        state: pageState, loading: "Loading clipboard history…",
+                        state: pageState, loading: L("Loading clipboard history…"),
                         retry: { Task { await model.load() } }
                     ) { snapshot in
                         switch tab {
@@ -73,8 +73,8 @@ public struct ClipboardPage: View {
                     }
                 } else {
                     SymairaPageEmpty(
-                        icon: .paste, title: "Not Offered by This Agent",
-                        message: "The Cockpit agent does not host the clipboard history. Update Symaira Cockpit so the app and its agent match."
+                        icon: .paste, title: L("Not Offered by This Agent"),
+                        message: L("The Cockpit agent does not host the clipboard history. Update Symaira Cockpit so the app and its agent match.")
                     )
                 }
             }
@@ -99,7 +99,7 @@ public struct ClipboardPage: View {
     @ViewBuilder
     private var messages: some View {
         if let error = model.state.value?.serviceError {
-            SymairaNotice(title: "Capture Problem", message: error, tone: .critical)
+            SymairaNotice(title: L("Capture Problem"), message: error, tone: .critical)
                 .accessibilityIdentifier("clipboard-service-error")
         }
         if let failure = model.failure {
@@ -146,17 +146,17 @@ private struct ClipboardHistoryView: View {
             }
             .onDisappear { model.clearDetail() }
             .confirmationDialog(
-                "Delete this entry?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                L("Delete this entry?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                 titleVisibility: .visible, presenting: deleting
             ) { id in
-                Button("Delete Entry", role: .destructive) {
+                Button(L("Delete Entry"), role: .destructive) {
                     if selection == id { selection = nil }
                     Task { await model.delete(id) }
                     deleting = nil
                 }
-                Button("Cancel", role: .cancel) { deleting = nil }
+                Button(L("Cancel"), role: .cancel) { deleting = nil }
             } message: { _ in
-                Text("It is removed from the history on this Mac and cannot be restored.")
+                Text(L("It is removed from the history on this Mac and cannot be restored."))
             }
         }
     }
@@ -165,53 +165,53 @@ private struct ClipboardHistoryView: View {
     private var empty: some View {
         if !snapshot.settings.enabled {
             SymairaPageEmpty(
-                icon: .paste, title: "Clipboard History Is Off",
-                message: "Nothing is recorded until you turn it on. It is encrypted, stays on this Mac and skips password managers."
+                icon: .paste, title: L("Clipboard History Is Off"),
+                message: L("Nothing is recorded until you turn it on. It is encrypted, stays on this Mac and skips password managers.")
             ) {
-                Button("Review Settings", action: showSettings)
+                Button(L("Review Settings"), action: showSettings)
                     .symairaButtonStyle(.secondary)
             }
         } else {
             SymairaPageEmpty(
-                icon: .paste, title: "Nothing Copied Yet",
+                icon: .paste, title: L("Nothing Copied Yet"),
                 message: snapshot.settings.paused
-                    ? "Capture is paused. Resume it to record what you copy."
-                    : "What you copy from now on appears here."
+                    ? L("Capture is paused. Resume it to record what you copy.")
+                    : L("What you copy from now on appears here.")
             )
         }
     }
 
     private var table: some View {
         Table(snapshot.items.sorted(using: sortOrder), selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Copied", value: \.date) { item in
+            TableColumn(L("Copied"), value: \.date) { item in
                 Text(item.date, format: .dateTime.day().month(.abbreviated).hour().minute().second())
                     .monospacedDigit()
                     .lineLimit(1)
             }
             .width(min: 120, ideal: 140)
-            TableColumn("Source") { item in
+            TableColumn(L("Source")) { item in
                 ClipboardSourceText(source: model.details[item.id]?.source)
-                    .help("Select an entry to read its source app")
+                    .help(L("Select an entry to read its source app"))
             }
             .width(min: 90, ideal: 120)
-            TableColumn("Type", value: \.kind) { item in
-                Text(item.isText ? "Text" : item.isImage ? "Image" : item.kind.capitalized)
+            TableColumn(L("Type"), value: \.kind) { item in
+                Text(item.isText ? L("Text") : item.isImage ? L("Image") : item.kind.capitalized)
             }
             .width(min: 50, ideal: 60)
-            TableColumn("Size", value: \.size) { item in
+            TableColumn(L("Size"), value: \.size) { item in
                 Text(ClipboardFormat.size(item.size)).monospacedDigit()
             }
             .width(min: 60, ideal: 70)
         }
         .frame(minHeight: 200)
-        .accessibilityLabel("Clipboard history")
+        .accessibilityLabel(L("Clipboard history"))
         .contextMenu(forSelectionType: String.self) { ids in
             if let id = ids.first {
                 if model.canCopyBack {
-                    Button("Copy to Clipboard") { Task { await model.copyBack(id) } }
+                    Button(L("Copy to Clipboard")) { Task { await model.copyBack(id) } }
                 }
                 if model.canDelete {
-                    Button("Delete Entry…", role: .destructive) { deleting = id }
+                    Button(L("Delete Entry…"), role: .destructive) { deleting = id }
                 }
             }
         } primaryAction: { ids in
@@ -253,12 +253,12 @@ private struct ClipboardDetailView: View {
                 content(item)
                 HStack(spacing: SymairaSpacing.small) {
                     if model.canCopyBack {
-                        Button("Copy to Clipboard") { Task { await model.copyBack(item.id) } }
+                        Button(L("Copy to Clipboard")) { Task { await model.copyBack(item.id) } }
                             .symairaButtonStyle(.primary)
                             .disabled(model.isBusy)
                     }
                     if model.canDelete {
-                        Button("Delete Entry…") { askDelete(item.id) }
+                        Button(L("Delete Entry…")) { askDelete(item.id) }
                             .symairaButtonStyle(.secondary)
                             .disabled(model.isBusy)
                     }
@@ -269,7 +269,7 @@ private struct ClipboardDetailView: View {
             .task(id: item.id) { await model.loadDetail(item.id) }
             .accessibilityIdentifier("clipboard-detail")
         } else {
-            Text("Select an entry to see its content and copy it back.")
+            Text(L("Select an entry to see its content and copy it back."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -283,8 +283,8 @@ private struct ClipboardDetailView: View {
                 .symairaText(.subheading)
             let source = model.details[item.id]?.source
             Text([
-                item.isImage ? "Image" : "Text", ClipboardFormat.size(item.size),
-                source.flatMap { $0.isEmpty ? nil : "from \(ClipboardFormat.appName(bundleID: $0))" },
+                item.isImage ? L("Image") : L("Text"), ClipboardFormat.size(item.size),
+                source.flatMap { $0.isEmpty ? nil : L("from %@", ClipboardFormat.appName(bundleID: $0)) },
             ].compactMap { $0 }.joined(separator: " · "))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
@@ -294,7 +294,7 @@ private struct ClipboardDetailView: View {
     @ViewBuilder
     private func content(_ item: ClipboardItem) -> some View {
         if !model.canReadContent {
-            SymairaNotice(message: "This agent cannot open clipboard entries.", tone: .neutral)
+            SymairaNotice(message: L("This agent cannot open clipboard entries."), tone: .neutral)
         } else if let failure = model.detailFailures[item.id] {
             SymairaNotice(message: failure, tone: .warning)
         } else if let detail = model.details[item.id] {
@@ -302,7 +302,7 @@ private struct ClipboardDetailView: View {
                 Image(nsImage: image)
                     .resizable().scaledToFit()
                     .frame(maxWidth: .infinity, maxHeight: 220)
-                    .accessibilityLabel("Copied image")
+                    .accessibilityLabel(L("Copied image"))
             } else if let text = detail.text {
                 ScrollView {
                     Text(text.count > Self.shownCharacters ? String(text.prefix(Self.shownCharacters)) + "…" : text)
@@ -312,13 +312,13 @@ private struct ClipboardDetailView: View {
                 }
                 .frame(maxHeight: .infinity)
                 if text.count > Self.shownCharacters {
-                    Text("Showing the first 20,000 characters; Copy to Clipboard copies all of it.")
+                    Text(L("Showing the first 20,000 characters; Copy to Clipboard copies all of it."))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }
             }
         } else {
-            ProgressView("Opening entry…")
+            ProgressView(L("Opening entry…"))
         }
     }
 }

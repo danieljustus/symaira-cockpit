@@ -128,9 +128,9 @@ public enum FanSelectionAction: Sendable, Equatable {
         case .proceed:
             return nil
         case .openHelperPreferences:
-            return "Turn on the privileged fan helper to change fan speed without an administrator password."
+            return L("Turn on the privileged fan helper to change fan speed without an administrator password.")
         case .openSystemSettingsApproval:
-            return "Approve the Symaira Cockpit helper in System Settings → Login Items to change fan speed."
+            return L("Approve the Symaira Cockpit helper in System Settings → Login Items to change fan speed.")
         }
     }
 }
@@ -180,9 +180,8 @@ public struct FanHelperGovernorStatus: Sendable, Equatable {
     }
 
     /// Shown where the Cool target is set when ``helperOutdated`` holds.
-    public static let outdatedHelperHint =
-        "The running fan helper is from an older version, so the target is not applied yet. "
-        + "Turn the helper off and on in Preferences, or restart your Mac."
+    public static let outdatedHelperHint = L(
+        "The running fan helper is from an older version, so the target is not applied yet. Turn the helper off and on in Preferences, or restart your Mac.")
 
     /// Governing for sure, or possibly still governing at `date`.
     public func isGoverningOrMayBe(at date: Date = Date()) -> Bool {

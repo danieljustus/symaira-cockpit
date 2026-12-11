@@ -42,9 +42,9 @@ public enum HUDPresentation: String, CaseIterable, Comparable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .collapsed: "Always"
-        case .peek: "On hover"
-        case .expanded: "When opened"
+        case .collapsed: L("Always")
+        case .peek: L("On hover")
+        case .expanded: L("When opened")
         }
     }
 
@@ -54,9 +54,9 @@ public enum HUDPresentation: String, CaseIterable, Comparable, Sendable {
     /// deciding when *this readout* turns up, not naming a state machine.
     public var settingsCaption: String {
         switch self {
-        case .collapsed: "Visible even when the HUD is parked"
-        case .peek: "Appears when the pointer reaches the HUD"
-        case .expanded: "Appears only after the HUD is clicked open"
+        case .collapsed: L("Visible even when the HUD is parked")
+        case .peek: L("Appears when the pointer reaches the HUD")
+        case .expanded: L("Appears only after the HUD is clicked open")
         }
     }
 }

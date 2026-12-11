@@ -43,6 +43,21 @@ public struct SensorReport: Codable, Sendable, Equatable {
     public let notes: [String]
 }
 
+extension SensorReport {
+    /// `thermalPressure` for the screen. The raw value stays English: it is
+    /// the agent's protocol value and the colour switch keys on it.
+    public var thermalPressureTitle: String {
+        switch thermalPressure.lowercased() {
+        case "nominal": L("nominal")
+        case "fair": L("fair")
+        case "serious": L("serious")
+        case "critical": L("critical")
+        case "unknown": L("unknown")
+        default: thermalPressure
+        }
+    }
+}
+
 // MARK: - Battery
 
 public struct BatteryReport: Codable, Sendable, Equatable {

@@ -19,10 +19,10 @@ struct BLEExplorerCard: View {
                 scanResults
                 gattDetails
             } else {
-                SymairaFormRow("Scanning Unavailable", description: "This agent does not offer Bluetooth LE scans.")
+                SymairaFormRow(L("Scanning Unavailable"), description: L("This agent does not offer Bluetooth LE scans."))
             }
                 } label: {
-            Text("Bluetooth Low Energy")
+            Text(L("Bluetooth Low Energy"))
                 .symairaText(.sectionLabel)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -32,27 +32,27 @@ struct BLEExplorerCard: View {
     private var authorization: some View {
         switch model.bleSession {
         case .idle, .loading:
-            ProgressView("Checking Bluetooth access…")
+            ProgressView(L("Checking Bluetooth access…"))
         case .failed(let message):
-            SymairaFormRow("Bluetooth Access Unavailable", description: message) {
-                Button("Retry") { Task { await model.refreshSession() } }.symairaButtonStyle(.secondary)
+            SymairaFormRow(L("Bluetooth Access Unavailable"), description: message) {
+                Button(L("Retry")) { Task { await model.refreshSession() } }.symairaButtonStyle(.secondary)
             }
         case .loaded:
             switch model.access {
             case .granted:
-                SymairaFormRow("Bluetooth Access") { SymairaStatusLabel("Granted", tone: .positive) }
+                SymairaFormRow(L("Bluetooth Access")) { SymairaStatusLabel(L("Granted"), tone: .positive) }
             case .notDetermined:
-                SymairaFormRow("Bluetooth Access", description: "macOS may ask for permission when you start a scan.")
+                SymairaFormRow(L("Bluetooth Access"), description: L("macOS may ask for permission when you start a scan."))
             case .denied:
-                SymairaFormRow("Bluetooth Access Denied", description: "Allow Cockpit in Privacy & Security to scan.") {
-                    DeviceSettingsLink("Open Bluetooth Privacy", pane: "com.apple.preference.security?Privacy_Bluetooth")
+                SymairaFormRow(L("Bluetooth Access Denied"), description: L("Allow Cockpit in Privacy & Security to scan.")) {
+                    DeviceSettingsLink(L("Open Bluetooth Privacy"), pane: "com.apple.preference.security?Privacy_Bluetooth")
                 }
             case .restricted:
-                SymairaFormRow("Bluetooth Access Restricted", description: "macOS restricts Bluetooth access for Cockpit.")
+                SymairaFormRow(L("Bluetooth Access Restricted"), description: L("macOS restricts Bluetooth access for Cockpit."))
             case .unknown:
                 SymairaFormRow(
-                    "Bluetooth Access",
-                    description: "Permission status is unavailable. macOS may ask when you start a scan."
+                    L("Bluetooth Access"),
+                    description: L("Permission status is unavailable. macOS may ask when you start a scan.")
                 )
             }
         }
@@ -60,20 +60,20 @@ struct BLEExplorerCard: View {
 
     private var scanControls: some View {
         VStack(spacing: 0) {
-            SymairaFormRow("Scan Filter", description: "Optional name, service or device identifier.") {
-                TextField("All nearby devices", text: $filter)
+            SymairaFormRow(L("Scan Filter"), description: L("Optional name, service or device identifier.")) {
+                TextField(L("All nearby devices"), text: $filter)
                     .textFieldStyle(.symaira)
-                    .accessibilityLabel("Scan Filter")
+                    .accessibilityLabel(L("Scan Filter"))
                     .frame(idealWidth: 180)
             }
-            SymairaFormRow("Scan Duration") {
-                Picker("Scan Duration", selection: $duration) {
+            SymairaFormRow(L("Scan Duration")) {
+                Picker(L("Scan Duration"), selection: $duration) {
                     ForEach([3, 5, 10, 15], id: \.self) { seconds in
-                        Text("\(seconds) seconds").tag(seconds)
+                        Text(L("%d seconds", seconds)).tag(seconds)
                     }
                 }
                 .labelsHidden()
-                Button("Scan Nearby Devices") {
+                Button(L("Scan Nearby Devices")) {
                     Task { await model.startScan(seconds: duration, filter: filter) }
                 }
                 .symairaButtonStyle(.secondary)
@@ -88,7 +88,7 @@ struct BLEExplorerCard: View {
         case .idle:
             EmptyView()
         case .scanning(let seconds):
-            ProgressView("Scanning nearby devices for \(seconds) seconds…")
+            ProgressView(L("Scanning nearby devices for %d seconds…", seconds))
                 .padding(.vertical, SymairaSpacing.small)
         case .failed(let message):
             SymairaNotice(message: message, tone: .critical)
@@ -96,11 +96,11 @@ struct BLEExplorerCard: View {
             SymairaFormDivider()
             if result.devices.isEmpty {
                 let message = result.totalSeen > 0
-                    ? "Try a different filter or clear it and scan again."
-                    : "Bring a device into range and make it discoverable, then scan again."
-                SymairaFormRow("No Matching Devices", description: message)
+                    ? L("Try a different filter or clear it and scan again.")
+                    : L("Bring a device into range and make it discoverable, then scan again.")
+                SymairaFormRow(L("No Matching Devices"), description: message)
             } else {
-                SymairaFormRow("Scan Results", description: "\(result.shown) of \(result.totalSeen) devices shown")
+                SymairaFormRow(L("Scan Results"), description: L("%d of %d devices shown", result.shown, result.totalSeen))
                 ForEach(result.devices) { device in
                     advertisementRow(device)
                 }
@@ -112,29 +112,29 @@ struct BLEExplorerCard: View {
         let connected = model.isConnected(device.id)
         let canDiscover = model.offers("ble.services") && (device.connectable != false || connected)
         let canDisconnect = model.offers("ble.disconnect") && connected
-        let details = [device.id, device.rssi.map { "\($0) dBm" }, connected ? "Connected" : nil]
+        let details = [device.id, device.rssi.map { "\($0) dBm" }, connected ? L("Connected") : nil]
             .compactMap { $0 }.joined(separator: " · ")
-        return SymairaFormRow(device.name ?? "Unnamed Device", description: details) {
+        return SymairaFormRow(device.name ?? L("Unnamed Device"), description: details) {
             if canDiscover {
-                Button("Discover Services") { discover(device) }
+                Button(L("Discover Services")) { discover(device) }
                     .symairaButtonStyle(.secondary)
                     .disabled(model.radioIsBusy || model.access.blocksRadioActions)
             } else {
-                SymairaStatusLabel("Discovery Unavailable", tone: .neutral)
+                SymairaStatusLabel(L("Discovery Unavailable"), tone: .neutral)
             }
             if canDisconnect {
-                Button("Disconnect") { disconnect(device.id) }
+                Button(L("Disconnect")) { disconnect(device.id) }
                     .symairaButtonStyle(.secondary)
                     .disabled(model.radioIsBusy)
             }
         }
         .contextMenu {
             if canDiscover {
-                Button("Discover Services") { discover(device) }
+                Button(L("Discover Services")) { discover(device) }
                     .disabled(model.radioIsBusy || model.access.blocksRadioActions)
             }
             if canDisconnect {
-                Button("Disconnect") { disconnect(device.id) }.disabled(model.radioIsBusy)
+                Button(L("Disconnect")) { disconnect(device.id) }.disabled(model.radioIsBusy)
             }
         }
     }
@@ -153,23 +153,23 @@ struct BLEExplorerCard: View {
         case .idle:
             EmptyView()
         case .loading:
-            ProgressView("Connecting and discovering services…")
+            ProgressView(L("Connecting and discovering services…"))
         case .failed(let message):
             SymairaNotice(message: message, tone: .critical)
         case .loaded(let gatt):
             SymairaFormDivider()
-            SymairaFormRow("Services", description: gatt.deviceId) {
+            SymairaFormRow(L("Services"), description: gatt.deviceId) {
                 if model.isConnected(gatt.deviceId), model.offers("ble.disconnect") {
-                    Button("Disconnect") { disconnect(gatt.deviceId) }
+                    Button(L("Disconnect")) { disconnect(gatt.deviceId) }
                         .symairaButtonStyle(.secondary)
                         .disabled(model.radioIsBusy)
                 }
             }
             if gatt.services.isEmpty {
-                SymairaFormRow("No Services", description: "The device did not report any services.")
+                SymairaFormRow(L("No Services"), description: L("The device did not report any services."))
             }
             ForEach(gatt.services) { service in
-                SymairaFormRow(service.uuid, description: service.characteristics.isEmpty ? "No characteristics." : nil)
+                SymairaFormRow(service.uuid, description: service.characteristics.isEmpty ? L("No characteristics.") : nil)
                 ForEach(service.characteristics) { characteristic in
                     BLECharacteristicRow(
                         device: gatt.deviceId, service: service.uuid, characteristic: characteristic, model: model
@@ -198,38 +198,38 @@ private struct BLECharacteristicRow: View {
     var body: some View {
         SymairaFormRow(characteristic.uuid, description: description) {
             if canRead {
-                Button("Read Value", action: read).symairaButtonStyle(.secondary).disabled(!allowed)
+                Button(L("Read Value"), action: read).symairaButtonStyle(.secondary).disabled(!allowed)
             }
             if canWrite {
-                Button(isEditing ? "Close Write Field" : "Prepare Write") { isEditing.toggle() }
+                Button(isEditing ? L("Close Write Field") : L("Prepare Write")) { isEditing.toggle() }
                     .symairaButtonStyle(.secondary)
                     .disabled(!allowed)
             }
         }
         .contextMenu {
-            if canRead { Button("Read Value", action: read).disabled(!allowed) }
-            if canWrite { Button("Prepare Write") { isEditing = true }.disabled(!allowed) }
+            if canRead { Button(L("Read Value"), action: read).disabled(!allowed) }
+            if canWrite { Button(L("Prepare Write")) { isEditing = true }.disabled(!allowed) }
         }
         if model.busy == key {
-            ProgressView("Reading characteristic…")
+            ProgressView(L("Reading characteristic…"))
         }
         if let value = model.readings[key] {
-            Text(value.length == 0 ? "Empty Value" : value.valueHex)
+            Text(value.length == 0 ? L("Empty Value") : value.valueHex)
                 .symairaText(.monoSmall)
                 .textSelection(.enabled)
         }
         if isEditing {
             let valid = BluetoothModel.normalizedHex(hex) != nil
             SymairaFormRow(
-                "Hex Value",
+                L("Hex Value"),
                 description: characteristic.writesWithResponse
-                    ? "Enter 1 to 512 bytes."
-                    : "Enter 1 to 512 bytes. This characteristic sends no acknowledgement."
+                    ? L("Enter 1 to 512 bytes.")
+                    : L("Enter 1 to 512 bytes. This characteristic sends no acknowledgement.")
             ) {
                 TextField("01 ff 0a", text: $hex)
                     .textFieldStyle(.symaira)
-                    .accessibilityLabel("Hex Value")
-                Button("Review Write") {
+                    .accessibilityLabel(L("Hex Value"))
+                Button(L("Review Write")) {
                     Task {
                         await model.requestWrite(device: device, service: service, characteristic: characteristic, hex: hex)
                     }
@@ -238,12 +238,12 @@ private struct BLECharacteristicRow: View {
                 .disabled(!valid)
             }
             .disabled(!allowed)
-            if !valid && !hex.isEmpty { Text("Use complete hexadecimal byte pairs.").symairaText(.caption) }
+            if !valid && !hex.isEmpty { Text(L("Use complete hexadecimal byte pairs.")).symairaText(.caption) }
         }
     }
 
     private var description: String {
-        if !canRead && !canWrite { return "Read and write unavailable." }
+        if !canRead && !canWrite { return L("Read and write unavailable.") }
         return characteristic.properties.map { $0.replacingOccurrences(of: "_", with: " ") }.joined(separator: " · ")
     }
 
@@ -264,15 +264,15 @@ struct BLEActivityCard: View {
                 GroupBox {
 
             if !model.offers("ble.log") && !model.offers("ble.export") {
-                SymairaFormRow("Log Unavailable", description: "This agent does not offer BLE session logs.")
+                SymairaFormRow(L("Log Unavailable"), description: L("This agent does not offer BLE session logs."))
             } else {
                 logControls
                 if model.offers("ble.log") { entries }
-                if model.isExporting { ProgressView("Preparing BLE export…") }
+                if model.isExporting { ProgressView(L("Preparing BLE export…")) }
                 if let exportFailure { SymairaNotice(message: exportFailure, tone: .critical) }
             }
                 } label: {
-            Text("BLE Activity")
+            Text(L("BLE Activity"))
                 .symairaText(.sectionLabel)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -281,7 +281,7 @@ struct BLEActivityCard: View {
             contentTypes: [exportedFile?.type ?? .json], defaultFilename: exportName
         ) { result in
             if case .failure(let error) = result {
-                exportFailure = "The BLE log could not be saved. \(error.localizedDescription)"
+                exportFailure = L("The BLE log could not be saved. %@", error.localizedDescription)
             }
             exportedFile = nil
         } onCancellation: {
@@ -290,16 +290,16 @@ struct BLEActivityCard: View {
     }
 
     private var logControls: some View {
-        SymairaFormRow("Session Log", description: "Exports include raw bytes from the session.") {
+        SymairaFormRow(L("Session Log"), description: L("Exports include raw bytes from the session.")) {
             if model.offers("ble.log") {
-                Button("Refresh Log") { Task { await model.loadLog() } }
+                Button(L("Refresh Log")) { Task { await model.loadLog() } }
                     .symairaButtonStyle(.secondary)
                     .disabled(model.radioIsBusy || model.log == .loading)
             }
             if model.offers("ble.export") {
-                Menu("Export Log") {
-                    Button("Export CSV") { export(.csv) }
-                    Button("Export JSON") { export(.json) }
+                Menu(L("Export Log")) {
+                    Button(L("Export CSV")) { export(.csv) }
+                    Button(L("Export JSON")) { export(.json) }
                 }
                 .disabled(model.isExporting || model.radioIsBusy)
             }
@@ -312,12 +312,12 @@ struct BLEActivityCard: View {
         case .idle:
             EmptyView()
         case .loading:
-            ProgressView("Loading BLE activity…")
+            ProgressView(L("Loading BLE activity…"))
         case .failed(let message):
             SymairaNotice(message: message, tone: .critical)
         case .loaded(let log):
             if log.entries.isEmpty {
-                SymairaFormRow("No Activity Yet", description: "Start a scan or interact with a device to see its activity.")
+                SymairaFormRow(L("No Activity Yet"), description: L("Start a scan or interact with a device to see its activity."))
             } else {
                 let recent = log.entries.suffix(8).reversed()
                 ForEach(recent) { entry in
@@ -329,7 +329,7 @@ struct BLEActivityCard: View {
                     }
                 }
                 if log.count > recent.count {
-                    Text("Showing the latest \(recent.count) of \(log.count) entries. Export the full session log.")
+                    Text(L("Showing the latest %d of %d entries. Export the full session log.", recent.count, log.count))
                         .symairaText(.caption)
                 }
             }
@@ -380,14 +380,14 @@ struct CockpitInputCard: View {
     let model: InputModel
 
     var body: some View {
-        SymairaPageState(state: model.status.devicePageState, loading: "Loading input settings…", retry: {
+        SymairaPageState(state: model.status.devicePageState, loading: L("Loading input settings…"), retry: {
             Task { await model.refresh() }
         }) { status in
                         GroupBox {
 
                 let finder = status.finderCut
-                SymairaFormRow("Finder Cut", description: "Use ⌘X to cut selected files in Finder.") {
-                    Toggle("Finder Cut", isOn: Binding(get: { finder.enabled }, set: { enabled in
+                SymairaFormRow(L("Finder Cut"), description: L("Use ⌘X to cut selected files in Finder.")) {
+                    Toggle(L("Finder Cut"), isOn: Binding(get: { finder.enabled }, set: { enabled in
                         Task { await model.setFinderCut(enabled) }
                     }))
                     .toggleStyle(.switch).tint(SymairaTokens.selected)
@@ -397,21 +397,21 @@ struct CockpitInputCard: View {
                 SymairaFormDivider()
                 accessibility(finder)
                 SymairaFormDivider()
-                SymairaFormRow("Haptic Feedback", description: status.haptics.state.explanation) {
-                    Button("Test Feedback") { Task { await model.testHaptics() } }
+                SymairaFormRow(L("Haptic Feedback"), description: status.haptics.state.explanation) {
+                    Button(L("Test Feedback")) { Task { await model.testHaptics() } }
                         .symairaButtonStyle(.secondary)
                         .disabled(model.isTesting)
                 }
-                if model.isTesting { ProgressView("Testing haptics and sound…") }
+                if model.isTesting { ProgressView(L("Testing haptics and sound…")) }
                 if let result = model.testResult {
-                    SymairaFormRow("Haptics", description: result.haptic.detail) { channelStatus(result.haptic) }
-                    SymairaFormRow("Sound", description: result.sound.detail) { channelStatus(result.sound) }
+                    SymairaFormRow(L("Haptics"), description: result.haptic.detail) { channelStatus(result.haptic) }
+                    SymairaFormRow(L("Sound"), description: result.sound.detail) { channelStatus(result.sound) }
                 }
                 if let failure = model.failure {
                     SymairaNotice(message: failure, tone: .critical)
                 }
                         } label: {
-                Text("Input")
+                Text(L("Input"))
                     .symairaText(.sectionLabel)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -419,14 +419,14 @@ struct CockpitInputCard: View {
     }
 
     private func accessibility(_ finder: InputFinderCut) -> some View {
-        SymairaFormRow("Accessibility", description: finder.hasAccess
-            ? (finder.secureInputActive ? "Secure input is active. Finder Cut is temporarily paused." : nil)
-            : "Allow Cockpit in Privacy & Security to enable Finder Cut."
+        SymairaFormRow(L("Accessibility"), description: finder.hasAccess
+            ? (finder.secureInputActive ? L("Secure input is active. Finder Cut is temporarily paused.") : nil)
+            : L("Allow Cockpit in Privacy & Security to enable Finder Cut.")
         ) {
-            SymairaStatusLabel(finder.hasAccess ? "Granted" : "Required", tone: finder.hasAccess ? .positive : .warning)
+            SymairaStatusLabel(finder.hasAccess ? L("Granted") : L("Required"), tone: finder.hasAccess ? .positive : .warning)
             if !finder.hasAccess {
                 DeviceSettingsLink(
-                    "Open Accessibility Privacy", pane: "com.apple.preference.security?Privacy_Accessibility"
+                    L("Open Accessibility Privacy"), pane: "com.apple.preference.security?Privacy_Accessibility"
                 )
             }
         }
@@ -434,10 +434,10 @@ struct CockpitInputCard: View {
 
     private func channelStatus(_ channel: InputChannel) -> some View {
         let title = switch channel.status {
-        case "ok": "Test Completed"
-        case "skipped_disabled": "Disabled"
-        case "failed", "actuation_failed": "Test Failed"
-        default: "Unavailable"
+        case "ok": L("Test Completed")
+        case "skipped_disabled": L("Disabled")
+        case "failed", "actuation_failed": L("Test Failed")
+        default: L("Unavailable")
         }
         return SymairaStatusLabel(title, tone: channel.status == "ok" ? .positive : .warning)
     }

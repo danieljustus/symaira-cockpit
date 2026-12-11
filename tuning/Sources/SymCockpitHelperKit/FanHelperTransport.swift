@@ -81,9 +81,9 @@ public enum FanHelperTransportError: Error, Sendable, CustomStringConvertible, E
 
     public var description: String {
         switch self {
-        case .rejected(let reason): return "fan helper refused: \(reason)"
-        case .unreachable(let reason): return "fan helper unreachable: \(reason)"
-        case .timedOut: return "fan helper did not answer in time"
+        case .rejected(let reason): return L("fan helper refused: %@", reason)
+        case .unreachable(let reason): return L("fan helper unreachable: %@", reason)
+        case .timedOut: return L("fan helper did not answer in time")
         }
     }
 }

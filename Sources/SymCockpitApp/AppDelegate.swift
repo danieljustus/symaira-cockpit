@@ -69,11 +69,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installMainMenu()
 
         let statusBar = StatusBarController(session: session, updateVersionProvider: { CockpitAppVersion.current })
-        statusBar.openCockpitTitle = "Open Cockpit…"
+        statusBar.openCockpitTitle = L("Open Cockpit…")
         statusBar.panelTitle = "SYMAIRA COCKPIT"
         statusBar.statusItemAccessibilityLabel = "Symaira Cockpit"
         statusBar.fallbackIconTitle = "SC"
-        statusBar.preferencesWindowTitle = "Symaira Cockpit Preferences"
+        statusBar.preferencesWindowTitle = L("Symaira Cockpit Preferences")
         // The notch HUD is a cockpit surface: offered here, and picked in the
         // window's menu-bar card, where the menu bar stays the default
         // (issues #224, #251). The standalone Tune app leaves this alone and is
@@ -195,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(cockpitItem)
 
         let prefsItem = NSMenuItem(
-            title: "Preferences…",
+            title: L("Preferences…"),
             action: #selector(openPreferences),
             keyEquivalent: ","
         )
@@ -204,14 +204,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         appMenu.addItem(NSMenuItem.separator())
         appMenu.addItem(
-            withTitle: "Quit Symaira Cockpit",
+            withTitle: L("Quit Symaira Cockpit"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
 
         let navigateItem = NSMenuItem()
         mainMenu.addItem(navigateItem)
-        let navigateMenu = NSMenu(title: "Navigate")
+        let navigateMenu = NSMenu(title: L("Navigate"))
         navigateItem.submenu = navigateMenu
         // ⌘1 to ⌘9 for the first nine destinations, like the shared shell's Navigate menu.
         for destination in CockpitDestination.allCases {
@@ -226,21 +226,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
-        let editMenu = NSMenu(title: "Edit")
+        let editMenu = NSMenu(title: L("Edit"))
         editMenuItem.submenu = editMenu
 
         // Undo/redo are informal selectors forwarded by NSResponder to the
         // undo manager; neither is exposed to Swift, hence the string form.
-        let undoItem = NSMenuItem(title: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let undoItem = NSMenuItem(title: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
         editMenu.addItem(undoItem)
-        let redoItem = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        let redoItem = NSMenuItem(title: L("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         redoItem.keyEquivalentModifierMask = [.command, .shift]
         editMenu.addItem(redoItem)
         editMenu.addItem(NSMenuItem.separator())
-        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
         NSApp.mainMenu = mainMenu
     }

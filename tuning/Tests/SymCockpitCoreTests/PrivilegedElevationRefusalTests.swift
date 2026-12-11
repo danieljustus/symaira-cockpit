@@ -79,8 +79,9 @@ final class PrivilegedElevationRefusalTests: XCTestCase {
             PrivilegedElevation.ElevationError.untrustedExecutable("exact reason").description,
             "exact reason"
         )
-        XCTAssertTrue(
-            PrivilegedElevation.ElevationError.cancelledByUser.description.contains("cancelled")
+        XCTAssertEqual(
+            PrivilegedElevation.ElevationError.cancelledByUser.description,
+            L("cancelled — administrator password was not provided")
         )
         XCTAssertTrue(
             PrivilegedElevation.ElevationError

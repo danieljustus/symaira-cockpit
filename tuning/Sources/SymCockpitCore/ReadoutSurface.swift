@@ -14,8 +14,8 @@ public enum ReadoutSurface: String, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .menuBar: "Menu bar"
-        case .notch: "Notch"
+        case .menuBar: L("Menu bar")
+        case .notch: L("Notch")
         }
     }
 }

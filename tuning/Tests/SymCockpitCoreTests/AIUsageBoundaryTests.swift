@@ -51,7 +51,8 @@ final class AIUsageBoundaryTests: XCTestCase {
 
     func testUpdateMessageNamesTheRequiredContractAndStaysSecretFree() {
         let message = SymBrainUsageError.providerSelectionUnsupported.errorDescription ?? ""
-        XCTAssertTrue(message.contains("update symbrain"), message)
+        XCTAssertEqual(message, L("Installed symbrain is too old for provider-specific refresh; update symbrain (needs %@)",
+                                    SymBrainUsageClient.requiredContract))
         XCTAssertTrue(message.contains("--providers"), message)
         XCTAssertTrue(message.contains("SYMBRAIN_USAGE_*_HISTORY"), message)
     }

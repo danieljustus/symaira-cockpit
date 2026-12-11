@@ -154,7 +154,8 @@ final class AgentClientTests: XCTestCase {
             XCTFail("expected a failure")
         } catch let failure as AgentFailure {
             XCTAssertEqual(failure, .executableMissing(path: directory.appendingPathComponent("no-such-agent").path))
-            XCTAssertTrue(failure.localizedDescription.contains("missing"))
+            XCTAssertEqual(failure.localizedDescription,
+                           L("The Cockpit agent is missing: no executable at %@.", directory.appendingPathComponent("no-such-agent").path))
             XCTAssertEqual(agent.state, .failed(failure))
         } catch {
             XCTFail("\(error)")
@@ -191,7 +192,7 @@ final class AgentClientTests: XCTestCase {
             guard case .exited(let status, let stderr) = failure else { return XCTFail("\(failure)") }
             XCTAssertEqual(status, 3)
             XCTAssertTrue(stderr.contains("not the signed com.symaira.cockpit app"), stderr)
-            XCTAssertTrue(failure.localizedDescription.contains("signed Symaira Cockpit app"))
+            XCTAssertEqual(failure.localizedDescription, L("The Cockpit agent refused to start because its parent is not the signed Symaira Cockpit app%@", " (\(stderr))"))
         } catch {
             XCTFail("\(error)")
         }

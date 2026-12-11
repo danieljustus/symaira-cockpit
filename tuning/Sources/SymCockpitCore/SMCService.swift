@@ -776,7 +776,7 @@ public struct SMCService: Sendable {
             let minRpm = readKeyValue("\(prefix)Mn").map(Int.init)
             let maxRpm = readKeyValue("\(prefix)Mx").map(Int.init)
 
-            let label = i == 0 ? "Main Fan" : "Fan \(i + 1)"
+            let label = i == 0 ? L("Main Fan") : L("Fan %d", i + 1)
             fans.append(FanReading(
                 index: Int(i),
                 label: label,
@@ -857,31 +857,31 @@ public struct SMCService: Sendable {
     /// memory, SoC and ambient probes carried over from the original flat
     /// list.
     static let commonAppleSiliconTempKeys: [(key: String, label: String)] = [
-        ("TCMz", "CPU Die Hotspot"),
-        ("TRDX", "GPU Die Hotspot"),
-        ("Tp01", "CPU Core 1"),
-        ("Tp02", "CPU Core 2"),
-        ("Tp03", "CPU Core 3"),
-        ("Tp04", "CPU Core 4"),
-        ("Tp05", "CPU Core 5"),
-        ("Tp06", "CPU Core 6"),
-        ("Tp07", "CPU Core 7"),
-        ("Tp08", "CPU Core 8"),
-        ("Tp09", "CPU Core 9"),
-        ("Tp10", "CPU Core 10"),
-        ("Tp11", "CPU Core 11"),
-        ("Tp12", "CPU Core 12"),
-        ("TG0P", "GPU Die"),
-        ("TM0P", "Memory Proximity"),
-        ("Ts0S", "SoC Die"),
-        ("Ta0P", "Ambient"),
+        ("TCMz", L("CPU Die Hotspot")),
+        ("TRDX", L("GPU Die Hotspot")),
+        ("Tp01", L("CPU Core %d", 1)),
+        ("Tp02", L("CPU Core %d", 2)),
+        ("Tp03", L("CPU Core %d", 3)),
+        ("Tp04", L("CPU Core %d", 4)),
+        ("Tp05", L("CPU Core %d", 5)),
+        ("Tp06", L("CPU Core %d", 6)),
+        ("Tp07", L("CPU Core %d", 7)),
+        ("Tp08", L("CPU Core %d", 8)),
+        ("Tp09", L("CPU Core %d", 9)),
+        ("Tp10", L("CPU Core %d", 10)),
+        ("Tp11", L("CPU Core %d", 11)),
+        ("Tp12", L("CPU Core %d", 12)),
+        ("TG0P", L("GPU Die")),
+        ("TM0P", L("Memory Proximity")),
+        ("Ts0S", L("SoC Die")),
+        ("Ta0P", L("Ambient")),
     ]
 
     /// CPU sensors verified on M2 and later (MacMonitor SENSORS.md). Candidate
     /// rows — trimmed by the enumeration intersection when absent.
     static let m2PlusCpuKeys: [(key: String, label: String)] = [
-        ("TCMb", "CPU Die (Core Max)"),
-        ("TCHP", "CPU/Charger Proximity"),
+        ("TCMb", L("CPU Die (Core Max)")),
+        ("TCHP", L("CPU/Charger Proximity")),
     ]
 
     /// E-core cluster sensor keys per generation. The E-core namespace has
@@ -915,27 +915,27 @@ public struct SMCService: Sendable {
             keys.append(contentsOf: Self.m2PlusCpuKeys)
         }
         for eCoreKey in Self.eCoreKeysByGeneration[generation] ?? [] {
-            keys.append((eCoreKey, "CPU E-Core Cluster"))
+            keys.append((eCoreKey, L("CPU E-Core Cluster")))
         }
         return keys
     }
 
     /// Intel (x86_64) temperature sensor keys.
     static let intelTempKeys: [(key: String, label: String)] = [
-        ("TC0C", "CPU Core 1"),
-        ("TC1C", "CPU Core 2"),
-        ("TC2C", "CPU Core 3"),
-        ("TC3C", "CPU Core 4"),
-        ("TC4C", "CPU Core 5"),
-        ("TC5C", "CPU Core 6"),
-        ("TC6C", "CPU Core 7"),
-        ("TC7C", "CPU Core 8"),
-        ("TC8C", "CPU Core 9"),
-        ("TC9C", "CPU Core 10"),
-        ("TCXC", "CPU Core X"),
-        ("TC0P", "CPU Proximity"),
-        ("TG0P", "GPU Proximity"),
-        ("TM0P", "Memory Proximity"),
-        ("TA0P", "Ambient"),
+        ("TC0C", L("CPU Core %d", 1)),
+        ("TC1C", L("CPU Core %d", 2)),
+        ("TC2C", L("CPU Core %d", 3)),
+        ("TC3C", L("CPU Core %d", 4)),
+        ("TC4C", L("CPU Core %d", 5)),
+        ("TC5C", L("CPU Core %d", 6)),
+        ("TC6C", L("CPU Core %d", 7)),
+        ("TC7C", L("CPU Core %d", 8)),
+        ("TC8C", L("CPU Core %d", 9)),
+        ("TC9C", L("CPU Core %d", 10)),
+        ("TCXC", L("CPU Core X")),
+        ("TC0P", L("CPU Proximity")),
+        ("TG0P", L("GPU Proximity")),
+        ("TM0P", L("Memory Proximity")),
+        ("TA0P", L("Ambient")),
     ]
 }

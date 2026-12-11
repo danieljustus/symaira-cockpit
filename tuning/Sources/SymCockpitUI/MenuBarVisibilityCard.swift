@@ -68,10 +68,10 @@ struct MenuBarVisibilityCard: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("MENU BAR")
+                Text(L("MENU BAR"))
                     .symairaText(.sectionLabel)
                     .foregroundStyle(SymairaTokens.selected)
-                Text("What the status item shows")
+                Text(L("What the status item shows"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
             }
@@ -86,11 +86,11 @@ struct MenuBarVisibilityCard: View {
     private var columnHeaders: some View {
         HStack(spacing: SymairaSpacing.medium) {
             Spacer(minLength: 0)
-            Text("Monitor")
+            Text(L("Monitor"))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .frame(width: 64)
-            Text("Menu bar")
+            Text(L("Menu bar"))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .frame(width: 64)
@@ -104,7 +104,7 @@ struct MenuBarVisibilityCard: View {
             if model.statusItemText.isEmpty {
                 HStack(spacing: 4) {
                     SymairaIconView(.tune, size: 14)
-                    Text("icon only")
+                    Text(L("icon only"))
                         .symairaText(.caption)
                 }
                 .foregroundStyle(SymairaTokens.ink3)
@@ -120,7 +120,7 @@ struct MenuBarVisibilityCard: View {
             RoundedRectangle(cornerRadius: SymairaRadius.control)
                 .fill(SymairaTokens.sidebar.opacity(0.7))
         )
-        .help("What the menu bar shows right now")
+        .help(L("What the menu bar shows right now"))
     }
 
     // MARK: - Rows
@@ -142,8 +142,8 @@ struct MenuBarVisibilityCard: View {
 
             switchCell(
                 isOn: isMonitored,
-                accessibilityLabel: "Monitor \(metric.displayName)",
-                help: "Sample \(metric.displayName) for the panel and its history"
+                accessibilityLabel: L("Monitor %@", metric.displayName),
+                help: L("Sample %@ for the panel and its history", metric.displayName)
             ) { newValue in
                 if newValue {
                     preferences.enabledMetrics.insert(metric)
@@ -158,8 +158,8 @@ struct MenuBarVisibilityCard: View {
 
             switchCell(
                 isOn: isVisible,
-                accessibilityLabel: "Show \(metric.displayName) in menu bar",
-                help: "Show \(metric.displayName) in the menu bar"
+                accessibilityLabel: L("Show %@ in menu bar", metric.displayName),
+                help: L("Show %@ in the menu bar", metric.displayName)
             ) { newValue in
                 if newValue {
                     // Showing implies sampling.
@@ -183,7 +183,7 @@ struct MenuBarVisibilityCard: View {
                         : SymairaTokens.ink3
                 )
 
-            Text("Calendar week")
+            Text(L("Calendar week"))
                 .symairaText(.body)
                 .foregroundStyle(SymairaTokens.ink)
 
@@ -195,8 +195,8 @@ struct MenuBarVisibilityCard: View {
 
             switchCell(
                 isOn: preferences.showCalendarWeek,
-                accessibilityLabel: "Show calendar week in menu bar",
-                help: "Show the current ISO-8601 calendar week in the menu bar"
+                accessibilityLabel: L("Show calendar week in menu bar"),
+                help: L("Show the current ISO-8601 calendar week in the menu bar")
             ) { newValue in
                 preferences.showCalendarWeek = newValue
                 applyChange()
@@ -215,11 +215,11 @@ struct MenuBarVisibilityCard: View {
                 )
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("AI usage")
+                Text(L("AI usage"))
                     .symairaText(.body)
                     .foregroundStyle(hasEnabledAIProviders ? SymairaTokens.ink : SymairaTokens.ink3)
                 if !hasEnabledAIProviders {
-                    Text("No provider enabled — turn one on in Preferences")
+                    Text(L("No provider enabled — turn one on in Preferences"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }
@@ -233,8 +233,8 @@ struct MenuBarVisibilityCard: View {
 
             switchCell(
                 isOn: aiUsage.menuBarEnabled,
-                accessibilityLabel: "Show AI usage in menu bar",
-                help: "Append the active provider's usage to the menu bar",
+                accessibilityLabel: L("Show AI usage in menu bar"),
+                help: L("Append the active provider's usage to the menu bar"),
                 disabled: !hasEnabledAIProviders
             ) { newValue in
                 // Stored in UserDefaults by AIUsagePreferences itself, so
@@ -278,21 +278,21 @@ struct MenuBarVisibilityCard: View {
                         .frame(width: 18)
                         .foregroundStyle(SymairaTokens.selected)
 
-                    Text("Show in")
+                    Text(L("Show in"))
                         .symairaText(.body)
                         .foregroundStyle(SymairaTokens.ink)
 
                     Spacer(minLength: SymairaSpacing.small)
 
                     SymairaSegmentedControl(
-                        "Show in",
+                        L("Show in"),
                         selection: Binding(get: { readout.surface }, set: { readout.surface = $0 }),
                         options: [(ReadoutSurface.menuBar, ReadoutSurface.menuBar.displayName), (.notch, "HUD")]
                     )
                     .frame(width: 140)
                     .disabled(!available)
                     .opacity(available ? 1 : 0.5)
-                    .help("Where the live readout appears — one surface at a time")
+                    .help(L("Where the live readout appears — one surface at a time"))
                 }
 
                 Text(surfaceCaption(readout.surface, available: available))
@@ -303,10 +303,10 @@ struct MenuBarVisibilityCard: View {
         }
 
         private func surfaceCaption(_ surface: ReadoutSurface, available: Bool) -> String {
-            guard available else { return "This display cannot show the HUD" }
+            guard available else { return L("This display cannot show the HUD") }
             return switch surface {
-            case .menuBar: "The status item in the menu bar"
-            case .notch: "A floating readout; hover to expand, drag to move it"
+            case .menuBar: L("The status item in the menu bar")
+            case .notch: L("A floating readout; hover to expand, drag to move it")
             }
         }
     }
@@ -332,7 +332,7 @@ struct MenuBarVisibilityCard: View {
                     .frame(width: 18)
                     .foregroundStyle(SymairaTokens.selected)
 
-                Text("Position")
+                Text(L("Position"))
                     .symairaText(.body)
                     .foregroundStyle(SymairaTokens.ink)
 
@@ -352,7 +352,7 @@ struct MenuBarVisibilityCard: View {
                 }
                 .labelsHidden()
                 .frame(width: 190)
-                .help("Where the HUD sits — or just drag it there")
+                .help(L("Where the HUD sits — or just drag it there"))
             }
         }
     }
@@ -390,7 +390,7 @@ struct MenuBarVisibilityCard: View {
             try preferences.writeToConfig()
             saveError = nil
         } catch {
-            saveError = "Could not save to config.toml: \(error.localizedDescription)"
+            saveError = L("Could not save to config.toml: %@", error.localizedDescription)
         }
     }
 }

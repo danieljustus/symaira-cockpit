@@ -39,11 +39,11 @@ public struct StorageVolumeReport: Codable, Sendable, Equatable, Identifiable {
     }
 
     public var kind: String {
-        if isBoot { return "Startup volume" }
-        if isLocal == false { return "Network / virtual volume" }
-        if isInternal == true { return "Internal volume" }
-        if isInternal == false { return "External volume" }
-        return "Volume"
+        if isBoot { return L("Startup volume") }
+        if isLocal == false { return L("Network / virtual volume") }
+        if isInternal == true { return L("Internal volume") }
+        if isInternal == false { return L("External volume") }
+        return L("Volume")
     }
 
     public var usedFraction: Double? {
@@ -53,11 +53,11 @@ public struct StorageVolumeReport: Codable, Sendable, Equatable, Identifiable {
 
     /// Uses the same decimal storage convention as the existing Disk metric.
     public var capacitySummary: String {
-        guard let space else { return "Capacity unavailable" }
+        guard let space else { return L("Capacity unavailable") }
         let used = MetricFormatting.storageBytes(space.usedBytes)
         let total = MetricFormatting.storageBytes(space.capacityBytes)
         let available = MetricFormatting.storageBytes(space.freeBytes)
-        return "\(used) used of \(total) · \(available) available"
+        return L("%@ used of %@ · %@ available", used, total, available)
     }
 }
 
@@ -108,7 +108,7 @@ public struct StorageVolumeService: Sendable {
                 DiskReport(capacityBytes: $0.capacityBytes, usedBytes: $0.usedBytes, freeBytes: $0.freeBytes)
             }
             return StorageVolumeReport(
-                name: values?.volumeName ?? (path == "/" ? "Startup volume" : url.lastPathComponent),
+                name: values?.volumeName ?? (path == "/" ? L("Startup volume") : url.lastPathComponent),
                 mountPath: path, uuid: dataValues?.volumeUUIDString ?? values?.volumeUUIDString,
                 isInternal: values?.volumeIsInternal,
                 isLocal: values?.volumeIsLocal, isReadOnly: dataValues?.volumeIsReadOnly ?? values?.volumeIsReadOnly,

@@ -33,7 +33,7 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     private lazy var shoulderSpacer: NSStatusItem = {
         let item = NSStatusBar.system.statusItem(withLength: 0)
         item.button?.isEnabled = false
-        item.button?.setAccessibilityLabel("Symaira HUD reserved space")
+        item.button?.setAccessibilityLabel(L("Symaira HUD reserved space"))
         item.isVisible = false
         return item
     }()
@@ -126,7 +126,7 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
 
     /// Title of the status item's first context-menu entry, when
     /// ``onOpenCockpit`` is set.
-    public var openCockpitTitle: String = "Open Cockpit"
+    public var openCockpitTitle: String = L("Open Cockpit")
 
     /// Title shown at the top of the status popover header. The cockpit host
     /// overrides this to "SYMAIRA COCKPIT" so left-clicking its (only) menu
@@ -142,7 +142,7 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     public var fallbackIconTitle: String = "ST"
 
     /// Title of the preferences window.
-    public var preferencesWindowTitle: String = "Symaira Cockpit Preferences"
+    public var preferencesWindowTitle: String = L("Symaira Cockpit Preferences")
 
     /// Whether this host offers the notch as a readout surface.
     ///
@@ -471,7 +471,7 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         let attachment = NSTextAttachment()
         attachment.image = image
         attachment.bounds = NSRect(origin: NSPoint(x: 0, y: -3), size: size)
-        let result = NSMutableAttributedString(string: pins.contains(where: \.stale) ? "AI stale " : "AI ",
+        let result = NSMutableAttributedString(string: pins.contains(where: \.stale) ? L("AI stale ") : L("AI "),
             attributes: titleAttributes)
         result.append(NSAttributedString(attachment: attachment))
         return result
@@ -609,11 +609,11 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
             menu.addItem(item)
             menu.addItem(NSMenuItem.separator())
         }
-        let prefs = NSMenuItem(title: "Preferences…", action: #selector(openPreferencesAction), keyEquivalent: ",")
+        let prefs = NSMenuItem(title: L("Preferences…"), action: #selector(openPreferencesAction), keyEquivalent: ",")
         prefs.target = self
         menu.addItem(prefs)
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         // `popUpMenu(_:)` is deprecated; assigning the menu and re-clicking is
         // the supported way to show a status-item menu on demand without

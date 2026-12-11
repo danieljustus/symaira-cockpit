@@ -77,7 +77,12 @@ final class PrivilegedElevationVersionTests: XCTestCase {
             XCTAssertTrue(text.contains(path), "names the path")
             XCTAssertTrue(text.contains("0.6.1"), "names the found version")
             XCTAssertTrue(text.contains("0.10.0"), "names the expected version")
-            XCTAssertTrue(text.contains("fan helper"), "offers the helper")
+            XCTAssertEqual(
+                text,
+                L("refusing to run %@ as an administrator: it is symcockpit %@, but this build is %@, so fan control would run different code. Enable the optional fan helper in Preferences, or refresh the root-owned copy with `%@`",
+                  path, "0.6.1", "0.10.0", PrivilegedElevation.refreshCommand(for: path)),
+                "offers the helper"
+            )
             XCTAssertTrue(
                 text.contains("sudo install -m 755 -o root -g wheel \"$(brew --prefix)/bin/symcockpit\" \(path)"),
                 "gives the exact refresh command"
@@ -134,9 +139,9 @@ final class PrivilegedElevationVersionTests: XCTestCase {
             guard case .unverifiableExecutable(_, let reason)? = error as? PrivilegedElevation.ElevationError else {
                 return XCTFail("expected unverifiableExecutable, got \(error)")
             }
-            XCTAssertTrue(reason.contains("did not answer"), reason)
+            XCTAssertEqual(reason, L("`version --json` did not answer within %d s", Int(PrivilegedElevation.versionProbeTimeoutSeconds)), reason)
             let text = (error as? PrivilegedElevation.ElevationError)?.description ?? ""
-            XCTAssertTrue(text.contains("could not be verified"))
+            XCTAssertEqual(text, L("refusing to run %@ as an administrator: its version could not be verified (%@). Enable the optional fan helper in Preferences, or refresh the root-owned copy with `%@`", path, reason, PrivilegedElevation.refreshCommand(for: path)))
             XCTAssertTrue(text.contains("sudo install"))
         }
     }
@@ -227,7 +232,7 @@ final class PrivilegedElevationVersionTests: XCTestCase {
             try BoundedProcessRunner.run(executable: exe, arguments: args, timeoutSeconds: 0.5, environment: env)
         })
         guard case .unreadable(let reason) = outcome else { return XCTFail("expected unreadable, got \(outcome)") }
-        XCTAssertTrue(reason.contains("did not answer"), reason)
+        XCTAssertEqual(reason, L("`version --json` did not answer within %d s", Int(PrivilegedElevation.versionProbeTimeoutSeconds)), reason)
     }
 
     // MARK: expected-version injection

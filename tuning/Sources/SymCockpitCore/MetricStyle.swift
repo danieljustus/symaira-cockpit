@@ -102,8 +102,8 @@ extension MetricIdentifier {
         switch self {
         case .cpu: return "CPU"
         case .memory: return "RAM"
-        case .disk: return "Disk"
-        case .network: return "Net"
+        case .disk: return L("Disk")
+        case .network: return L("Net")
         case .gpu: return "GPU"
         default: return rawValue.uppercased()
         }
@@ -435,14 +435,14 @@ public struct PopoverCard: RawRepresentable, Hashable, Codable, Sendable, CaseIt
 
     public var displayName: String {
         switch self {
-        case .displayControls: return "Display Controls"
-        case .keepAwake: return "Keep Awake"
-        case .fanControl: return "Fan Control"
-        case .systemStatus: return "System Status"
-        case .topProcesses: return "Top Processes"
-        case .storageVolumes: return "Storage Volumes"
-        case .metricsHistory: return "System Metrics"
-        case .displays: return "Connected Displays"
+        case .displayControls: return L("Display Controls")
+        case .keepAwake: return L("Keep Awake")
+        case .fanControl: return L("Fan Control")
+        case .systemStatus: return L("System Status")
+        case .topProcesses: return L("Top Processes")
+        case .storageVolumes: return L("Storage Volumes")
+        case .metricsHistory: return L("System Metrics")
+        case .displays: return L("Connected Displays")
         default: return rawValue
         }
     }

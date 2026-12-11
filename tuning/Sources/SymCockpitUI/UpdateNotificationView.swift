@@ -1,6 +1,7 @@
 import SwiftUI
 import SymairaTheme
 import SymairaUpdateCheck
+import SymCockpitCore
 
 /// A compact card view displayed when a newer release is available.
 /// Shows the version tag, a Download button (opens the release URL),
@@ -48,7 +49,7 @@ struct UpdateNotificationView: View {
                     SymairaIconView(.download, size: 20)
                         .foregroundStyle(SymairaTokens.selected)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Update Available")
+                        Text(L("Update Available"))
                             .symairaText(.subheading)
                             .foregroundStyle(SymairaTokens.selected)
                         Text(release.tagName)
@@ -59,7 +60,7 @@ struct UpdateNotificationView: View {
 
                     // Install button — uses UpdateApplier when assets exist
                     if !Self.supportsAutomaticInstall(assetNames: release.assets.map(\.name)) {
-                        Button("Download") {
+                        Button(L("Download")) {
                             if let url = URL(string: release.htmlURL) {
                                 NSWorkspace.shared.open(url)
                             }
@@ -79,7 +80,7 @@ struct UpdateNotificationView: View {
                         .disabled(isInstalling)
                     }
 
-                    Button("Skip") {
+                    Button(L("Skip")) {
                         updateChecker.skip(release)
                     }
                     .symairaText(.caption)
@@ -113,7 +114,7 @@ struct UpdateNotificationView: View {
             )
         } else if case .error(let message) = updateChecker.status {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Update check unavailable")
+                Text(L("Update check unavailable"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                 Text(message)

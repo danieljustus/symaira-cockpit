@@ -35,9 +35,9 @@ public enum FanProfile: String, Codable, Sendable, CaseIterable {
 
     public var displayName: String {
         switch self {
-        case .system: return "Standard"
-        case .comfort: return "Cool"
-        case .performance: return "Max"
+        case .system: return L("Standard")
+        case .comfort: return L("Cool")
+        case .performance: return L("Max")
         }
     }
 
@@ -45,11 +45,11 @@ public enum FanProfile: String, Codable, Sendable, CaseIterable {
     public var summary: String {
         switch self {
         case .system:
-            return "Your Mac's own fan curve — nothing is overridden."
+            return L("Your Mac's own fan curve — nothing is overridden.")
         case .comfort:
-            return "Fans start earlier and climb faster, to keep the chassis lap-cool."
+            return L("Fans start earlier and climb faster, to keep the chassis lap-cool.")
         case .performance:
-            return "Earliest, steepest curve for maximum sustained performance."
+            return L("Earliest, steepest curve for maximum sustained performance.")
         }
     }
 }

@@ -104,7 +104,7 @@ public final class FanHelperClient: FanHelperControlling, @unchecked Sendable {
 
     public func startGovernor(profile: FanProfile, coolTarget: Double?) throws {
         guard availability() == .enabled, case .releaseSigned(let teamID) = signing() else {
-            throw TuneError.permission("the privileged fan helper is not enabled")
+            throw TuneError.permission(L("the privileged fan helper is not enabled"))
         }
         lock.lock()
         let wasGoverning = status.isGoverning
@@ -179,7 +179,7 @@ public final class FanHelperClient: FanHelperControlling, @unchecked Sendable {
     public func register() throws -> FanHelperAvailability {
         guard case .releaseSigned = signing() else {
             throw TuneError.unsupported(
-                "the privileged fan helper needs a release-signed Symaira Cockpit build"
+                L("the privileged fan helper needs a release-signed Symaira Cockpit build")
             )
         }
         // The registered helper runs as root from inside this bundle: refuse
@@ -358,7 +358,7 @@ public final class FanHelperClient: FanHelperControlling, @unchecked Sendable {
         Self.log("the helper's governor stopped; restarting (\(attempt + 1)/\(Self.maxHealAttempts))")
         do {
             guard case .releaseSigned(let teamID) = signing() else {
-                throw TuneError.permission("the privileged fan helper is not enabled")
+                throw TuneError.permission(L("the privileged fan helper is not enabled"))
             }
             let applied = try sendStart(profile: profile, coolTarget: coolTarget, teamID: teamID)
             lock.lock()

@@ -68,13 +68,13 @@ public enum SymVaultCredentialError: Error, LocalizedError, Sendable, Equatable 
     public var errorDescription: String? {
         switch self {
         case .binaryUnavailable:
-            return "symvault is not installed"
+            return L("symvault is not installed")
         case .commandFailed:
-            return "symvault could not update the credential"
+            return L("symvault could not update the credential")
         case .invalidValue:
-            return "The credential cannot be empty."
+            return L("The credential cannot be empty.")
         case .legacyDeletionFailed:
-            return "The legacy Keychain credential was migrated but could not be removed."
+            return L("The legacy Keychain credential was migrated but could not be removed.")
         }
     }
 }

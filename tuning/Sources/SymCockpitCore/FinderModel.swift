@@ -24,9 +24,9 @@ public struct FinderAction: Equatable, Sendable, Identifiable {
     public let summary: String
 
     public static let all = [
-        FinderAction(id: "copy_path", title: "Copy Path", summary: "Puts the path of the selected item on the clipboard."),
-        FinderAction(id: "new_file", title: "New File Here", summary: "Creates an empty file in the open folder."),
-        FinderAction(id: "open_in_terminal", title: "Open in Terminal", summary: "Opens the folder in Terminal."),
+        FinderAction(id: "copy_path", title: L("Copy Path"), summary: L("Puts the path of the selected item on the clipboard.")),
+        FinderAction(id: "new_file", title: L("New File Here"), summary: L("Creates an empty file in the open folder.")),
+        FinderAction(id: "open_in_terminal", title: L("Open in Terminal"), summary: L("Opens the folder in Terminal.")),
     ]
 }
 
@@ -67,12 +67,12 @@ public final class FinderModel {
         }
         extensions = [
             FinderExtension(
-                id: "com.symaira.cockpit.findersync", name: "Finder Actions",
-                summary: "Adds Copy Path, New File Here and Open in Terminal to Finder's context menu.",
+                id: "com.symaira.cockpit.findersync", name: L("Finder Actions"),
+                summary: L("Adds Copy Path, New File Here and Open in Terminal to Finder's context menu."),
                 isInBundle: inBundle("SymCockpitFinderSync.appex")),
             FinderExtension(
                 id: "com.symaira.cockpit.quicklook", name: "Quick Look",
-                summary: "Previews folders and ZIP, TAR and 7z archives with the space bar.",
+                summary: L("Previews folders and ZIP, TAR and 7z archives with the space bar."),
                 isInBundle: inBundle("SymCockpitQuickLook.appex")),
         ]
         jobsDirectory = AgentSession.finderJobsDirectory(
@@ -93,7 +93,7 @@ public final class FinderModel {
         case .failed(let message, _):
             state = .failed(SecretRedactor.redact(message))
         case .needsConfirmation:
-            state = .failed("The Cockpit agent asked for a confirmation to report its services.")
+            state = .failed(L("The Cockpit agent asked for a confirmation to report its services."))
         }
     }
 }

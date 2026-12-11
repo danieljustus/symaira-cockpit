@@ -15,7 +15,7 @@ struct PlanConfirmationView: View {
     /// What the change does in words, when the host knows (a fan profile, a limit).
     var summary: String?
     /// The verb on the button that applies it, e.g. "Apply Fan Profile".
-    var confirmTitle = "Apply Changes"
+    var confirmTitle = L("Apply Changes")
     var applyingTitle: String?
     /// Dismisses the review (Cancel) or the result (Done).
     let onClose: () -> Void
@@ -41,7 +41,7 @@ struct PlanConfirmationView: View {
 
     private var review: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.small) {
-            Text("Review Plan")
+            Text(L("Review Plan"))
                 .symairaText(.subheading, respectsForeground: false)
                 .foregroundStyle(SymairaTokens.ink)
             Text(model.plan.command)
@@ -60,12 +60,12 @@ struct PlanConfirmationView: View {
                 VStack(alignment: .leading, spacing: SymairaSpacing.small) {
                     if isRunning {
                         ProgressView(applyingTitle ?? (model.plan.confirmsThroughPlanCommand
-                            ? "Applying the plan… This can take several minutes."
-                            : "Applying… you may be asked for your administrator password…"))
+                            ? L("Applying the plan… This can take several minutes.")
+                            : L("Applying… you may be asked for your administrator password…")))
                     } else {
                         expiry(at: context.date)
                         HStack(spacing: SymairaSpacing.small) {
-                            Button("Cancel", role: .cancel, action: onClose)
+                            Button(L("Cancel"), role: .cancel, action: onClose)
                                 .symairaButtonStyle(.secondary)
                                 .keyboardShortcut(.cancelAction)
                             Button(confirmTitle) { Task { await model.confirm() } }
@@ -99,19 +99,19 @@ struct PlanConfirmationView: View {
                 }
             }
             if items.count > Self.visibleItems {
-                Text("and \(items.count - Self.visibleItems) more")
+                Text(L("and %d more", items.count - Self.visibleItems))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
             }
             if let total = Self.total(items), items.count > 1 {
-                Text("\(Self.size(total)) in total")
+                Text(L("%@ in total", Self.size(total)))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
                     .monospacedDigit()
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Entries of the plan")
+        .accessibilityLabel(L("Entries of the plan"))
     }
 
     /// Counts down; no timer runs while the plan is not on screen.
@@ -119,15 +119,15 @@ struct PlanConfirmationView: View {
     private func expiry(at date: Date) -> some View {
         if let seconds = model.secondsRemaining(at: date) {
             if seconds == 0 {
-                SymairaStatusLabel("Expired. Nothing was changed. Request the change again.", tone: .warning)
+                SymairaStatusLabel(L("Expired. Nothing was changed. Request the change again."), tone: .warning)
             } else {
-                Text("Nothing has changed yet. Valid for \(Self.clock(seconds)).")
+                Text(L("Nothing has changed yet. Valid for %@.", Self.clock(seconds)))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
                     .monospacedDigit()
             }
         } else {
-            Text("Nothing has changed yet.")
+            Text(L("Nothing has changed yet."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
         }
@@ -138,7 +138,7 @@ struct PlanConfirmationView: View {
     @ViewBuilder
     private func result(_ report: PlanReport) -> some View {
         if report.isConfirmed {
-            SymairaNotice(title: "Applied", message: summary ?? model.plan.command, tone: .positive)
+            SymairaNotice(title: L("Applied"), message: summary ?? model.plan.command, tone: .positive)
         } else {
             SymairaNotice(title: report.headline, message: report.explanation, tone: .critical)
         }
@@ -158,15 +158,15 @@ struct PlanConfirmationView: View {
                 }
                 if report.items.count > Self.visibleItems {
                     let rest = report.items.dropFirst(Self.visibleItems)
-                    Text("and \(rest.count) more, \(rest.filter { $0.outcome != .confirmed }.count) not done")
+                    Text(L("and %d more, %d not done", rest.count, rest.filter { $0.outcome != .confirmed }.count))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Result per entry")
+            .accessibilityLabel(L("Result per entry"))
         }
-        Button("Done", action: onClose)
+        Button(L("Done"), action: onClose)
             .symairaButtonStyle(.secondary)
     }
 

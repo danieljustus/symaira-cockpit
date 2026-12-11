@@ -55,7 +55,7 @@ final class AIUsageRecordedHistoryTests: XCTestCase {
         XCTAssertEqual(missing.total(missing.periods[0], cost: true), 0)
         let partial = try XCTUnwrap(decode(report(history: history([row()], status: "partial", excluded: 1))).history)
         XCTAssertNil(partial.total(partial.periods[0], cost: true))
-        XCTAssertTrue(partial.summary(partial.periods[0]).contains("incomplete"))
+        XCTAssertEqual(partial.summary(partial.periods[0]), L("Recorded cost incomplete") + " · " + L("tokens incomplete"))
         XCTAssertEqual(partial.periods[0].models[0].recordedCost, "0")
     }
 

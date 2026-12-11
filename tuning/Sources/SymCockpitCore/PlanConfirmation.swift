@@ -46,11 +46,11 @@ public enum PlanOutcome: Equatable, Sendable {
     /// Plain words for the person looking at the result.
     public var label: String {
         switch self {
-        case .confirmed: "Done"
-        case .unconfirmed: "Not verified"
-        case .skippedChanged: "Skipped, changed since planning"
-        case .failed: "Failed"
-        case .unsupported: "Not supported"
+        case .confirmed: L("Done")
+        case .unconfirmed: L("Not verified")
+        case .skippedChanged: L("Skipped, changed since planning")
+        case .failed: L("Failed")
+        case .unsupported: L("Not supported")
         case .other(let word): word
         }
     }
@@ -83,20 +83,20 @@ public struct PlanReport: Equatable, Sendable {
 
     /// One word for the whole plan: some entries can be done while others were not.
     public var headline: String {
-        if isConfirmed { return "Applied" }
-        if items.contains(where: { $0.outcome == .confirmed }) { return "Partly applied" }
+        if isConfirmed { return L("Applied") }
+        if items.contains(where: { $0.outcome == .confirmed }) { return L("Partly applied") }
         if status == .unconfirmed || items.contains(where: { $0.outcome == .unconfirmed }) {
-            return "Outcome not verified"
+            return L("Outcome not verified")
         }
-        return "Not applied"
+        return L("Not applied")
     }
 
     /// Why it was not applied, in the agent's words; for a plan with results but no message, a count.
     public var explanation: String {
         if let failureMessage { return failureMessage }
-        if items.isEmpty { return "The agent reported “\(status.rawValue)”." }
+        if items.isEmpty { return L("The agent reported “%@”.", status.rawValue) }
         let done = items.filter { $0.outcome == .confirmed }.count
-        return "\(done) of \(items.count) entries applied."
+        return L("%d of %d entries applied.", done, items.count)
     }
 
     init(planID: String, json: AgentJSON) {
@@ -145,7 +145,7 @@ extension AgentSession {
                     status: exitClass == nil ? .unconfirmed : .failed
                 )
             case .needsConfirmation:
-                return PlanReport(planID: plan.id, failed: "The agent asked for another confirmation; nothing more was done.", exitClass: nil)
+                return PlanReport(planID: plan.id, failed: L("The agent asked for another confirmation; nothing more was done."), exitClass: nil)
             }
         }
         do {
@@ -210,7 +210,7 @@ public final class PlanConfirmationModel {
         if isExpired() {
             report = PlanReport(
                 planID: plan.id,
-                failed: "The plan expired before it was confirmed. Nothing was changed. Request the change again.",
+                failed: L("The plan expired before it was confirmed. Nothing was changed. Request the change again."),
                 exitClass: nil
             )
         } else {

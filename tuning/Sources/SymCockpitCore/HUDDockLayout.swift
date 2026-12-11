@@ -13,9 +13,9 @@ public enum HUDSlot: String, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .top: "Top"
-        case .center: "Middle"
-        case .bottom: "Bottom"
+        case .top: L("Top")
+        case .center: L("Middle")
+        case .bottom: L("Bottom")
         }
     }
 }
@@ -89,8 +89,8 @@ public enum HUDDock: Equatable, Hashable, Sendable, CaseIterable {
     public var displayName: String {
         switch self {
         case .notch: "Notch"
-        case let .left(slot): "Left edge — \(slot.displayName)"
-        case let .right(slot): "Right edge — \(slot.displayName)"
+        case let .left(slot): L("Left edge — %@", slot.displayName)
+        case let .right(slot): L("Right edge — %@", slot.displayName)
         }
     }
 }

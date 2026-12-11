@@ -31,11 +31,11 @@ public struct BluetoothBattery: Decodable, Equatable, Sendable {
 
     /// One line for the row: the main level, or the parts of earbuds, or nothing known.
     public var summary: String {
-        let parts = [("L", left), ("R", right), ("Case", caseLevel)].compactMap { label, level in
+        let parts = [("L", left), ("R", right), (L("Case"), caseLevel)].compactMap { label, level in
             level?.text.map { "\(label) \($0)" }
         }
         if let main = main.text { return parts.isEmpty ? main : ([main] + parts).joined(separator: " · ") }
-        return parts.isEmpty ? "Battery unknown" : parts.joined(separator: " · ")
+        return parts.isEmpty ? L("Battery unknown") : parts.joined(separator: " · ")
     }
 }
 
@@ -255,7 +255,7 @@ public final class BluetoothModel {
 
     private func applySession(_ json: AgentJSON) {
         guard let info = try? AgentDecoding.decode(BleSessionInfo.self, from: json) else {
-            bleSession = .failed("The BLE session could not be read.")
+            bleSession = .failed(L("The BLE session could not be read."))
             return
         }
         let grew = info.logSeq != bleSession.value?.logSeq
@@ -285,10 +285,10 @@ public final class BluetoothModel {
             do {
                 paired = .loaded(try AgentDecoding.decode([PairedDevice].self, from: output["devices"] ?? .null))
             } catch {
-                paired = .failed("The paired devices could not be read: \(error.localizedDescription)")
+                paired = .failed(L("The paired devices could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, _): paired = .failed(SecretRedactor.redact(message))
-        case .needsConfirmation: paired = .failed("The Cockpit agent asked for a confirmation to read this.")
+        case .needsConfirmation: paired = .failed(L("The Cockpit agent asked for a confirmation to read this."))
         }
     }
 
@@ -310,14 +310,14 @@ public final class BluetoothModel {
                 scan = .finished(try AgentDecoding.decode(BleScanResult.self, from: output))
                 access = .granted
             } catch {
-                scan = .failed("The scan result could not be read: \(error.localizedDescription)")
+                scan = .failed(L("The scan result could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             let text = SecretRedactor.redact(message)
             scan = .failed(text)
             note(exitClass)
         case .needsConfirmation:
-            scan = .failed("The Cockpit agent asked for a confirmation; nothing was scanned.")
+            scan = .failed(L("The Cockpit agent asked for a confirmation; nothing was scanned."))
         }
         await refreshSession()
     }
@@ -349,14 +349,14 @@ public final class BluetoothModel {
                 gatt = .loaded(try AgentDecoding.decode(BleServices.self, from: output))
                 access = .granted
             } catch {
-                gatt = .failed("The services could not be read: \(error.localizedDescription)")
+                gatt = .failed(L("The services could not be read: %@", error.localizedDescription))
             }
         case .failed(let message, let exitClass):
             let text = SecretRedactor.redact(message)
             gatt = .failed(text)
             note(exitClass)
         case .needsConfirmation:
-            gatt = .failed("The Cockpit agent asked for a confirmation; nothing was read.")
+            gatt = .failed(L("The Cockpit agent asked for a confirmation; nothing was read."))
         }
         await refreshSession()
     }
@@ -376,14 +376,14 @@ public final class BluetoothModel {
             do {
                 readings[key] = try AgentDecoding.decode(BleReading.self, from: output)
             } catch {
-                failure = "The value could not be read: \(error.localizedDescription)"
+                failure = L("The value could not be read: %@", error.localizedDescription)
             }
         case .failed(let message, let exitClass):
             let text = SecretRedactor.redact(message)
             failure = text
             note(exitClass)
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was read."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was read.")
         }
         await refreshSession()
     }
@@ -399,7 +399,7 @@ public final class BluetoothModel {
             failure = text
             note(exitClass)
         case .needsConfirmation:
-            failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+            failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
         return false
     }
@@ -412,7 +412,7 @@ public final class BluetoothModel {
         switch result {
         case .done(let output): applySession(output)
         case .failed(let message, _): bleSession = .failed(SecretRedactor.redact(message))
-        case .needsConfirmation: bleSession = .failed("The agent asked for confirmation to read the BLE session.")
+        case .needsConfirmation: bleSession = .failed(L("The agent asked for confirmation to read the BLE session."))
         }
     }
 
@@ -432,7 +432,7 @@ public final class BluetoothModel {
     public func requestWrite(device: String, service: String, characteristic: BleCharacteristic, hex: String) async {
         guard isVisible, !radioIsBusy, !access.blocksRadioActions, characteristic.canWrite else { return }
         guard let bytes = Self.normalizedHex(hex) else {
-            failure = "Enter 1 to 512 bytes as hex, for example 01 ff 0a."
+            failure = L("Enter 1 to 512 bytes as hex, for example 01 ff 0a.")
             return
         }
         failure = nil
@@ -455,11 +455,13 @@ public final class BluetoothModel {
             }
             pending = DevicePlan(
                 confirmation: confirmation,
-                summary: "Write \(bytes.count / 2) byte\(bytes.count == 2 ? "" : "s") (\(bytes)) to characteristic \(characteristic.uuid) of \(device).",
-                confirmTitle: "Write to Device"
+                summary: bytes.count == 2
+                    ? L("Write 1 byte (%@) to characteristic %@ of %@.", bytes, characteristic.uuid, device)
+                    : L("Write %d bytes (%@) to characteristic %@ of %@.", bytes.count / 2, bytes, characteristic.uuid, device),
+                confirmTitle: L("Write to Device")
             )
         case .done:
-            failure = "The agent returned an unexpected result for the write plan. Check the BLE log."
+            failure = L("The agent returned an unexpected result for the write plan. Check the BLE log.")
         case .failed(let message, let exitClass):
             let text = SecretRedactor.redact(message)
             failure = text
@@ -484,10 +486,10 @@ public final class BluetoothModel {
             do {
                 log = .loaded(try AgentDecoding.decode(BleLog.self, from: output))
             } catch {
-                log = .failed("The BLE log could not be read.")
+                log = .failed(L("The BLE log could not be read."))
             }
         case .failed(let message, _): log = .failed(SecretRedactor.redact(message))
-        case .needsConfirmation: log = .failed("The agent asked for confirmation to read the BLE log.")
+        case .needsConfirmation: log = .failed(L("The agent asked for confirmation to read the BLE log."))
         }
     }
 
@@ -500,7 +502,7 @@ public final class BluetoothModel {
         let result = await agent.perform("ble.export", params: ["format": .string(format.rawValue)])
         guard isVisible else { return nil }
         guard case .done(let output) = result else {
-            failure = result.failureMessage.map(SecretRedactor.redact) ?? "The BLE log could not be exported."
+            failure = result.failureMessage.map(SecretRedactor.redact) ?? L("The BLE log could not be exported.")
             return nil
         }
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
@@ -508,7 +510,7 @@ public final class BluetoothModel {
         switch format {
         case .csv:
             guard let content = output["content"]?.stringValue else {
-                failure = "The agent sent no CSV content."
+                failure = L("The agent sent no CSV content.")
                 return nil
             }
             return BleExport(suggestedName: name, data: Data(content.utf8))
@@ -516,7 +518,7 @@ public final class BluetoothModel {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             guard let data = try? encoder.encode(output) else {
-                failure = "The BLE log could not be encoded."
+                failure = L("The BLE log could not be encoded.")
                 return nil
             }
             return BleExport(suggestedName: name, data: data)
@@ -568,12 +570,12 @@ extension InputHapticState {
     /// What the haptic level means for the person.
     public var explanation: String {
         switch level {
-        case "available": "The trackpad can give feedback."
-        case "no_device": "No trackpad with haptic feedback is connected to this Mac."
-        case "framework_missing", "symbol_missing": "This version of macOS does not offer haptic feedback to Cockpit."
-        case "actuator_open_failed": "The trackpad did not open for haptic feedback."
-        case "actuation_failed": "The trackpad did not respond to the last haptic request."
-        default: "Haptic feedback reports “\(level)”."
+        case "available": L("The trackpad can give feedback.")
+        case "no_device": L("No trackpad with haptic feedback is connected to this Mac.")
+        case "framework_missing", "symbol_missing": L("This version of macOS does not offer haptic feedback to Cockpit.")
+        case "actuator_open_failed": L("The trackpad did not open for haptic feedback.")
+        case "actuation_failed": L("The trackpad did not respond to the last haptic request.")
+        default: L("Haptic feedback reports “%@”.", level)
         }
     }
 }
@@ -631,7 +633,7 @@ public final class InputModel {
         do {
             status = .loaded(try AgentDecoding.decode(InputStatus.self, from: json))
         } catch {
-            status = .failed("The input settings could not be read: \(error.localizedDescription)")
+            status = .failed(L("The input settings could not be read: %@", error.localizedDescription))
         }
     }
 
@@ -644,7 +646,7 @@ public final class InputModel {
         switch result {
         case .done(let output): apply(output)
         case .failed(let message, _): status = .failed(SecretRedactor.redact(message))
-        case .needsConfirmation: status = .failed("The Cockpit agent asked for a confirmation to read this.")
+        case .needsConfirmation: status = .failed(L("The Cockpit agent asked for a confirmation to read this."))
         }
     }
 
@@ -659,7 +661,7 @@ public final class InputModel {
         switch await session.perform("input.finder-cut", params: ["state": .string(enabled ? "on" : "off")]) {
         case .done: break
         case .failed(let message, _): failure = SecretRedactor.redact(message)
-        case .needsConfirmation: failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+        case .needsConfirmation: failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
         await refresh()
     }
@@ -676,10 +678,10 @@ public final class InputModel {
             do {
                 testResult = try AgentDecoding.decode(HapticTestReport.self, from: output)
             } catch {
-                failure = "The test result could not be read: \(error.localizedDescription)"
+                failure = L("The test result could not be read: %@", error.localizedDescription)
             }
         case .failed(let message, _): failure = SecretRedactor.redact(message)
-        case .needsConfirmation: failure = "The Cockpit agent asked for a confirmation; nothing was changed."
+        case .needsConfirmation: failure = L("The Cockpit agent asked for a confirmation; nothing was changed.")
         }
     }
 }

@@ -132,10 +132,10 @@ struct PreferencesView: View {
     private var headerView: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Preferences")
+                Text(L("Preferences"))
                     .symairaText(.title, respectsForeground: false)
                     .foregroundStyle(SymairaTokens.ink)
-                Text("Appearance & System Metrics")
+                Text(L("Appearance & System Metrics"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
             }
@@ -149,15 +149,15 @@ struct PreferencesView: View {
 
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("APPEARANCE")
+            Text(L("APPEARANCE"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
             SymairaSegmentedControl(
-                "Appearance", selection: $appearance.selection,
+                L("Appearance"), selection: $appearance.selection,
                 options: CockpitAppearance.allCases.map { ($0, $0.title) }
             )
             .accessibilityIdentifier("cockpit-appearance")
-            Text("Saved automatically. System follows macOS.")
+            Text(L("Saved automatically. System follows macOS."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink2)
         }
@@ -167,11 +167,11 @@ struct PreferencesView: View {
 
     private var metricsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("MONITORED METRICS")
+            Text(L("MONITORED METRICS"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
 
-            Text("Drag to reorder, toggle to enable/disable or show/hide in the menu bar.")
+            Text(L("Drag to reorder, toggle to enable/disable or show/hide in the menu bar."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink2)
 
@@ -198,7 +198,7 @@ struct PreferencesView: View {
                         : SymairaTokens.ink3
                 )
 
-            Text("Calendar week")
+            Text(L("Calendar week"))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink)
                 .lineLimit(1)
@@ -211,7 +211,7 @@ struct PreferencesView: View {
             Color.clear.frame(width: 116, height: 1)
 
             Toggle(isOn: $manager.showCalendarWeek) {
-                Text("Show")
+                Text(L("Show"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .lineLimit(1)
@@ -219,8 +219,8 @@ struct PreferencesView: View {
             }
             .toggleStyle(.switch).tint(SymairaTokens.selected)
             .frame(width: 104)
-            .accessibilityLabel("Show calendar week in menu bar")
-            .help("Show the current ISO-8601 calendar week in the menu bar")
+            .accessibilityLabel(L("Show calendar week in menu bar"))
+            .help(L("Show the current ISO-8601 calendar week in the menu bar"))
         }
         .padding(.horizontal, SymairaSpacing.medium)
         .padding(.vertical, SymairaSpacing.small)
@@ -246,7 +246,7 @@ struct PreferencesView: View {
                         .frame(width: 20, height: 14)
                 })
                 .buttonStyle(.plain)
-                .accessibilityLabel("Move \(metric.displayName) up")
+                .accessibilityLabel(L("Move %@ up", metric.displayName))
                 .disabled(isFirst)
                 .opacity(isFirst ? 0.3 : 0.8)
                 .foregroundStyle(SymairaTokens.ink2)
@@ -256,7 +256,7 @@ struct PreferencesView: View {
                         .frame(width: 20, height: 14)
                 })
                 .buttonStyle(.plain)
-                .accessibilityLabel("Move \(metric.displayName) down")
+                .accessibilityLabel(L("Move %@ down", metric.displayName))
                 .disabled(isLast)
                 .opacity(isLast ? 0.3 : 0.8)
                 .foregroundStyle(SymairaTokens.ink2)
@@ -284,7 +284,7 @@ struct PreferencesView: View {
                     }
                 }
             )) {
-                Text("Monitor")
+                Text(L("Monitor"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .lineLimit(1)
@@ -292,7 +292,7 @@ struct PreferencesView: View {
             }
             .toggleStyle(.switch).tint(SymairaTokens.selected)
             .frame(width: 116)
-            .accessibilityLabel("Monitor \(metric.displayName)")
+            .accessibilityLabel(L("Monitor %@", metric.displayName))
 
             // Show/hide toggle
             Toggle(isOn: Binding(
@@ -306,7 +306,7 @@ struct PreferencesView: View {
                     }
                 }
             )) {
-                Text("Show")
+                Text(L("Show"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .lineLimit(1)
@@ -314,7 +314,7 @@ struct PreferencesView: View {
             }
             .toggleStyle(.switch).tint(SymairaTokens.selected)
             .frame(width: 104)
-            .accessibilityLabel("Show \(metric.displayName) in menu bar")
+            .accessibilityLabel(L("Show %@ in menu bar", metric.displayName))
             .disabled(!isEnabled)
         }
 
@@ -349,11 +349,11 @@ struct PreferencesView: View {
 
     private var cardsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("POPOVER CARDS")
+            Text(L("POPOVER CARDS"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
 
-            Text("Choose which cards appear when you open the panel.")
+            Text(L("Choose which cards appear when you open the panel."))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink2)
 
@@ -386,21 +386,21 @@ struct PreferencesView: View {
     }
 
     private var refreshIntervalHint: String {
-        "Enter \(Int(TuneConfig.minimumRefreshInterval))–\(Int(TuneConfig.maximumRefreshInterval)) seconds (e.g. 3.5)."
+        L("Enter %d–%d seconds (e.g. 3.5).", Int(TuneConfig.minimumRefreshInterval), Int(TuneConfig.maximumRefreshInterval))
     }
 
     private var refreshIntervalError: String? {
-        validRefreshInterval == nil ? "Refresh interval: \(refreshIntervalHint)" : nil
+        validRefreshInterval == nil ? L("Refresh interval: %@", refreshIntervalHint) : nil
     }
 
     private var refreshIntervalSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("REFRESH INTERVAL")
+            Text(L("REFRESH INTERVAL"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
 
             HStack(spacing: 12) {
-                Text("Sample every")
+                Text(L("Sample every"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .lineLimit(1)
@@ -411,7 +411,7 @@ struct PreferencesView: View {
                     .symairaText(.monoSmall)
                     .foregroundStyle(SymairaTokens.ink)
                     .frame(width: 80)
-                    .accessibilityLabel("Refresh interval in seconds")
+                    .accessibilityLabel(L("Refresh interval in seconds"))
                     .help(refreshIntervalHint)
                     .onChange(of: refreshText) { _, newValue in
                         applyMessage = nil
@@ -421,7 +421,7 @@ struct PreferencesView: View {
                         }
                     }
 
-                Text("seconds")
+                Text(L("seconds"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .lineLimit(1)
@@ -470,21 +470,21 @@ struct PreferencesView: View {
 
     private var unitsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("DISPLAY UNITS")
+            Text(L("DISPLAY UNITS"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
 
             HStack(spacing: 24) {
                 // Network unit
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Network Throughput")
+                    Text(L("Network Throughput"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                         .lineLimit(1)
                         .fixedSize()
 
                     SymairaSegmentedControl(
-                        "Network throughput unit", selection: $manager.networkUnit,
+                        L("Network throughput unit"), selection: $manager.networkUnit,
                         options: NetworkUnit.allCases.map { ($0, $0.displayName) }
                     )
                     .frame(width: 180)
@@ -501,7 +501,7 @@ struct PreferencesView: View {
                         .fixedSize()
 
                     SymairaSegmentedControl(
-                        "Temperature unit", selection: $manager.temperatureUnit,
+                        L("Temperature unit"), selection: $manager.temperatureUnit,
                         options: TemperatureUnit.allCases.map { ($0, $0.displayName) }
                     )
                     .frame(width: 120)
@@ -514,13 +514,13 @@ struct PreferencesView: View {
 
     private var updateSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("UPDATE CHECK")
+            Text(L("UPDATE CHECK"))
                 .symairaText(.sectionLabel)
                 .foregroundStyle(SymairaTokens.ink3)
 
             HStack {
                 Toggle(isOn: $autoCheckEnabled) {
-                    Text("Check for updates automatically")
+                    Text(L("Check for updates automatically"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink)
                         .lineLimit(1)
@@ -553,7 +553,7 @@ struct PreferencesView: View {
             Button(action: {
                 NSApp.keyWindow?.close()
             }, label: {
-                Text("Close")
+                Text(L("Close"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .padding(.horizontal, SymairaSpacing.large)
@@ -568,12 +568,12 @@ struct PreferencesView: View {
             .buttonStyle(.plain)
 
             Button(action: applyPreferences) {
-                Text("Apply & Save")
+                Text(L("Apply & Save"))
             }
             .symairaButtonStyle(.primary)
             .disabled(validRefreshInterval == nil)
             .opacity(validRefreshInterval == nil ? 0.45 : 1)
-            .help(refreshIntervalError ?? "Save preferences")
+            .help(refreshIntervalError ?? L("Save preferences"))
         }
         .padding(.horizontal, SymairaSpacing.xLarge)
         .padding(.vertical, SymairaSpacing.medium)
@@ -586,10 +586,10 @@ struct PreferencesView: View {
         manager.metricsRefreshInterval = interval
         do {
             try manager.writeToConfig()
-            applyMessage = "Preferences saved — changes take effect immediately."
+            applyMessage = L("Preferences saved — changes take effect immediately.")
             applySuccess = true
         } catch {
-            applyMessage = "Failed to save preferences: \(error.localizedDescription)"
+            applyMessage = L("Failed to save preferences: %@", error.localizedDescription)
             applySuccess = false
         }
     }

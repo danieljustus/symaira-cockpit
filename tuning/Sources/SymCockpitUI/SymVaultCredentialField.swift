@@ -35,7 +35,7 @@ struct SymVaultCredentialField: View {
         VStack(alignment: .leading, spacing: 6) {
             entryPathRow
             if let customPath {
-                Text("Using the existing SymVault entry \(SymVaultEntryPaths.scheme)\(customPath). Cockpit only passes this reference to symbrain; it never reads or overwrites the entry.")
+                Text(L("Using the existing SymVault entry %@. Cockpit only passes this reference to symbrain; it never reads or overwrites the entry.", SymVaultEntryPaths.scheme + customPath))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .textSelection(.enabled)
@@ -59,17 +59,17 @@ struct SymVaultCredentialField: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 TextField(
-                    "SymVault entry",
+                    L("SymVault entry"),
                     text: $pathDraft,
                     prompt: Text(SymVaultCredentialStore.defaultEntryPath(for: providerID))
                 )
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
                 .onSubmit(applyEntryPath)
-                Button("Use entry", action: applyEntryPath)
+                Button(L("Use entry"), action: applyEntryPath)
                     .disabled(pathDraft.trimmingCharacters(in: .whitespacesAndNewlines) == (customPath ?? ""))
                 if preferences.entryPaths.customPath(for: providerID) != nil {
-                    Button(SymVaultEntryPaths.usesLocalDiscovery(for: providerID) ? "Use local auth" : "Use default") {
+                    Button(SymVaultEntryPaths.usesLocalDiscovery(for: providerID) ? L("Use local auth") : L("Use default")) {
                         pathDraft = ""
                         applyEntryPath()
                     }
@@ -85,7 +85,7 @@ struct SymVaultCredentialField: View {
 
     private func applyEntryPath() {
         guard preferences.setVaultEntryPath(pathDraft, for: providerID) else {
-            pathMessage = "Not a valid SymVault entry path."
+            pathMessage = L("Not a valid SymVault entry path.")
             return
         }
         pathMessage = nil
@@ -97,13 +97,13 @@ struct SymVaultCredentialField: View {
     private var ownedEntryContent: some View {
         if SymVaultEntryPaths.usesLocalDiscovery(for: providerID), preferences.entryPaths.reference(for: providerID) == nil {
             Text(providerID == "opencode"
-                 ? "Using native OpenCode auth or configured cookie/workspace auth via symbrain. "
-                   + "Saving a Go API key explicitly selects the Cockpit SymVault entry; "
-                   + "a failed key never falls back to another credential."
-                 : "Using local CLI auth via symbrain. Saving a credential explicitly selects the Cockpit SymVault entry.")
+                 ? L("Using native OpenCode auth or configured cookie/workspace auth via symbrain. ")
+                   + L("Saving a Go API key explicitly selects the Cockpit SymVault entry; ")
+                   + L("a failed key never falls back to another credential.")
+                 : L("Using local CLI auth via symbrain. Saving a credential explicitly selects the Cockpit SymVault entry."))
                 .font(SymairaTypography.caption)
         }
-        Text("Cockpit SymVault entry: \(store.reference(for: providerID))")
+        Text(L("Cockpit SymVault entry: %@", store.reference(for: providerID)))
             .symairaText(.caption)
             .foregroundStyle(SymairaTokens.ink2)
             .textSelection(.enabled)
@@ -113,27 +113,29 @@ struct SymVaultCredentialField: View {
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(save)
             if saved {
-                Text("Saved")
+                Text(L("Saved"))
                     .foregroundStyle(SymairaTokens.positive)
                     .font(SymairaTypography.caption)
             } else {
-                Button("Save", action: save)
+                Button(L("Save"), action: save)
                     .disabled(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
 
-        Button("Remove saved credential", role: .destructive) {
+        Button(L("Remove saved credential"), role: .destructive) {
             isConfirmingRemoval = true
         }
         .font(SymairaTypography.caption)
-        .confirmationDialog("Remove saved credential?", isPresented: $isConfirmingRemoval) {
-            Button("Remove saved credential", role: .destructive, action: delete)
+        .confirmationDialog(L("Remove saved credential?"), isPresented: $isConfirmingRemoval) {
+            Button(L("Remove saved credential"), role: .destructive, action: delete)
         }
         if let statusMessage {
             Text(statusMessage)
                 .font(SymairaTypography.caption)
-                .foregroundStyle(statusMessage.hasPrefix("Saved") || statusMessage.hasPrefix("Migrated")
-                                 || statusMessage.hasPrefix("Removed") ? SymairaTokens.positive : SymairaTokens.critical)
+                // Exact messages, not word prefixes: a translation need not start with the same word.
+                .foregroundStyle([L("Saved to SymVault."), L("Removed from SymVault."),
+                                  L("Migrated legacy credential into SymVault.")].contains(statusMessage)
+                                 ? SymairaTokens.positive : SymairaTokens.critical)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -144,7 +146,7 @@ struct SymVaultCredentialField: View {
         do {
             try preferences.saveCredential(trimmed, for: providerID, store: store)
             value = ""
-            statusMessage = "Saved to SymVault."
+            statusMessage = L("Saved to SymVault.")
             saved = true
             onCredentialChange()
             Task { @MainActor in
@@ -159,11 +161,11 @@ struct SymVaultCredentialField: View {
 
     private func delete() {
         guard preferences.deleteCredential(for: providerID, store: store) else {
-            statusMessage = "The SymVault credential could not be removed."
+            statusMessage = L("The SymVault credential could not be removed.")
             return
         }
         value = ""
-        statusMessage = "Removed from SymVault."
+        statusMessage = L("Removed from SymVault.")
         saved = false
         onCredentialChange()
     }
@@ -175,7 +177,7 @@ struct SymVaultCredentialField: View {
             defer { isMigrating = false }
             do {
                 if try store.migrateLegacyCredential(for: providerID) {
-                    statusMessage = "Migrated legacy credential into SymVault."
+                    statusMessage = L("Migrated legacy credential into SymVault.")
                     onCredentialChange()
                 }
             } catch {

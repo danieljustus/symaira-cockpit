@@ -35,8 +35,8 @@ struct StoragePage: View {
                 volumes
                 if let running = gate.running {
                     SymairaNotice(
-                        title: "\(running) in Progress",
-                        message: "Large jobs can take several minutes. The agent does not offer cancellation.",
+                        title: L("%@ in Progress", running),
+                        message: L("Large jobs can take several minutes. The agent does not offer cancellation."),
                         tone: .neutral
                     )
                 }
@@ -63,9 +63,9 @@ struct StoragePage: View {
     @ViewBuilder
     private var volumes: some View {
         if metrics.storageVolumes == nil, let diagnosis = metrics.diagnosis {
-            PageCard(title: "Storage Volumes", icon: .storage) {
+            PageCard(title: L("Storage Volumes"), icon: .storage) {
                 SymairaNotice(message: diagnosis.detail, tone: .critical)
-                Button("Try Again") { metrics.refreshNow() }
+                Button(L("Try Again")) { metrics.refreshNow() }
                     .symairaButtonStyle(.secondary)
                     .disabled(gate.isBusy || hasConfirmation)
             }

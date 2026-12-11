@@ -38,7 +38,7 @@ struct AIUsageShareCard: View {
                     .frame(height: 22)
             }
             if let date = row.lastSuccessAt {
-                Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))")
+                Text(L("Updated %@", date.formatted(date: .abbreviated, time: .shortened)))
                     .font(SymairaTypography.caption).foregroundStyle(.secondary)
             }
             Divider()

@@ -31,13 +31,13 @@ struct FanCoolTargetRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
             HStack(spacing: SymairaSpacing.small) {
-                Text("Max avg")
+                Text(L("Max avg"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .lineLimit(1)
                     .fixedSize()
 
-                TextField("off", text: $draft)
+                TextField(L("off"), text: $draft)
                     // The style draws the focus ring; with `.focused` on the
                     // same field it has to be told the focus (FORM-2).
                     .textFieldStyle(.symaira(isFocused: isFocused))
@@ -50,11 +50,10 @@ struct FanCoolTargetRow: View {
                     .onChange(of: isFocused) { _, focused in
                         if !focused { commit() }
                     }
-                    .accessibilityLabel("Cool maximum average temperature in degrees Celsius")
-                    .accessibilityHint("Empty turns it off. \(rangeText).")
+                    .accessibilityLabel(L("Cool maximum average temperature in degrees Celsius"))
+                    .accessibilityHint(L("Empty turns it off. %@.", rangeText))
                     .accessibilityIdentifier("fan-cool-target-field")
-                    .help("Adds cooling when the average CPU and GPU cluster temperature "
-                          + "nears this value. Leave empty to turn it off. Allowed: \(rangeText).")
+                    .help(L("Adds cooling when the average CPU and GPU cluster temperature nears this value. Leave empty to turn it off. Allowed: %@.", rangeText))
 
                 Text("°C")
                     .symairaText(.caption)
@@ -65,12 +64,12 @@ struct FanCoolTargetRow: View {
                 Spacer(minLength: SymairaSpacing.small)
 
                 if let average = model.fanAverageClusterCelsius {
-                    Text("now \(Int(average.rounded())) °C")
+                    Text(L("now %d °C", Int(average.rounded())))
                         .symairaText(.monoSmall)
                         .monospacedDigit()
                         .foregroundStyle(SymairaTokens.ink3)
                         .lineLimit(1)
-                        .accessibilityLabel("Current average cluster temperature \(Int(average.rounded())) degrees Celsius")
+                        .accessibilityLabel(L("Current average cluster temperature %d degrees Celsius", Int(average.rounded())))
                 }
             }
 
@@ -80,7 +79,7 @@ struct FanCoolTargetRow: View {
                     .foregroundStyle(SymairaTokens.critical)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Adds cooling near this average CPU/GPU temperature. \(rangeText), empty = off.")
+                Text(L("Adds cooling near this average CPU/GPU temperature. %@, empty = off.", rangeText))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -103,7 +102,7 @@ struct FanCoolTargetRow: View {
         } else if let whole = Int(text), FanCoolTarget.isWithinRange(Double(whole)) {
             target = Double(whole)
         } else {
-            message = "Enter a whole number from \(Int(range.lowerBound)) to \(Int(range.upperBound)), or leave it empty."
+            message = L("Enter a whole number from %d to %d, or leave it empty.", Int(range.lowerBound), Int(range.upperBound))
             draft = storedText
             return
         }

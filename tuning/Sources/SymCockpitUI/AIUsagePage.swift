@@ -26,12 +26,12 @@ struct AIUsagePage: View {
         ) {
             if model.providers.isEmpty {
                 SymairaPageEmpty(
-                    icon: .ai, title: "No Providers",
-                    message: "No AI provider is available to this build, so there is no usage to show."
+                    icon: .ai, title: L("No Providers"),
+                    message: L("No AI provider is available to this build, so there is no usage to show.")
                 )
             } else if model.rows.isEmpty && model.isRefreshing {
                 SymairaPageState<Int, EmptyView>(
-                    state: .loading, loading: "Reading AI usage…", retry: {}, loaded: { _ in EmptyView() }
+                    state: .loading, loading: L("Reading AI usage…"), retry: {}, loaded: { _ in EmptyView() }
                 )
             } else {
                 AIUsageCardView(model: model)

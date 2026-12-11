@@ -138,7 +138,7 @@ final class DevicePageAgentTests: XCTestCase {
 
         let buds = try XCTUnwrap(model.paired.value?.first)
         XCTAssertTrue(buds.connected)
-        XCTAssertEqual(buds.battery.summary, "L 60 % · R 55 % · Case 40 %")
+        XCTAssertEqual(buds.battery.summary, "L 60 % · R 55 % · \(L("Case")) 40 %")
         XCTAssertEqual(model.access, .notDetermined)
         XCTAssertEqual(try requests("subscribe", command: "ble.session").count, 1)
         for command in ["ble.scan", "ble.connect", "ble.services", "ble.read", "ble.export", "ble.write"] {

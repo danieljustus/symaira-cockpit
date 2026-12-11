@@ -50,29 +50,29 @@ struct HUDContentCard: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("HUD CONTENT")
+                Text(L("HUD CONTENT"))
                     .symairaText(.sectionLabel)
                     .foregroundStyle(SymairaTokens.selected)
-                Text("What the HUD shows, and how far it has to be open")
+                Text(L("What the HUD shows, and how far it has to be open"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
             }
             Spacer(minLength: SymairaSpacing.small)
-            Button("Reset") { items.resetToDefault() }
+            Button(L("Reset")) { items.resetToDefault() }
                 .buttonStyle(.link)
                 .symairaText(.caption)
-                .help("Back to the readouts the HUD ships with")
+                .help(L("Back to the readouts the HUD ships with"))
         }
     }
 
     private var columnHeaders: some View {
         HStack(spacing: SymairaSpacing.medium) {
             Spacer(minLength: 0)
-            Text("Side")
+            Text(L("Side"))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .frame(width: Self.sideWidth)
-            Text("Show")
+            Text(L("Show"))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .frame(width: Self.stageWidth)
@@ -104,7 +104,7 @@ struct HUDContentCard: View {
                     .symairaText(.body)
                     .foregroundStyle(placement.isEnabled ? SymairaTokens.ink : SymairaTokens.ink3)
                 if placement.isEnabled, unmonitored {
-                    Text("Not monitored — turn it on above")
+                    Text(L("Not monitored — turn it on above"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }
@@ -113,7 +113,7 @@ struct HUDContentCard: View {
             Spacer(minLength: SymairaSpacing.small)
 
             SymairaSegmentedControl(
-                "\(kind.displayName) side", selection: sideBinding(kind),
+                L("%@ side", kind.displayName), selection: sideBinding(kind),
                 options: HUDItemSide.allCases.map { ($0, $0.displayName) }
             )
             .frame(width: Self.sideWidth)
@@ -136,7 +136,7 @@ struct HUDContentCard: View {
                 .toggleStyle(.switch).tint(SymairaTokens.selected)
                 .labelsHidden()
                 .frame(width: Self.toggleWidth)
-                .help("Show \(kind.displayName) on the HUD")
+                .help(L("Show %@ on the HUD", kind.displayName))
         }
     }
 
@@ -144,8 +144,8 @@ struct HUDContentCard: View {
     /// tooltip is the honest place to say so.
     private var sideHelp: String {
         dock == .notch
-            ? "Which shoulder of the cutout this sits on"
-            : "Sort order in the edge HUD's card — the sliver has one column"
+            ? L("Which shoulder of the cutout this sits on")
+            : L("Sort order in the edge HUD's card — the sliver has one column")
     }
 
     // MARK: - Footnotes
@@ -172,16 +172,16 @@ struct HUDContentCard: View {
     private var warnings: [String] {
         var notes: [String] = []
         if !items.layout.hasItems(at: .collapsed) {
-            notes.append("Nothing is set to “Always”, so the parked HUD shows no readout.")
+            notes.append(L("Nothing is set to “Always”, so the parked HUD shows no readout."))
         }
         if !items.layout.hasItems(at: .expanded) {
-            notes.append("Nothing is switched on, so the HUD stays empty.")
+            notes.append(L("Nothing is switched on, so the HUD stays empty."))
         } else if items.layout.items(at: .peek) == items.layout.items(at: .expanded) {
-            notes.append("Nothing is set to “When opened”, so clicking the HUD adds no readouts.")
+            notes.append(L("Nothing is set to “When opened”, so clicking the HUD adds no readouts."))
         }
         if dock == .notch, items.layout.items(on: .left, at: .collapsed).count > 1
             || items.layout.items(on: .right, at: .collapsed).count > 1 {
-            notes.append("A parked shoulder fits one readout; the rest are clipped until you hover.")
+            notes.append(L("A parked shoulder fits one readout; the rest are clipped until you hover."))
         }
         return notes
     }

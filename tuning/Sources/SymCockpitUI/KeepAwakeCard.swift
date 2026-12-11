@@ -26,7 +26,7 @@ struct KeepAwakeCard: View {
     var body: some View {
         VStack(spacing: SymairaSpacing.small) {
             HStack {
-                Label("Keep Awake", symairaIcon: active ? .lock : .unlock, iconSize: 16)
+                Label(L("Keep Awake"), symairaIcon: active ? .lock : .unlock, iconSize: 16)
                     .symairaText(.subheading)
                     .foregroundStyle(active ? SymairaTokens.selected : SymairaTokens.ink2)
                 Spacer()
@@ -34,7 +34,7 @@ struct KeepAwakeCard: View {
                 Circle()
                     .fill(active ? SymairaTokens.positive : SymairaTokens.critical.opacity(0.4))
                     .frame(width: 6, height: 6)
-                Text(active ? "Active" : "Inactive")
+                Text(active ? L("Active") : L("Inactive"))
                     .symairaText(.caption)
                     .foregroundStyle(active ? SymairaTokens.positive : SymairaTokens.ink3)
                 if active, let remaining = remaining {
@@ -45,11 +45,11 @@ struct KeepAwakeCard: View {
             }
 
             HStack(spacing: SymairaSpacing.small) {
-                Text("Duration")
+                Text(L("Duration"))
                     .symairaText(chrome == .embedded ? .callout : .caption, respectsForeground: false)
                     .foregroundStyle(SymairaTokens.ink2)
                 Spacer()
-                Picker("Duration", selection: $durationIndex) {
+                Picker(L("Duration"), selection: $durationIndex) {
                     ForEach(0..<presets.count, id: \.self) { i in
                         Text(presets[i].label).tag(i)
                     }
@@ -58,13 +58,13 @@ struct KeepAwakeCard: View {
                 .disabled(!isInteractive)
             }
 
-            Toggle("Keep display awake", isOn: $preventDisplaySleep)
+            Toggle(L("Keep display awake"), isOn: $preventDisplaySleep)
                 .symairaText(chrome == .embedded ? .callout : .caption, respectsForeground: false)
                 .foregroundStyle(SymairaTokens.ink2)
                 .toggleStyle(.switch).tint(SymairaTokens.selected)
                 .disabled(!isInteractive)
-                .accessibilityLabel("Keep display awake")
-                .help("The Mac stays awake during the session. Enable this to also prevent display sleep.")
+                .accessibilityLabel(L("Keep display awake"))
+                .help(L("The Mac stays awake during the session. Enable this to also prevent display sleep."))
 
             // Start / End button
             sessionButton
@@ -78,7 +78,7 @@ struct KeepAwakeCard: View {
 
     var sessionButton: some View {
         Button(action: onToggle) {
-            Text(active ? "End Session" : "Start Session")
+            Text(active ? L("End Session") : L("Start Session"))
                 .frame(maxWidth: .infinity)
         }
         .symairaButtonStyle(active ? .secondary : .primary)

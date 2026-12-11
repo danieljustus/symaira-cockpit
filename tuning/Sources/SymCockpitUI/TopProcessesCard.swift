@@ -40,7 +40,7 @@ struct TopProcessesCard: View {
             HStack(spacing: SymairaSpacing.xSmall) {
                 SymairaIconView(isExpanded ? .expand : .forward, size: 12)
                     .foregroundStyle(SymairaTokens.ink3)
-                Text("TOP PROCESSES")
+                Text(L("TOP PROCESSES"))
                     .symairaText(.sectionLabel)
                     .foregroundStyle(SymairaTokens.ink3)
                 Spacer()
@@ -48,7 +48,7 @@ struct TopProcessesCard: View {
                 // a number left over from the last time it was open would be a
                 // stale reading with nothing to say so.
                 if !isExpanded {
-                    Text("show")
+                    Text(L("show"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink3)
                 }
@@ -56,7 +56,7 @@ struct TopProcessesCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isExpanded ? "Hide the process list" : "Show the busiest processes")
+        .help(isExpanded ? L("Hide the process list") : L("Show the busiest processes"))
     }
 
 }
@@ -80,21 +80,21 @@ struct ProcessList: View {
     private var rankings: some View {
         VStack(spacing: SymairaSpacing.xSmall) {
             SymairaSegmentedControl(
-                "Sort processes by", selection: sortBinding,
+                L("Sort processes by"), selection: sortBinding,
                 options: ProcessSortKey.allCases.map { ($0, $0.displayName) }
             )
 
             if let problem = model.problem {
                 SymairaNotice(message: problem, tone: .warning)
-                Button("Try Again") { model.refreshNow() }
+                Button(L("Try Again")) { model.refreshNow() }
                     .symairaButtonStyle(.secondary)
             } else if !model.hasSample || model.report.sortedBy != model.sortedBy {
-                ProgressView("Sampling processes…")
+                ProgressView(L("Sampling processes…"))
             } else if model.report.processes.isEmpty {
                 if model.sortedBy == .gpu {
                     gpuEmptyState
                 } else {
-                    MutedNote("No readable processes.")
+                    MutedNote(L("No readable processes."))
                 }
             } else {
                 ForEach(model.report.processes) { process in
@@ -111,7 +111,7 @@ struct ProcessList: View {
 
             if termination != nil, model.hasSample, model.problem == nil,
                model.report.sortedBy == model.sortedBy, model.report.unreadableProcessCount > 0 {
-                MutedNote("\(model.report.unreadableProcessCount) processes were unreadable to the agent.")
+                MutedNote(L("%d processes were unreadable to the agent.", model.report.unreadableProcessCount))
             }
             footer
         }
@@ -122,31 +122,31 @@ struct ProcessList: View {
         SymairaFormDivider()
         if let confirmation = termination.confirmation {
             PlanConfirmationView(
-                model: confirmation, summary: "Sends SIGTERM if the process still matches the identity in this plan.",
-                confirmTitle: "End Process", onClose: { termination.close() }
+                model: confirmation, summary: L("Sends SIGTERM if the process still matches the identity in this plan."),
+                confirmTitle: L("End Process"), onClose: { termination.close() }
             )
         } else if !termination.isAvailable {
-            SymairaNotice(message: "This agent does not offer process termination.", tone: .warning)
+            SymairaNotice(message: L("This agent does not offer process termination."), tone: .warning)
         } else {
-            MutedNote("The agent protects its own process, system PIDs below \(termination.minimumPID), and processes owned by other users.")
+            MutedNote(L("The agent protects its own process, system PIDs below %d, and processes owned by other users.", termination.minimumPID))
             if model.hasSample, model.problem == nil, model.report.sortedBy == model.sortedBy,
                let process = model.report.processes.first(where: { $0.pid == model.selectedPID }),
                termination.protection(for: process.pid) == nil {
                 let refusal = termination.refusal(for: process.pid, name: process.name)
                 if let refusal {
-                    SymairaNotice(title: "Process Unavailable", message: refusal, tone: .warning)
+                    SymairaNotice(title: L("Process Unavailable"), message: refusal, tone: .warning)
                 }
-                Button(refusal == nil ? "Review End Process Plan…" : "Check Again") {
+                Button(refusal == nil ? L("Review End Process Plan…") : L("Check Again")) {
                     Task { await termination.request(pid: process.pid, name: process.name) }
                 }
                 .symairaButtonStyle(.primary)
                 .disabled(termination.requesting != nil)
                 .accessibilityLabel(refusal == nil
-                    ? "Review plan to end \(process.name), PID \(process.pid)"
-                    : "Check PID \(process.pid) again")
+                    ? L("Review plan to end %@, PID %d", process.name, process.pid)
+                    : L("Check PID %d again", process.pid))
             }
             if let pid = termination.requesting {
-                ProgressView("Preparing termination plan for PID \(pid)…")
+                ProgressView(L("Preparing termination plan for PID %d…", pid))
             }
             if let failure = termination.failure {
                 SymairaNotice(message: failure, tone: .warning)
@@ -161,21 +161,21 @@ struct ProcessList: View {
     private var gpuEmptyState: some View {
         VStack(spacing: SymairaSpacing.xSmall) {
             Text(model.isLoadingGPUUsage
-                ? "Loading GPU usage…"
-                : (model.report.notes.first ?? "No GPU data."))
+                ? L("Loading GPU usage…")
+                : (model.report.notes.first ?? L("No GPU data.")))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .multilineTextAlignment(.center)
             if termination != nil {
-                MutedNote("Per-process GPU data depends on the hardware counters and the agent’s privileges.")
+                MutedNote(L("Per-process GPU data depends on the hardware counters and the agent’s privileges."))
             } else if !model.isLoadingGPUUsage {
-                Button("Load GPU Usage…") {
+                Button(L("Load GPU Usage…")) {
                     model.loadGPUUsageWithElevation()
                 }
                 .buttonStyle(.plain)
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink)
-                .help("Prompts once for your administrator password — powermetrics needs root to report per-process GPU time.")
+                .help(L("Prompts once for your administrator password — powermetrics needs root to report per-process GPU time."))
             }
         }
         .padding(.vertical, SymairaSpacing.small)
@@ -186,11 +186,11 @@ struct ProcessList: View {
             if model.isWarmingUp, model.hasSample, model.report.sortedBy == .cpu, !model.report.processes.isEmpty {
                 // Honest about the one thing that cannot be instant: CPU is a
                 // rate, so it needs a second sample.
-                Text("measuring CPU…")
+                Text(L("measuring CPU…"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
             } else if model.hasSample, model.problem == nil, model.report.sortedBy == model.sortedBy {
-                Text("\(model.report.sampledProcessCount) processes")
+                Text(L("%d processes", model.report.sampledProcessCount))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink3)
             }
@@ -199,12 +199,12 @@ struct ProcessList: View {
                 Button {
                     NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
                 } label: {
-                    Text("Activity Monitor")
+                    Text(L("Activity Monitor"))
                         .symairaText(.caption)
                         .foregroundStyle(SymairaTokens.ink2)
                 }
                 .buttonStyle(.plain)
-                .help("Open Activity Monitor for the full picture")
+                .help(L("Open Activity Monitor for the full picture"))
             }
         }
         .padding(.top, SymairaSpacing.xSmall)
@@ -267,7 +267,7 @@ private struct ProcessRow: View {
 
                 ProgressView(value: fraction)
                     .progressViewStyle(CockpitProgressStyle(height: 3))
-                    .accessibilityLabel("Relative usage for \(process.name)")
+                    .accessibilityLabel(L("Relative usage for %@", process.name))
                     .accessibilityValue(valueText)
 
                 if let protection {
@@ -303,7 +303,7 @@ private struct ProcessRow: View {
     private var detailText: String {
         var parts = ["PID \(process.pid)"]
         if let threads = process.threadCount {
-            parts.append("\(threads) threads")
+            parts.append(L("%d threads", threads))
         }
         switch sortedBy {
         case .cpu:

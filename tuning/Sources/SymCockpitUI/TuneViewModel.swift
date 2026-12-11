@@ -77,7 +77,7 @@ final class TuneViewModel {
 
     var diagnosis: AgentDiagnosis? {
         AgentDiagnosis.of(agentState)
-            ?? unreadableAnswer.map { AgentDiagnosis(title: "Cockpit agent sent something unexpected", detail: $0) }
+            ?? unreadableAnswer.map { AgentDiagnosis(title: L("Cockpit agent sent something unexpected"), detail: $0) }
     }
 
     /// A fan change waiting for the user's approval (the agent only planned it),
@@ -300,7 +300,7 @@ final class TuneViewModel {
             }
             if unreadableAnswer != nil { unreadableAnswer = nil }
         } catch {
-            reading(command, failed: "the answer to \(command) could not be read: \(error.localizedDescription)")
+            reading(command, failed: L("the answer to %@ could not be read: %@", command, error.localizedDescription))
         }
     }
 
@@ -363,8 +363,8 @@ final class TuneViewModel {
         guard let headroom = builtin?.maxEDRHeadroom, requested > headroom + 0.01 else { return nil }
         let available = max(0, Int(((headroom - 1.0) * 100).rounded()))
         return available == 0
-            ? "No HDR headroom right now — turn on High Dynamic Range for this display in System Settings › Displays for the full range."
-            : "Limited to +\(available)% — that is all the headroom this display grants."
+            ? L("No HDR headroom right now — turn on High Dynamic Range for this display in System Settings › Displays for the full range.")
+            : L("Limited to +%d%% — that is all the headroom this display grants.", available)
     }
 
     private func rebuildMetricRows() {

@@ -114,7 +114,7 @@ final class ProcessesViewModel {
         switch event.payload {
         case .result(let json):
             guard let fresh = try? AgentDecoding.decode(ProcessUsageReport.self, from: json) else {
-                problem = "The agent's process list could not be read."
+                problem = L("The agent's process list could not be read.")
                 return
             }
             problem = nil
@@ -154,7 +154,7 @@ final class ProcessesViewModel {
                     return try decoder.decode(ProcessUsageReport.self, from: output)
                 } catch {
                     let message = (error as? PrivilegedElevation.ElevationError)?.description
-                        ?? "Could not load GPU usage: \(error.localizedDescription)"
+                        ?? L("Could not load GPU usage: %@", error.localizedDescription)
                     return ProcessUsageReport(
                         sortedBy: .gpu,
                         processes: [],

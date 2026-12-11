@@ -58,49 +58,49 @@ public final class SymBrainUsageProvider: AIUsageProvider, @unchecked Sendable {
         switch id {
         case "zai":
             account = "zai-api-key"
-            label = "Z.ai API key (ZAI_API_KEY; resolved by symbrain)"
+            label = L("Z.ai API key (ZAI_API_KEY; resolved by symbrain)")
         case "devin":
             account = "devin-api-key"
-            label = "Codeium-compatible Devin CLI credential (DEVIN_API_KEY or local CLI auth; not devin.ai organization keys)"
+            label = L("Codeium-compatible Devin CLI credential (DEVIN_API_KEY or local CLI auth; not devin.ai organization keys)")
         case "grok":
             account = "grok-access-token"
-            label = "Grok access token (GROK_ACCESS_TOKEN or local GROK_HOME auth)"
+            label = L("Grok access token (GROK_ACCESS_TOKEN or local GROK_HOME auth)")
         case "ollama":
             account = nil
-            label = "Ollama Cloud local signing key (accessed only by symbrain when enabled)"
+            label = L("Ollama Cloud local signing key (accessed only by symbrain when enabled)")
         case "moonshot":
             account = "moonshot-api-key"
-            label = "API key (symbrain env MOONSHOT_API_KEY or Keychain)"
+            label = L("API key (symbrain env MOONSHOT_API_KEY or Keychain)")
         case "openrouter":
             account = "openrouter-api-key"
-            label = "API key (symbrain env OPENROUTER_API_KEY or Keychain)"
+            label = L("API key (symbrain env OPENROUTER_API_KEY or Keychain)")
         case "kimi":
             account = "kimi-api-key"
-            label = "API key (symbrain env KIMI_CODE_API_KEY or Keychain)"
+            label = L("API key (symbrain env KIMI_CODE_API_KEY or Keychain)")
         case "claude":
             account = nil
-            label = "Claude Code OAuth (managed by symbrain)"
+            label = L("Claude Code OAuth (managed by symbrain)")
         case "codex":
             account = nil
-            label = "Codex CLI OAuth (managed by symbrain)"
+            label = L("Codex CLI OAuth (managed by symbrain)")
         case "copilot":
             account = nil
-            label = "GitHub Copilot auth (managed by symbrain)"
+            label = L("GitHub Copilot auth (managed by symbrain)")
         case "cursor":
             account = nil
-            label = "Cursor auth (managed by symbrain)"
+            label = L("Cursor auth (managed by symbrain)")
         case "nous":
             account = nil
-            label = "Hermes auth store (managed by symbrain)"
+            label = L("Hermes auth store (managed by symbrain)")
         case "opencode":
             account = "opencode-go-api-key"
-            label = "Optional OpenCode Go API key (OPENCODE_GO_API_KEY; not Zen keys or cookies). Without an explicit key, symbrain uses native auth or configured cookie/workspace auth."
+            label = L("Optional OpenCode Go API key (OPENCODE_GO_API_KEY; not Zen keys or cookies). Without an explicit key, symbrain uses native auth or configured cookie/workspace auth.")
         case "antigravity":
             account = nil
-            label = "Local Antigravity probe (managed by symbrain)"
+            label = L("Local Antigravity probe (managed by symbrain)")
         default:
             account = nil
-            label = "Authentication (managed by symbrain)"
+            label = L("Authentication (managed by symbrain)")
         }
 
         if let account {
@@ -115,7 +115,7 @@ public final class SymBrainUsageProvider: AIUsageProvider, @unchecked Sendable {
     private final class State: @unchecked Sendable {
         private let lock = NSLock()
         private var storedConfigured = false
-        private var storedAuthState = ExternalAuthState(status: .missing, detail: "Not checked yet", source: nil)
+        private var storedAuthState = ExternalAuthState(status: .missing, detail: L("Not checked yet"), source: nil)
 
         var configured: Bool {
             lock.withLock { storedConfigured }

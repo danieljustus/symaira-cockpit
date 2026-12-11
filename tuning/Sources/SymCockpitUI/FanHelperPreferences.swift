@@ -39,17 +39,17 @@ final class FanHelperPreferences: ObservableObject {
     var statusLine: String {
         switch availability {
         case .unavailable(.unsigned):
-            return "Not available in this build. The helper needs a release-signed, notarized Symaira Cockpit; fan control keeps asking for your administrator password."
+            return L("Not available in this build. The helper needs a release-signed, notarized Symaira Cockpit; fan control keeps asking for your administrator password.")
         case .unavailable(.notBundled):
-            return "This build does not include the helper. Fan control keeps asking for your administrator password."
+            return L("This build does not include the helper. Fan control keeps asking for your administrator password.")
         case .off:
-            return "Off. Fan control asks for your administrator password."
+            return L("Off. Fan control asks for your administrator password.")
         case .notRegistered:
-            return "Turned on, but the helper is not registered yet."
+            return L("Turned on, but the helper is not registered yet.")
         case .requiresApproval:
-            return "Waiting for your approval in System Settings → General → Login Items & Extensions. Until then fan control still asks for your administrator password."
+            return L("Waiting for your approval in System Settings → General → Login Items & Extensions. Until then fan control still asks for your administrator password.")
         case .enabled:
-            return "On. Fan changes need no password. The fans return to the system curve a few seconds after Symaira Cockpit quits."
+            return L("On. Fan changes need no password. The fans return to the system curve a few seconds after Symaira Cockpit quits.")
         }
     }
 
@@ -60,11 +60,11 @@ final class FanHelperPreferences: ObservableObject {
         if on {
             guard canEnable else { return }
             defaults.set(true, forKey: FanHelperDefaults.enabledKey)
-            run("Could not register the helper") { try self.client.register() }
+            run(L("Could not register the helper")) { try self.client.register() }
         } else {
             // The opt-in is cleared only once the daemon is really gone: a
             // failed unregister must not leave it registered with the UI off.
-            run("Could not remove the helper", onSuccess: {
+            run(L("Could not remove the helper"), onSuccess: {
                 self.defaults.set(false, forKey: FanHelperDefaults.enabledKey)
             }) {
                 try self.client.unregister()
@@ -90,7 +90,7 @@ final class FanHelperPreferences: ObservableObject {
                 onSuccess?()
             } catch {
                 let detail = "\(failure): \(error.localizedDescription)"
-                message = onSuccess == nil ? detail : detail + " The helper stays registered and the setting stays on."
+                message = onSuccess == nil ? detail : detail + L(" The helper stays registered and the setting stays on.")
                 availability = client.availability()
             }
             isWorking = false

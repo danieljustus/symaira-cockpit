@@ -82,9 +82,9 @@ public struct MetricIdentifier: RawRepresentable, Hashable, Codable, Sendable, C
     public var displayName: String {
         switch self {
         case .cpu: return "CPU"
-        case .memory: return "Memory"
-        case .disk: return "Disk"
-        case .network: return "Network"
+        case .memory: return L("Memory")
+        case .disk: return L("Disk")
+        case .network: return L("Network")
         case .gpu: return "GPU"
         default: return rawValue
         }

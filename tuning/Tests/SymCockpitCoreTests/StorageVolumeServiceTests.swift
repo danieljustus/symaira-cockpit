@@ -31,7 +31,7 @@ final class StorageVolumeServiceTests: XCTestCase {
         XCTAssertEqual(volumes[2].isReadOnly, true)
         XCTAssertNil(volumes.last?.space)
         XCTAssertNil(volumes.last?.usedFraction)
-        XCTAssertEqual(volumes.last?.capacitySummary, "Capacity unavailable")
+        XCTAssertEqual(volumes.last?.capacitySummary, L("Capacity unavailable"))
         XCTAssertTrue(StorageVolumeService(mountedVolumes: { [] }, resourceValues: { _ in VolumeResourceValues() }).read().isEmpty)
 
         // total, ordinary available, important-usage available, expected free.

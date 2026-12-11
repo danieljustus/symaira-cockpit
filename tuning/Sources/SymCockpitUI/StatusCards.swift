@@ -72,8 +72,8 @@ struct LiveSummaryStrip: View {
     var body: some View {
         HStack(spacing: SymairaSpacing.small) {
             chip("cpu", label: "CPU", symbol: "cpu.fill", text: cpuText)
-            chip("ram", label: "Memory", symbol: "memorychip.fill", text: memoryText)
-            chip("thermal", label: "Thermal", symbol: "thermometer.medium", text: thermalText, tint: thermalColor)
+            chip("ram", label: L("Memory"), symbol: "memorychip.fill", text: memoryText)
+            chip("thermal", label: L("Thermal"), symbol: "thermometer.medium", text: thermalText, tint: thermalColor)
         }
         .padding(.horizontal, isExpanded ? 0 : SymairaSpacing.xSmall)
     }
@@ -136,7 +136,7 @@ struct LiveSummaryStrip: View {
     /// Sensors are only polled while the panel is open, so the very first frame
     /// after opening has none yet — say so instead of claiming "nominal".
     private var thermalText: String {
-        model.sensors?.thermalPressure ?? "…"
+        model.sensors?.thermalPressureTitle ?? "…"
     }
 
     private var thermalColor: Color {
@@ -155,7 +155,7 @@ struct StatusFooterView: View {
     var body: some View {
         HStack {
             Button(action: openPreferences) {
-                Text("Preferences\u{2026}")
+                Text(L("Preferences…"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
                     .padding(.horizontal, SymairaSpacing.medium)
@@ -174,7 +174,7 @@ struct StatusFooterView: View {
             Button {
                 NSApp.terminate(nil)
             } label: {
-                Text("Quit")
+                Text(L("Quit"))
             }
             .symairaButtonStyle(.secondary)
         }
@@ -200,7 +200,7 @@ struct SystemStatusCard: View, Equatable {
     var body: some View {
         VStack(spacing: SymairaSpacing.small - 2) {
             HStack {
-                Text("SYSTEM STATUS")
+                Text(L("SYSTEM STATUS"))
                     .symairaText(.sectionLabel)
                     .foregroundStyle(SymairaTokens.ink3)
                 Spacer()
@@ -247,10 +247,10 @@ struct SystemStatusCard: View, Equatable {
                 .foregroundStyle(SymairaTokens.selected)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text("Thermal:")
+                    Text(L("Thermal:"))
                         .symairaText(chrome == .embedded ? .body : .caption, respectsForeground: false)
                         .foregroundStyle(SymairaTokens.ink)
-                    Text(sensors?.thermalPressure ?? "Loading…")
+                    Text(sensors?.thermalPressureTitle ?? L("Loading…"))
                         .symairaText(chrome == .embedded ? .body : .caption, respectsForeground: false)
                         .foregroundStyle(thermalColor)
                 }
@@ -278,25 +278,25 @@ struct SystemStatusCard: View, Equatable {
     }
 
     private var batteryState: String {
-        guard let battery else { return "Loading battery…" }
-        guard battery.present else { return "No Battery Detected" }
-        let capacity = battery.currentCapacityPercent.map { "\($0)%" } ?? "Unknown"
+        guard let battery else { return L("Loading battery…") }
+        guard battery.present else { return L("No Battery Detected") }
+        let capacity = battery.currentCapacityPercent.map { "\($0)%" } ?? L("Unknown")
         let state: String
         if battery.charging == true {
-            state = "Charging"
+            state = L("Charging")
         } else if battery.externalConnected == true {
-            state = "On AC"
+            state = L("On AC")
         } else {
-            state = "On Battery"
+            state = L("On Battery")
         }
         return "\(capacity) (\(state))"
     }
 
     private var batteryDetails: String {
-        guard let battery else { return "Waiting for a reading" }
-        guard battery.present else { return "Desktop Mac" }
-        let health = battery.healthPercent.map { "\($0)% Health" } ?? ""
-        let cycles = battery.cycleCount.map { "\($0) Cycles" } ?? ""
+        guard let battery else { return L("Waiting for a reading") }
+        guard battery.present else { return L("Desktop Mac") }
+        let health = battery.healthPercent.map { L("%d %% Health", $0) } ?? ""
+        let cycles = battery.cycleCount.map { L("%d Cycles", $0) } ?? ""
         let separator = !health.isEmpty && !cycles.isEmpty ? " · " : ""
         return "\(health)\(separator)\(cycles)"
     }
@@ -317,15 +317,15 @@ struct SystemStatusCard: View, Equatable {
             // but reports no sensors this Mac exposes to us.
             guard let sensors else { return nil }
             return sensors.smcSupported
-                ? "No detailed sensors reported"
-                : "SMC unavailable on this macOS build"
+                ? L("No detailed sensors reported")
+                : L("SMC unavailable on this macOS build")
         }
         var parts: [String] = []
         if let cpu = sensors.temperatures.first(where: { $0.label.contains("CPU") }) {
             parts.append(String(format: "CPU: %.1f°C", cpu.celsius))
         }
         if let fan = sensors.fans.first {
-            parts.append("Fan: \(fan.rpm) RPM")
+            parts.append(L("Fan: %d RPM", fan.rpm))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -341,14 +341,14 @@ struct DisplaysCard: View, Equatable {
     var body: some View {
         VStack(spacing: SymairaSpacing.xSmall + 1) {
             HStack {
-                Text("CONNECTED DISPLAYS")
+                Text(L("CONNECTED DISPLAYS"))
                     .symairaText(.sectionLabel)
                     .foregroundStyle(SymairaTokens.ink3)
                 Spacer()
             }
 
             if displays.isEmpty {
-                Text("No active displays found")
+                Text(L("No active displays found"))
                     .symairaText(.caption)
                     .foregroundStyle(SymairaTokens.ink2)
             } else {
@@ -358,7 +358,7 @@ struct DisplaysCard: View, Equatable {
                             Text(display.name)
                                 .symairaText(.caption)
                                 .foregroundStyle(SymairaTokens.ink)
-                            Text(display.isBuiltin == true ? "Built-in Display" : "External Display")
+                            Text(display.isBuiltin == true ? L("Built-in Display") : L("External Display"))
                                 .symairaText(.caption)
                                 .foregroundStyle(SymairaTokens.ink2)
                         }

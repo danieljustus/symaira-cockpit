@@ -111,6 +111,17 @@ section 13. Cockpit is the design pilot: a reusable rule agreed here moves
 into AppKit with its implementation and regression check before other
 products adopt it.
 
+### Localization
+
+The GUI ships English (source) and German and follows the system language
+(CoreKit COPY-1). Every user-visible Swift string goes through
+`L("English text")` or `L("Text with %@ and %d", a, n)` from
+`tuning/Sources/SymCockpitCore/Localization.swift`; add the German text to
+`tuning/Sources/SymCockpitCore/Resources/Localizable.xcstrings` in the same
+change (only `%@`/`%d`, same order in both languages). `make check-strings`
+enforces it. Never localize protocol values, identifiers or CLI/MCP output.
+Tests compare against `L(...)`, so they pass on English (CI) and German Macs.
+
 ### Naming and compatibility
 
 - The GUI is displayed and shipped as `Symaira Cockpit.app`; the Swift target
