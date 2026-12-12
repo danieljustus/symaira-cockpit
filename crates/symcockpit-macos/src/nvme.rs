@@ -113,8 +113,8 @@ fn cfstr(s: &str) -> Cf {
 /// Text of a CFString we do not own; empty when null or not convertible.
 fn cf_string(s: CfRef) -> String {
     let mut buf = [0 as c_char; 128];
-    // SAFETY: `s` is null-checked; the buffer length passed is its real size.
     if s.is_null()
+        // SAFETY: `s` is null-checked; the buffer length passed is its real size.
         || unsafe { CFStringGetCString(s, buf.as_mut_ptr(), buf.len() as isize, UTF8) } == 0
     {
         return String::new();
@@ -371,8 +371,8 @@ mod tests {
     #[test]
     #[ignore = "reads the real NVMe devices (read-only, no root)"]
     fn live_smart_read_without_root() {
-        // SAFETY: geteuid has no preconditions.
         assert_ne!(
+            // SAFETY: geteuid has no preconditions.
             unsafe { libc::geteuid() },
             0,
             "run this test as a normal user"

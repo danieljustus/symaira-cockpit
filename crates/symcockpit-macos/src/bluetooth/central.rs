@@ -80,6 +80,7 @@ struct Shared {
 // passed back to CoreBluetooth, whose objects use atomic reference counting and
 // are documented as usable from any thread.
 unsafe impl Send for Shared {}
+// SAFETY: see `Send` above; every shared access goes through the mutexes.
 unsafe impl Sync for Shared {}
 
 impl Shared {
@@ -546,10 +547,12 @@ impl Link {
             if unsafe { uuid_text(&s.UUID()) } != service {
                 continue;
             }
+            // SAFETY: plain getter on a discovered service.
             for c in unsafe { s.characteristics() }
                 .map(|a| a.to_vec())
                 .unwrap_or_default()
             {
+                // SAFETY: plain getter on a discovered characteristic.
                 if unsafe { uuid_text(&c.UUID()) } == uuid {
                     return Ok(c);
                 }
@@ -621,11 +624,14 @@ impl BleLink for Link {
                 .unwrap_or_default()
                 .into_iter()
                 .map(|c| Characteristic {
+                    // SAFETY: plain getters on a discovered characteristic.
                     uuid: unsafe { uuid_text(&c.UUID()) },
+                    // SAFETY: as above.
                     properties: property_names(unsafe { c.properties() }),
                 })
                 .collect();
             out.push(Service {
+                // SAFETY: plain getter on a discovered service.
                 uuid: unsafe { uuid_text(&s.UUID()) },
                 characteristics,
             });

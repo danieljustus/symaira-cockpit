@@ -179,6 +179,7 @@ struct TapState {
 // SAFETY: the raw tap pointer is only used to re-enable the tap; CGEventTapEnable
 // is thread-safe, and the pointer is cleared before the tap is released.
 unsafe impl Send for TapState {}
+// SAFETY: shared access goes through the mutexes; the raw tap pointer as above.
 unsafe impl Sync for TapState {}
 
 fn post_key(keycode: u16, flags: u64, down: bool) {
@@ -356,6 +357,7 @@ impl FinderCutTap {
             CGEventTapEnable(tap, true);
             (source, run_loop)
         };
+        // SAFETY: `state` came from `Arc::into_raw` above and stays valid until `stop`.
         if let Ok(mut slot) = unsafe { &*state }.tap.lock() {
             *slot = tap;
         }

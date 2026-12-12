@@ -292,6 +292,7 @@ impl TapHal for RealTapHal {
         }
         // SAFETY: after a successful destroy the HAL calls the proc no more; reclaim both boxes.
         let ctx = unsafe { Box::from_raw(io as *mut IoCtx) };
+        // SAFETY: `ctx.shared` came from `Arc::into_raw` in `create_ioproc` and is released only here.
         drop(unsafe { Arc::from_raw(ctx.shared) });
         Ok(())
     }

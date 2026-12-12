@@ -88,8 +88,8 @@ fn message_string(message: XpcObject, key: &CStr) -> Option<String> {
     // SAFETY: `message` is a dictionary and `key` a C string; the returned
     // pointer is owned by the dictionary and copied before it can go away.
     let ptr = unsafe { xpc_dictionary_get_string(message, key.as_ptr()) };
-    // SAFETY: non-null NUL-terminated string (checked).
     (!ptr.is_null()).then(|| {
+        // SAFETY: non-null NUL-terminated string (checked), still owned by `message`.
         unsafe { CStr::from_ptr(ptr) }
             .to_string_lossy()
             .into_owned()

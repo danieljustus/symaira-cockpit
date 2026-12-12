@@ -23,6 +23,7 @@ pub fn read_network() -> Vec<NetworkInterfaceStatistics> {
         let link = !entry.ifa_addr.is_null()
             && !entry.ifa_data.is_null()
             && unsafe { (*entry.ifa_addr).sa_family } == libc::AF_LINK as libc::sa_family_t;
+        // SAFETY: getifaddrs gives every node a NUL-terminated `ifa_name`.
         if link && let Ok(name) = unsafe { CStr::from_ptr(entry.ifa_name) }.to_str() {
             // SAFETY: see above (AF_LINK).
             let data = unsafe { &*entry.ifa_data.cast::<libc::if_data>() };

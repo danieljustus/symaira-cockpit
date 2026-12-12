@@ -120,9 +120,10 @@ impl HapticBackend for MultitouchHaptics {
             return Err(HapticLevel::NoDevice);
         }
         let mut result = Err(HapticLevel::NoDevice);
-        // SAFETY: indices stay below the count; see above for lifetimes.
+        // SAFETY: `list` is a non-null CFArray (checked); see above for lifetimes.
         let count = unsafe { CFArrayGetCount(list) };
         for i in 0..count {
+            // SAFETY: `i` stays below the count of the live `list`.
             let device = unsafe { CFArrayGetValueAtIndex(list, i) };
             let mut id = 0u64;
             if (sym.get_device_id)(device, &mut id) != 0 {

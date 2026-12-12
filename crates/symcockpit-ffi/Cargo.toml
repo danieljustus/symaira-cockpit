@@ -19,6 +19,8 @@ unsafe_code = "deny"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
+# Every unsafe block states its invariant in a `// SAFETY:` comment.
+undocumented_unsafe_blocks = "warn"
 
 [dependencies]
 serde_json.workspace = true

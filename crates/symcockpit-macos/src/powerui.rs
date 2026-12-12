@@ -51,8 +51,8 @@ fn encoding_of(class: &AnyClass, selector: Sel) -> Option<String> {
     let ptr = unsafe {
         objc2::ffi::method_getTypeEncoding((method as *const objc2::runtime::Method).cast())
     };
-    // SAFETY: non-null NUL-terminated encoding string (checked) from the runtime.
     (!ptr.is_null()).then(|| {
+        // SAFETY: non-null NUL-terminated encoding string (checked) from the runtime.
         unsafe { CStr::from_ptr(ptr) }
             .to_string_lossy()
             .into_owned()

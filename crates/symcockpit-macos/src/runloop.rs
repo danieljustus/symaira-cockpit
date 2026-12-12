@@ -56,6 +56,7 @@ pub struct RunLoopWaker {
 // the owner keeps the waker alive for as long as any clone of the wake handle
 // exists (the agent holds both for the whole session).
 unsafe impl Send for RunLoopWaker {}
+// SAFETY: shared references only signal and wake the loop, which is thread-safe (see above).
 unsafe impl Sync for RunLoopWaker {}
 
 impl RunLoopWaker {
