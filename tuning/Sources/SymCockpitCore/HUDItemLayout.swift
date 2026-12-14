@@ -28,13 +28,15 @@ public struct HUDItemKind: Hashable, Sendable {
     public static let calendarWeek = HUDItemKind(rawValue: "calendarWeek")
     public static let keepAwake = HUDItemKind(rawValue: "keepAwake")
     public static let fanProfile = HUDItemKind(rawValue: "fanProfile")
+    /// The Symaira Vault session, with a switch to unlock and lock it.
+    public static let vault = HUDItemKind(rawValue: "vault")
 
     /// Everything the HUD knows how to draw, in the order the settings list
     /// them: the metrics first, because they are what people came for, then
     /// the machine's own state.
     public static var allCases: [HUDItemKind] {
         MetricIdentifier.allCases.map(HUDItemKind.metric)
-            + [.battery, .calendarWeek, .keepAwake, .fanProfile]
+            + [.battery, .calendarWeek, .keepAwake, .vault, .fanProfile]
     }
 
     public var displayName: String {
@@ -43,6 +45,7 @@ public struct HUDItemKind: Hashable, Sendable {
         case .battery: return L("Battery")
         case .calendarWeek: return L("Calendar week")
         case .keepAwake: return L("Keep awake")
+        case .vault: return L("Vault")
         case .fanProfile: return L("Fan profile")
         default: return rawValue
         }
@@ -55,6 +58,7 @@ public struct HUDItemKind: Hashable, Sendable {
         case .battery: return "battery.100"
         case .calendarWeek: return "calendar"
         case .keepAwake: return "cup.and.saucer"
+        case .vault: return "lock"
         case .fanProfile: return "fan"
         default: return "circle"
         }
@@ -159,6 +163,9 @@ public struct HUDItemLayout: Equatable, Sendable {
         .battery: HUDItemPlacement(isEnabled: true, side: .right, stage: .expanded),
         .calendarWeek: HUDItemPlacement(isEnabled: false, side: .left, stage: .expanded),
         .keepAwake: HUDItemPlacement(isEnabled: true, side: .left, stage: .expanded),
+        // Card only: a switch has no place on a shoulder. Without `symvault`
+        // installed the row is simply absent (see `HUDItemResolver`).
+        .vault: HUDItemPlacement(isEnabled: true, side: .left, stage: .expanded),
         .fanProfile: HUDItemPlacement(isEnabled: true, side: .right, stage: .expanded),
     ])
 

@@ -35,6 +35,13 @@ final class TuneViewModel {
     private(set) var metricRows: [MetricRowData] = []
     private(set) var overrides = ActiveOverrides()
     private(set) var keepAwake: KeepAwakeSession = .inactive
+    /// The Symaira Vault session; `nil` until read, and for good when `symvault`
+    /// is not installed (the agent then ends the subscription as unsupported).
+    private(set) var vault: VaultSession?
+    /// A vault switch in flight (the Touch ID sheet may be up), and why the
+    /// last one failed.
+    var vaultBusy = false
+    var vaultFailure: String?
 
     /// Which of the three fan-control positions is selected, and whether a
     /// privileged governor is actually enforcing it. The two are read
@@ -119,7 +126,10 @@ final class TuneViewModel {
     /// Presentation only: rolling samples of what the agent reported.
     private let history = MetricsHistoryService(capacity: 120)
 
-    private static let detailTopics = ["status", "brightness.get", "awake.status", "fan.status"]
+    private static let detailTopics = ["status", "brightness.get", "awake.status", "fan.status", "vault.status"]
+    /// Topics that need no refresh at the metrics cadence: each `vault.status`
+    /// sample starts `symvault`, and its countdown is shown in minutes.
+    private static let slowTopicIntervalsMs = ["vault.status": 30_000]
     private static let primingOwner = "tune.priming"
     private static let detailOwner = "tune.detail"
 
@@ -208,7 +218,7 @@ final class TuneViewModel {
 
     private func subscribeDetail() {
         let interval = max(Int(preferences.metricsRefreshInterval * 1000), Int(TuneConfig.minimumRefreshInterval * 1000))
-        detailTokens = Self.detailTopics.map { subscription($0, visibleMs: interval) }
+        detailTokens = Self.detailTopics.map { subscription($0, visibleMs: Self.slowTopicIntervalsMs[$0] ?? interval) }
     }
 
     private func unsubscribeDetail() {
@@ -287,6 +297,8 @@ final class TuneViewModel {
                 set(\.builtinBrightness, try AgentDecoding.decode(BrightnessReadback.self, from: json).brightness)
             case "awake.status":
                 set(\.keepAwake, try AgentDecoding.decode(KeepAwakeSession.self, from: json))
+            case "vault.status":
+                set(\.vault, try AgentDecoding.decode(VaultSession.self, from: json))
             case "fan.status":
                 let status = try AgentDecoding.decode(FanStatus.self, from: json)
                 set(\.fanProfile, status.profile)
@@ -302,6 +314,11 @@ final class TuneViewModel {
         } catch {
             reading(command, failed: L("the answer to %@ could not be read: %@", command, error.localizedDescription))
         }
+    }
+
+    /// The status a `vault.unlock` / `vault.lock` answered with.
+    func applyVaultStatus(_ json: AgentJSON) {
+        apply("vault.status", json, scheduled: false)
     }
 
     private func set<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<TuneViewModel, Value>, _ value: Value) {
@@ -326,6 +343,7 @@ final class TuneViewModel {
         displays = []
         overrides = ActiveOverrides()
         keepAwake = .inactive
+        vault = nil
         fanProfile = .system
         fanGovernorRunning = false
         fanSoftwareOverride = false

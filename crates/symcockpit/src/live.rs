@@ -588,6 +588,7 @@ pub fn ports() -> Ports {
             haptic: Rc::new(MultitouchHaptics),
             sound: Rc::new(AfplaySound::default()),
         },
+        vault: Rc::new(crate::platform::SymvaultCli),
     }
 }
 

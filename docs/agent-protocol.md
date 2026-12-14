@@ -148,7 +148,9 @@ the BLE session. The agent hosts them (`host/`); a one-shot `symcockpit …` and
 
 Added topics (cheap, memory or two small files, no content): `audio.devices`,
 `audio.default.get`, `midi.devices`, `audio.mixer.status`, `clipboard.status`,
-`input.status`, `input.haptics.status`, `ble.session`. Deliberately **not**
+`input.status`, `input.haptics.status`, `ble.session`, `vault.status` (one
+`symvault unlock --check`, never prompts; the app samples it every 30 s while
+the HUD card or panel is open). Deliberately **not**
 topics: `storage.health` (SMART), `storage.speedtest`, `storage.space` (walks
 volumes), `bt.devices` and `ble.scan` (radio), `ai-usage` (network). Only these
 status views of human-only areas are subscribable; no command that changes

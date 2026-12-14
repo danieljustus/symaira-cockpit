@@ -183,6 +183,7 @@ fn world_with_ble_authorization(authorization: Option<BleAuthorization>) -> Worl
             haptic: Rc::new(FakeHaptic::new(HapticLevel::Available)),
             sound: Rc::new(FakeSound::default()),
         },
+        vault: Rc::new(symcockpit_testkit::vault::FakeVault::new(false, 0)),
     };
     register(&mut app.handlers, Rc::new(ports));
 

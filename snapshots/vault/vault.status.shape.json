@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "expires_in_s": {
+      "type": "null"
+    },
+    "idle_lock": {
+      "type": "null"
+    },
+    "message": {
+      "type": "null"
+    },
+    "unlocked": {
+      "type": "boolean"
+    }
+  },
+  "type": "object"
+}

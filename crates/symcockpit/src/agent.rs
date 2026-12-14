@@ -64,7 +64,7 @@ const NOT_CALLABLE: [&str; 5] = ["serve", "help", "version", "ai-usage.serve", "
 /// `ble.scan` (keeps the radio scanning), `ble.read` / `ble.services` (talk to a peripheral),
 /// `ai-usage` (runs `symbrain`), and everything with a required argument. The app asks for those
 /// when the user opens the view or presses the button.
-const SUBSCRIBABLE: [&str; 18] = [
+const SUBSCRIBABLE: [&str; 19] = [
     "sensors",
     "battery",
     "displays",
@@ -87,6 +87,8 @@ const SUBSCRIBABLE: [&str; 18] = [
     "input.haptics.status",
     // The BLE session's connections, subscriptions and log position: memory only.
     "ble.session",
+    // One `symvault unlock --check` (about 40 ms, never prompts).
+    "vault.status",
 ];
 
 /// Risky area commands plan themselves: their handler only records a plan

@@ -45,6 +45,8 @@ struct HUDDockView: View {
     /// can hand it straight to `HUDDockLayout.nearestDock(to:on:)`.
     let onDragChanged: (CGPoint) -> Void
     let onDragEnded: (CGPoint) -> Void
+    /// A switch in the card was flipped (keep awake, the vault).
+    var toggleItem: @MainActor (HUDItemKind, Bool) -> Void = { _, _ in }
 
     /// What the drag is doing to the HUD's position and shape.
     ///
@@ -178,7 +180,8 @@ struct HUDDockView: View {
                     onToggle: onToggle,
                     liquid: liquid,
                     pull: drag.contact,
-                    point: point
+                    point: point,
+                    toggleItem: toggleItem
                 )
             } else {
                 edge
@@ -348,7 +351,7 @@ struct HUDDockView: View {
                 ScrollView {
                     VStack(spacing: SymairaSpacing.xSmall) {
                         ForEach(left + right) { item in
-                            HUDCardRow(item: item)
+                            HUDCardRow(item: item, onToggle: { toggleItem(item.kind, $0) })
                         }
                     }
                 }

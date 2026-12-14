@@ -105,11 +105,15 @@ final class AgentViewModelTests: XCTestCase {
         XCTAssertEqual(model.fanProfile, .system)
         XCTAssertFalse(model.keepAwake.active)
         XCTAssertEqual(model.builtinBrightness, 0.5)
-        XCTAssertEqual(Set(subscribed()), ["metrics", "status", "brightness.get", "awake.status", "fan.status"])
+        XCTAssertEqual(
+            Set(subscribed()), ["metrics", "status", "brightness.get", "awake.status", "fan.status", "vault.status"]
+        )
+        await waitFor("the vault status") { model.vault != nil }
+        XCTAssertEqual(model.vault?.unlocked, false)
 
         model.setDetailVisible(false)
         await session.settled()
-        XCTAssertEqual(requests("unsubscribe").count, 4, "closing the panel ends its four subscriptions, not the menu-bar metrics")
+        XCTAssertEqual(requests("unsubscribe").count, 5, "closing the panel ends its five subscriptions, not the menu-bar metrics")
         // The agent hears about the views: slowed down once the priming ended, speeding up and down with the panel.
         let visibility = requests("set_visibility").compactMap { $0["visible"] as? Bool }
         XCTAssertEqual(visibility, [false, true, false])
@@ -200,6 +204,43 @@ final class AgentViewModelTests: XCTestCase {
         await waitFor("keep awake") { model.keepAwake.active }
         let sent = requests("call").first { ($0["command"] as? String) == "awake" }
         XCTAssertEqual((sent?["params"] as? [String: Any])?["duration_seconds"] as? Double, 900)
+    }
+
+    func testTheHUDSwitchesDriveKeepAwakeAndTheVault() async {
+        let session = makeSession()
+        let model = makeModel(session)
+        defer { model.stop(); session.stop() }
+        model.start()
+        await session.start()
+        model.setDetailVisible(true)
+        await waitFor("the vault status") { model.vault != nil }
+
+        // Keep awake: an open-ended session, no duration from the panel's picker.
+        await model.setHUDItem(.keepAwake, on: true)
+        await waitFor("keep awake") { model.keepAwake.active }
+        let awake = requests("call").first { ($0["command"] as? String) == "awake" }
+        XCTAssertEqual((awake?["params"] as? [String: Any])?["enabled"] as? Bool, true)
+        XCTAssertNil((awake?["params"] as? [String: Any])?["duration_seconds"])
+        XCTAssertEqual(HUDItemResolver.value(for: .keepAwake, model: model)?.toggle, true)
+
+        // The vault: the switch shows what the agent answered, with the time left.
+        var row = HUDItemResolver.value(for: .vault, model: model)
+        XCTAssertEqual(row?.toggle, false)
+        XCTAssertEqual(row?.value, L("Locked"))
+        await model.setHUDItem(.vault, on: true)
+        XCTAssertEqual(model.vault, VaultSession(unlocked: true, expiresInS: 28800))
+        XCTAssertFalse(model.vaultBusy)
+        row = HUDItemResolver.value(for: .vault, model: model)
+        XCTAssertEqual(row?.toggle, true)
+        XCTAssertEqual(row?.value, L("%d h %d min", 8, 0))
+
+        await model.setHUDItem(.vault, on: false)
+        XCTAssertEqual(model.vault?.unlocked, false)
+        XCTAssertNil(model.vault?.expiresInS)
+        XCTAssertEqual(
+            requests("call").compactMap { $0["command"] as? String }.filter { $0 == "vault.unlock" || $0 == "vault.lock" },
+            ["vault.unlock", "vault.lock"]
+        )
     }
 
     func testAFanChangeIsPlannedFirstAndOnlyAppliedWhenTheUserConfirms() async {

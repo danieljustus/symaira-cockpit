@@ -35,6 +35,7 @@ use symcockpit_testkit::storage_clean::{FakeApps, FakeRemover};
 use symcockpit_testkit::storage_health::{
     FakeNvme, FakeSpeedHost, FakeTree, nvme_device, smart_page,
 };
+use symcockpit_testkit::vault::FakeVault;
 
 const SVC: &str = "180F";
 const CHR: &str = "2A19";
@@ -61,6 +62,7 @@ struct World {
     central: Rc<FakeCentral>,
     settings: Rc<MemorySettings>,
     sleeps: Rc<RefCell<u32>>,
+    vault: Rc<FakeVault>,
 }
 
 impl World {
@@ -177,6 +179,7 @@ fn world() -> World {
         device,
     ));
     let settings = Rc::new(MemorySettings::default());
+    let vault = Rc::new(FakeVault::new(false, 28_800));
     let sleeps = Rc::new(RefCell::new(0));
     let (central_handle, settings_handle, sleep_count) =
         (central.clone(), settings.clone(), sleeps.clone());
@@ -219,6 +222,7 @@ fn world() -> World {
             haptic: Rc::new(FakeHaptic::new(HapticLevel::Available)),
             sound: Rc::new(FakeSound::default()),
         },
+        vault: vault.clone(),
     };
     register(&mut app.handlers, Rc::new(ports));
     World {
@@ -230,6 +234,7 @@ fn world() -> World {
         central,
         settings,
         sleeps,
+        vault,
     }
 }
 
@@ -636,6 +641,46 @@ fn input_is_cli_only_and_never_an_mcp_tool() {
         }
     }
     assert_eq!(w.call("input_status", json!({}))["error"]["code"], -32603);
+}
+
+// ----------------------------------------------------------------- vault
+
+#[test]
+fn the_vault_switch_is_cli_only_and_reports_the_time_left() {
+    let w = world();
+    let status = w.json(&["vault", "status"]);
+    assert_eq!(status["unlocked"], false);
+    symcockpit_testkit::snapshot::check("vault", "vault.status", &status);
+    let unlocked = w.json(&["vault", "unlock"]);
+    assert_eq!(unlocked["unlocked"], true);
+    assert_eq!(unlocked["expires_in_s"], 28_800);
+    symcockpit_testkit::snapshot::check("vault", "vault.unlock", &unlocked);
+    let locked = w.json(&["vault", "lock"]);
+    assert_eq!(locked["unlocked"], false);
+    symcockpit_testkit::snapshot::check("vault", "vault.lock", &locked);
+    assert_eq!(
+        *w.vault.calls.borrow(),
+        [
+            "unlock --check --json",
+            "unlock",
+            "unlock --check --json",
+            "lock",
+            "unlock --check --json"
+        ]
+    );
+    let list = w.mcp_mode(
+        "full",
+        json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+    );
+    for tool in list["result"]["tools"].as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        assert!(
+            !name.contains("vault") && !name.contains("unlock"),
+            "{name}"
+        );
+    }
+    assert_eq!(w.call("vault_unlock", json!({}))["error"]["code"], -32603);
+    assert!(!w.vault.unlocked.get(), "MCP must not reach symvault");
 }
 
 // ----------------------------------------------------------------- routing

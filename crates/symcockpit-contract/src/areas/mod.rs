@@ -10,6 +10,7 @@ pub mod input;
 pub mod processes;
 pub mod storage_clean;
 pub mod storage_health;
+pub mod vault;
 
 use crate::CommandSpec;
 
@@ -23,6 +24,7 @@ pub fn all() -> Vec<CommandSpec> {
         input::specs(),
         processes::specs(),
         clipboard::specs(),
+        vault::specs(),
     ]
     .concat()
 }

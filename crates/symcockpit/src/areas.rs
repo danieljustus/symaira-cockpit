@@ -46,6 +46,7 @@ use symcockpit_core::storage::speedtest::{
     Limits, SpeedHost, SpeedtestParams, render_speedtest, speedtest_json,
 };
 use symcockpit_core::storage::uninstall::{Apps, plan_uninstall_app_json};
+use symcockpit_core::vault::{VaultCli, lock_json, status_json, unlock_json};
 
 use crate::app::{AreaInput, Context, Handlers, Output, Params, Request};
 
@@ -94,6 +95,8 @@ pub struct Ports {
     pub paired: Rc<dyn PairedDevices>,
     pub central: Opened<Box<dyn BleCentral>>,
     pub input: InputKit,
+    /// The installed `symvault` CLI.
+    pub vault: Rc<dyn VaultCli>,
 }
 
 type Run = fn(&Ports, &Context, &Request) -> Result<Output, Error>;
@@ -107,6 +110,7 @@ fn handler_for(name: &str) -> Option<Run> {
         "input" => input,
         "processes" => kill,
         "clipboard" => clipboard,
+        "vault" => vault,
         _ => return None,
     })
 }
@@ -818,6 +822,22 @@ fn clipboard(_ports: &Ports, ctx: &Context, req: &Request) -> Result<Output, Err
         "clipboard.pause" => clipboard_pause_json(&settings)?,
         "clipboard.resume" => clipboard_resume_json(&settings)?,
         "clipboard.clear" => clipboard_clear_json(&open)?,
+        other => return Err(Error::Failed(format!("{other}: no handler"))),
+    };
+    Ok(Output::Json(value))
+}
+
+// --------------------------------------------------------------------- vault
+
+/// The Symaira Vault session (human only, no MCP tool): Cockpit runs the
+/// installed `symvault`, which owns the Touch ID prompt and the auto-lock.
+fn vault(ports: &Ports, ctx: &Context, req: &Request) -> Result<Output, Error> {
+    args_of(req)?;
+    let cli = &*ports.vault;
+    let value = match req.command {
+        "vault.status" => status_json(cli, ctx.env)?,
+        "vault.unlock" => unlock_json(cli, ctx.env)?,
+        "vault.lock" => lock_json(cli, ctx.env)?,
         other => return Err(Error::Failed(format!("{other}: no handler"))),
     };
     Ok(Output::Json(value))

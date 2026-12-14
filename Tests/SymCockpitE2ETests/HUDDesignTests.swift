@@ -152,10 +152,13 @@ final class HUDDesignTests: XCTestCase {
         let values: [HUDItemKind: String] = [
             .metric(.cpu): "24 %", .metric(.memory): "62 %", .metric(.disk): "48 %",
             .metric(.network): "2 MB/s", .battery: "76 %", .calendarWeek: "W 42",
-            .keepAwake: "Sleep allowed", .fanProfile: "Balanced (idle)"
+            .keepAwake: "Sleep allowed", .vault: "7 h 12 min", .fanProfile: "Balanced (idle)"
         ]
+        // Both switch rows, one off and one on.
+        let switches: [HUDItemKind: Bool] = [.keepAwake: false, .vault: true]
         return HUDItemValue(kind: kind, title: kind.displayName, value: values[kind] ?? "12 %",
-                            symbolName: kind.symbolName, isActive: kind == .battery)
+                            symbolName: kind.symbolName, isActive: kind == .battery || switches[kind] == true,
+                            toggle: switches[kind], valueRestatesSwitch: kind == .keepAwake)
     }
 }
 

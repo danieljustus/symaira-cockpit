@@ -48,11 +48,16 @@ if ($ENV{FAKE_AGENT_FIXTURES}) {
     open(my $fh, '<', $ENV{FAKE_AGENT_FIXTURES}) or die "fixtures: $!";
     local $/; $data = $json->decode(<$fh>); close $fh;
 }
-my @topics = qw(metrics status brightness.get awake.status fan.status processes clipboard.status);
+my @topics = qw(metrics status brightness.get awake.status fan.status processes clipboard.status vault.status);
 my %risky = ('fan.profile' => 'profile', 'fan.target' => 'target', 'battery-limit.set' => 'percent', 'battery-limit.clear' => 'none');
 my @reversible = qw(brightness.set warmth.set dim.set extbright.set awake profile.load profile.save profile.delete);
 my @reads = (@topics, 'ai-usage', 'history', 'profile.list');
 my @host_methods = qw(services clipboard.list clipboard.read clipboard.copy clipboard.delete clipboard.settings clipboard.configure);
+
+# The Symaira Vault session (`vault.status`): synthetic, not part of the
+# scrubbed capture in agent-fixtures.json. Locked until `vault.unlock`.
+$data->{'vault.status'} //= { unlocked => JSON::PP::false, expires_in_s => undef, idle_lock => undef,
+    message => "no active session" };
 
 # The hosted clipboard history, kept in memory.
 my $clip = $data->{'__clipboard'} // {};
@@ -186,6 +191,12 @@ while (my $line = <STDIN>) {
             $data->{'awake.status'}{active} = $args->{enabled};
             $data->{'awake.status'}{prevent_display_sleep} = $args->{prevent_display_sleep} // JSON::PP::false;
             reply($id, { status => "ok", command => $c, risk => "reversible", output => { applied => JSON::PP::true } });
+        } elsif ($c eq 'vault.unlock' || $c eq 'vault.lock') {
+            my $open = $c eq 'vault.unlock';
+            $data->{'vault.status'} = { unlocked => $open ? JSON::PP::true : JSON::PP::false,
+                expires_in_s => $open ? 28800 : undef, idle_lock => $open ? "none" : undef,
+                message => $open ? undef : "no active session" };
+            reply($id, { status => "ok", command => $c, risk => "human_only", output => $data->{'vault.status'} });
         } elsif ($c eq 'profile.save' || $c eq 'profile.delete') {
             my @kept = grep { $_->{name} ne $args->{name} } @{ $data->{'profile.list'}{profiles} // [] };
             push @kept, { name => $args->{name}, brightness => $data->{'brightness.get'}{brightness}, createdAt => 785000000.5, updatedAt => 785000100 } if $c eq 'profile.save';

@@ -73,6 +73,7 @@ private final class HUDStageHostingView: NSHostingView<HUDDockView> {
 final class HUDDockController: NSObject {
     private let resolveItems: ([HUDItemKind]) -> [HUDItemValue]
     private let onDetailVisibility: (Bool) -> Void
+    private let toggleItem: @MainActor (HUDItemKind, Bool) -> Void
     let dockPreferences: HUDDockPreferences
     let itemPreferences: HUDItemPreferences
 
@@ -127,7 +128,8 @@ final class HUDDockController: NSObject {
             dockPreferences: dockPreferences,
             itemPreferences: itemPreferences,
             resolveItems: { [model] in HUDItemResolver.values(for: $0, model: model) },
-            onDetailVisibility: { [model] in model.setDetailVisible($0) }
+            onDetailVisibility: { [model] in model.setDetailVisible($0) },
+            toggleItem: { [model] kind, on in Task { await model.setHUDItem(kind, on: on) } }
         )
     }
 
@@ -137,10 +139,12 @@ final class HUDDockController: NSObject {
         dockPreferences: HUDDockPreferences,
         itemPreferences: HUDItemPreferences,
         resolveItems: @escaping ([HUDItemKind]) -> [HUDItemValue],
-        onDetailVisibility: @escaping (Bool) -> Void
+        onDetailVisibility: @escaping (Bool) -> Void,
+        toggleItem: @escaping @MainActor (HUDItemKind, Bool) -> Void = { _, _ in }
     ) {
         self.resolveItems = resolveItems
         self.onDetailVisibility = onDetailVisibility
+        self.toggleItem = toggleItem
         self.dockPreferences = dockPreferences
         self.itemPreferences = itemPreferences
         super.init()
@@ -258,7 +262,8 @@ final class HUDDockController: NSObject {
             openCockpitTitle: openCockpitTitle,
             onToggle: { [weak self] in self?.toggleExpanded() },
             onDragChanged: { [weak self] point in self?.dragChanged(to: point) },
-            onDragEnded: { [weak self] point in self?.dragEnded(at: point) }
+            onDragEnded: { [weak self] point in self?.dragEnded(at: point) },
+            toggleItem: toggleItem
         )
     }
 

@@ -46,6 +46,43 @@ extension TuneViewModel {
         return await run("awake", params)
     }
 
+    // MARK: - HUD switches
+
+    /// A switch in the HUD card. Keep awake starts an open-ended session and
+    /// keeps the last display-sleep choice; duration presets stay in the panel.
+    func setHUDItem(_ kind: HUDItemKind, on: Bool) async {
+        switch kind {
+        case .keepAwake:
+            _ = await setKeepAwake(on, preventDisplaySleep: keepAwake.preventDisplaySleep, duration: nil)
+        case .vault:
+            await setVaultUnlocked(on)
+        default:
+            return
+        }
+    }
+
+    /// `vault.unlock` waits while Vault shows its Touch ID sheet, so it gets
+    /// the agent's own 120 s budget plus a margin instead of the 30 s default.
+    /// ponytail: the agent serves one request at a time, so the HUD readouts
+    /// pause while the sheet is up; upgrade once agent samplers run on threads.
+    func setVaultUnlocked(_ unlocked: Bool) async {
+        guard !vaultBusy else { return }
+        vaultFailure = nil
+        vaultBusy = true
+        defer { vaultBusy = false }
+        let outcome = await session.perform(unlocked ? "vault.unlock" : "vault.lock", timeout: unlocked ? 130 : nil)
+        switch outcome {
+        case .done(let json):
+            applyVaultStatus(json)
+        case .failed(let message, _):
+            vaultFailure = SecretRedactor.redact(message)
+            refreshNow()
+        case .needsConfirmation:
+            // human_only commands never plan; nothing to confirm.
+            refreshNow()
+        }
+    }
+
     // MARK: - Fans (risky: plan first)
 
     func requestFanProfile(_ profile: FanProfile) async {

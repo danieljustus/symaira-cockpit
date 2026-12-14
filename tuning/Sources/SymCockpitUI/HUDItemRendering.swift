@@ -19,6 +19,15 @@ struct HUDItemValue: Identifiable, Equatable {
     /// Whether this item is currently *doing* something, as opposed to merely
     /// reporting. Drives the accent: an idle fan profile is not worth gold.
     let isActive: Bool
+    /// The state of the row's switch, for the items the card can change
+    /// directly (keep awake, the vault). `nil`: a readout, no switch.
+    var toggle: Bool?
+    /// A switch whose action is still running; drawn disabled.
+    var isBusy = false
+    /// The value only restates the switch (`Awake` / `Sleep allowed`), so the
+    /// card leaves it out and gives the width to the title; VoiceOver and the
+    /// compact shoulders still read it.
+    var valueRestatesSwitch = false
 
     var id: String { kind.rawValue }
 }
@@ -88,7 +97,31 @@ enum HUDItemResolver {
                 title: L("Keep awake"),
                 value: active ? L("Awake") : L("Sleep allowed"),
                 symbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer",
-                isActive: active
+                isActive: active,
+                toggle: active,
+                valueRestatesSwitch: true
+            )
+
+        case .vault:
+            // No `symvault` (or no answer yet): no row, rather than a switch
+            // that cannot do anything.
+            guard let vault = model.vault else { return nil }
+            let value: String
+            if model.vaultBusy {
+                value = vault.unlocked ? L("Locking…") : L("Touch ID…")
+            } else if vault.unlocked {
+                value = vault.remainingText ?? L("Unlocked")
+            } else {
+                value = model.vaultFailure == nil ? L("Locked") : L("Unlock failed")
+            }
+            return HUDItemValue(
+                kind: kind,
+                title: L("Vault"),
+                value: value,
+                symbolName: vault.unlocked ? "lock.open.fill" : "lock.fill",
+                isActive: vault.unlocked,
+                toggle: vault.unlocked,
+                isBusy: model.vaultBusy
             )
 
         case .fanProfile:

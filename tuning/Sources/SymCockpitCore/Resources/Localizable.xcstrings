@@ -601,6 +601,16 @@
         }
       }
     },
+    "%d h %d min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Std. %d Min."
+          }
+        }
+      }
+    },
     "%d items · %@": {
       "localizations": {
         "de": {
@@ -627,6 +637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d Mitglieder"
+          }
+        }
+      }
+    },
+    "%d min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Min."
           }
         }
       }
@@ -927,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "8 Stunden"
+          }
+        }
+      }
+    },
+    "< 1 min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "< 1 Min."
           }
         }
       }
@@ -5507,6 +5537,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daten von diesem Rechner lassen sich keinem Konto zuordnen und sind keine Kontobelastung. Cloud-Kontingente und Guthaben sind ausgeschlossen."
+          }
+        }
+      }
+    },
+    "Locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt"
+          }
+        }
+      }
+    },
+    "Locking…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesperrt…"
           }
         }
       }
@@ -11231,6 +11281,16 @@
         }
       }
     },
+    "Touch ID…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID…"
+          }
+        }
+      }
+    },
     "Track AI subscription usage per provider. Symbrain owns provider discovery, auth status, and credential resolution; API keys entered here are stored in SymVault, never in config.toml or cockpit's Keychain.": {
       "localizations": {
         "de": {
@@ -11417,6 +11477,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unbekannt"
+          }
+        }
+      }
+    },
+    "Unlock failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperrt"
           }
         }
       }
@@ -11697,6 +11777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wert"
+          }
+        }
+      }
+    },
+    "Vault": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault"
           }
         }
       }

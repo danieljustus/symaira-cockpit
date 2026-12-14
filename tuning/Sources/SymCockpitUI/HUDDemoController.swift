@@ -68,12 +68,15 @@ public final class HUDDemoController: NSObject, NSWindowDelegate {
         let values: [HUDItemKind: String] = [
             .metric(.cpu): "24 %", .metric(.memory): "62 %", .metric(.disk): "48 %",
             .metric(.network): "2 MB/s", .metric(.gpu): "31 %", .battery: "76 %", .calendarWeek: "W 42",
-            .keepAwake: "Sleep allowed", .fanProfile: "Balanced (idle)"
+            .keepAwake: "Sleep allowed", .vault: "7 h 12 min", .fanProfile: "Balanced (idle)"
         ]
+        // The two switch rows, drawn in both states; the demo has no agent behind them.
+        let switches: [HUDItemKind: Bool] = [.keepAwake: false, .vault: true]
         return kinds.compactMap { kind in
             guard let value = values[kind] else { return nil }
             return HUDItemValue(kind: kind, title: kind.displayName, value: value,
-                                symbolName: kind.symbolName, isActive: kind == .battery)
+                                symbolName: kind.symbolName, isActive: kind == .battery || switches[kind] == true,
+                                toggle: switches[kind], valueRestatesSwitch: kind == .keepAwake)
         }
     }
 }

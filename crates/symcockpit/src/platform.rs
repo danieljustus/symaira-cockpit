@@ -150,6 +150,27 @@ impl UsageRunner for SymbrainRunner {
     }
 }
 
+/// Runs the installed `symvault` without a shell, with a deadline and a
+/// bounded output; the environment is already reduced by the caller.
+pub struct SymvaultCli;
+
+impl symcockpit_core::vault::VaultCli for SymvaultCli {
+    fn run(
+        &self,
+        args: &[&str],
+        env: &BTreeMap<String, String>,
+        timeout: Duration,
+    ) -> Result<CommandOutput, symcockpit_core::vault::VaultCliError> {
+        use symcockpit_core::vault::VaultCliError;
+        let path = resolve_executable("symvault", env).ok_or(VaultCliError::Missing)?;
+        let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+        run_bounded(&path, &args, env, timeout).map_err(|failure| match failure {
+            RunFailure::Launch(reason) => VaultCliError::Launch(reason),
+            RunFailure::TimedOut => VaultCliError::TimedOut,
+        })
+    }
+}
+
 /// The GUI's persisted selection: the first of its preference domains that holds the key
 /// (`AIUsageEnabledProviders.loadPersisted`); nothing enabled when none does.
 pub fn enabled_ai_providers() -> std::collections::BTreeSet<String> {

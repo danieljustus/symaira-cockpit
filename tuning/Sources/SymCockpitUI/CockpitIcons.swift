@@ -40,6 +40,8 @@ enum CockpitIcon {
         case "exclamationmark.circle", "exclamationmark.triangle": .warning
         case "exclamationmark.octagon": .error
         case "clock.badge.xmark", "cup.and.saucer", "cup.and.saucer.fill": .time
+        case "lock", "lock.fill": .lock
+        case "lock.open", "lock.open.fill": .unlock
         case "arrow.up.circle.fill": .download
         case "arrow.clockwise": .refresh
         case "arrow.up", "chevron.up": .collapse

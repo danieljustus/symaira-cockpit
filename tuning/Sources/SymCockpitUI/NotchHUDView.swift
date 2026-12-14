@@ -47,6 +47,8 @@ struct NotchHUDView: View {
     var liquid: HUDLiquidState = .resting
     var pull: CGSize = .zero
     var point: CGFloat = 0
+    /// A switch in the card was flipped (keep awake, the vault).
+    var toggleItem: @MainActor (HUDItemKind, Bool) -> Void = { _, _ in }
 
     private var isExpanded: Bool { presentation == .expanded }
 
@@ -223,7 +225,7 @@ struct NotchHUDView: View {
                 HUDEmptyState(hasEnabledItems: itemLayout.hasItems(at: .expanded))
             } else {
                 ScrollView {
-                    HUDCardColumns(left: left, right: right)
+                    HUDCardColumns(left: left, right: right, toggleItem: toggleItem)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }

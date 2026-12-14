@@ -89,14 +89,38 @@ struct HUDStackedItem: View, Equatable {
     }
 }
 
-/// One item as a row in the expanded card: icon, name, value pushed right.
+/// One item as a row in the expanded card: icon, name, value pushed right,
+/// and a switch for the items the card can change directly.
 @MainActor
 struct HUDCardRow: View {
     let item: HUDItemValue
+    /// Called with the new state when the row has a switch
+    /// (``HUDItemValue/toggle``); without it the row is a plain readout.
+    var onToggle: (@MainActor (Bool) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        HStack(spacing: SymairaSpacing.xSmall) {
+            readout
+            if let isOn = item.toggle, let onToggle {
+                // The switch only reports intent; the value next to it comes
+                // back from the agent, so it never claims a state that failed.
+                Toggle(item.title, isOn: Binding(get: { isOn }, set: onToggle))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .tint(SymairaTokens.selected)
+                    .disabled(item.isBusy)
+                    .accessibilityValue(item.value)
+                    .accessibilityIdentifier("hud-toggle-\(item.kind.rawValue)")
+            }
+        }
+        .frame(height: HUDDockLayout.expandedRowHeight - SymairaSpacing.xSmall)
+    }
+
+    /// Combined for VoiceOver; a switch beside it stays its own control.
+    private var readout: some View {
         HStack(spacing: SymairaSpacing.xSmall) {
             SymairaIconView(symbol: item.symbolName, size: 16)
                 .frame(width: 16)
@@ -106,15 +130,18 @@ struct HUDCardRow: View {
                 .symairaText(.callout)
                 .lineLimit(1)
             Spacer(minLength: SymairaSpacing.xSmall)
-            Text(item.value)
-                .font(SymairaTypography.label.monospacedDigit())
-                .foregroundStyle(item.isActive
-                    ? SymairaTheme.selected(for: colorScheme) : SymairaTheme.foregroundPrimary(for: colorScheme))
-                .lineLimit(1)
-                .contentTransition(.numericText())
-                .animation(reduceMotion ? nil : HUDMotion.value, value: item.value)
+            if !(item.valueRestatesSwitch && item.toggle != nil) {
+                Text(item.value)
+                    .font(SymairaTypography.label.monospacedDigit())
+                    .foregroundStyle(item.isActive
+                        ? SymairaTheme.selected(for: colorScheme) : SymairaTheme.foregroundPrimary(for: colorScheme))
+                    .lineLimit(1)
+                    // A switch takes width from the value; shrink before clipping.
+                    .minimumScaleFactor(item.toggle == nil ? 1 : 0.8)
+                    .contentTransition(.numericText())
+                    .animation(reduceMotion ? nil : HUDMotion.value, value: item.value)
+            }
         }
-        .frame(height: HUDDockLayout.expandedRowHeight - SymairaSpacing.xSmall)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(item.title) \(item.value)")
     }
@@ -153,6 +180,8 @@ struct HUDCardActions: View {
 struct HUDCardColumns: View {
     let left: [HUDItemValue]
     let right: [HUDItemValue]
+    /// A row's switch was flipped: the item and its requested state.
+    var toggleItem: @MainActor (HUDItemKind, Bool) -> Void = { _, _ in }
 
     var body: some View {
         HStack(alignment: .top, spacing: SymairaSpacing.large) {
@@ -168,7 +197,7 @@ struct HUDCardColumns: View {
     private func column(_ items: [HUDItemValue]) -> some View {
         VStack(spacing: 4) {
             ForEach(items) { item in
-                HUDCardRow(item: item)
+                HUDCardRow(item: item, onToggle: { toggleItem(item.kind, $0) })
                     .transition(.opacity)
             }
         }

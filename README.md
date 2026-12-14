@@ -319,6 +319,15 @@ grows a neck and pinches off. Let go before that and it settles back into the
 notch; a flick carries it off early, and it springs back if you let go near
 nothing.
 
+Two rows of the opened card are switches. **Keep awake** starts or ends an
+open-ended session (durations stay in the panel). **Vault** unlocks or locks
+[Symaira Vault](https://github.com/danieljustus/symaira-vault) through the
+installed `symvault` (`symcockpit vault status|unlock|lock`): unlocking shows
+Vault's own Touch ID sheet, and the row counts down the time until Vault locks
+again on its own. Without `symvault` the row is not shown; a `symvault` that
+cannot report the remaining time shows "Unlocked" instead of a guess. Neither
+switch is an MCP tool.
+
 **HUD content** below it decides what is on the HUD: per readout, whether it
 appears, which side it sits on, and how far the HUD has to be open before it
 does. It applies as you change it. The menu bar is the default, the choice explains itself instead

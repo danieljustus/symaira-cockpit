@@ -184,7 +184,7 @@ final class HUDItemLayoutTests: XCTestCase {
     }
 
     func testNonMetricItemsCarryNoMetricAndNeedNoSampler() {
-        for kind in [HUDItemKind.battery, .calendarWeek, .keepAwake, .fanProfile] {
+        for kind in [HUDItemKind.battery, .calendarWeek, .keepAwake, .vault, .fanProfile] {
             XCTAssertNil(kind.metric)
             XCTAssertFalse(kind.requiresMonitoring)
             XCTAssertFalse(kind.displayName.isEmpty)

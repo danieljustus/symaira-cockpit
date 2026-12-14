@@ -9,6 +9,12 @@
   `tuning/Sources/SymCockpitCore/Resources/Localizable.xcstrings`, and `make check-strings`
   (also in CI) fails on a missing German translation. Texts the Rust agent sends (plan
   summaries, refusal reasons) and CLI/MCP output stay English for now.
+- HUD switches: the opened HUD card can start and end **Keep awake** directly, and a new
+  **Vault** row unlocks (Touch ID, shown by Symaira Vault) and locks the vault with a countdown
+  to Vault's own auto-lock. Backed by the new human-only commands `symcockpit vault status`,
+  `vault unlock` and `vault lock` (no MCP tool) and the agent topic `vault.status`. The
+  countdown needs a `symvault` with `unlock --check --json`; older versions show "Unlocked".
+  Existing HUD layouts get the Vault row switched off (HUD content › Vault).
 
 ## [0.15.0] (2026-12-03)
 
