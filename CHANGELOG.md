@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] (2026-12-14)
+
 ### Added
 - German user interface: the app, menu bar, popover, HUD and preferences now ship English and
   German and follow the macOS system language; there is no in-app language switch. All copy
@@ -15,6 +17,12 @@
   `vault unlock` and `vault lock` (no MCP tool) and the agent topic `vault.status`. The
   countdown needs a `symvault` with `unlock --check --json`; older versions show "Unlocked".
   Existing HUD layouts get the Vault row switched off (HUD content › Vault).
+
+### Fixed
+- Dependencies: moved off the yanked serde 1.0.229 (CoreKit v0.31.2 pins serde 1.0.230) and
+  the yanked pin-project-lite 0.2.18.
+- macOS DMG build: `hdiutil detach` retries while Finder, Spotlight or XProtect still hold the
+  freshly laid-out volume, instead of failing the release job with exit 16.
 
 ## [0.15.0] (2026-12-03)
 
