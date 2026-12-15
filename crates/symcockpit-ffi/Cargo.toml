@@ -28,7 +28,7 @@ serde_json.workspace = true
 # data is never decoded; zip reads the central directory, tar skips entry bodies, 7z
 # needs LZMA for its (usually compressed) header, which `sevenz-rust2` always includes.
 zip = { version = "=9.9.0", default-features = false }
-tar = { version = "=0.4.46", default-features = false }
+tar = { version = "=0.4.47", default-features = false }
 sevenz-rust2 = { version = "=0.28.0", default-features = false }
 
 [dev-dependencies]
