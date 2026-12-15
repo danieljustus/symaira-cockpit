@@ -80,4 +80,28 @@ final class AIUsagePresentationTests: XCTestCase {
         layout.expanded = ["p"]
         XCTAssertEqual(try JSONDecoder().decode(AIUsageLayout.self, from: JSONEncoder().encode(layout)), layout)
     }
+
+    func testLegacyMigrationKeepsEveryCategoryOfAnAlreadyCustomizedLogin() {
+        let legacy = "6:claude|Weekly"
+        var layout = AIUsageLayout()
+        layout.hidden = [legacy]
+        layout.onDemand = [legacy]
+        layout.expanded = ["claude"]
+        // Login a was customized under its own key; login b is fresh.
+        layout.pins["claude@a"] = ["8:claude@a|Session"]
+        let rows = [(rowID: "claude@a", providerID: "claude"), (rowID: "claude@b", providerID: "claude")]
+        XCTAssertTrue(layout.migrateLegacyLayout(accounts: rows))
+        XCTAssertFalse(layout.hidden.contains("8:claude@a|Weekly"), "a customized login keeps its own hidden set")
+        XCTAssertFalse(layout.onDemand.contains("8:claude@a|Weekly"), "a customized login keeps its own on-demand set")
+        XCTAssertFalse(layout.expanded.contains("claude@a"), "a customized login keeps its own expansion")
+        XCTAssertEqual(layout.pins["claude@a"], ["8:claude@a|Session"])
+        XCTAssertTrue(layout.hidden.contains("8:claude@b|Weekly"))
+        XCTAssertTrue(layout.onDemand.contains("8:claude@b|Weekly"))
+        XCTAssertTrue(layout.expanded.contains("claude@b"))
+        XCTAssertFalse(layout.hidden.contains(legacy), "legacy provider keys are consumed")
+        // Second launch: nothing legacy is left, so nothing changes.
+        let migrated = layout
+        XCTAssertFalse(layout.migrateLegacyLayout(accounts: rows))
+        XCTAssertEqual(layout, migrated)
+    }
 }

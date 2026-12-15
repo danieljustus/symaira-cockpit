@@ -13,7 +13,7 @@ struct AIUsageLocalRecordedSpendView: View {
             Text(spend.title).symairaText(.sectionLabel)
             Text(L("Local-machine data is unattributed, not account billing. Cloud quotas and balances are excluded."))
                 .symairaText(.caption).foregroundStyle(SymairaTokens.ink2)
-            ForEach(model.rows.filter { preferences.consentedHistoryProviders.contains($0.id) && $0.recordedHistory?.priceSnapshot != nil }) { row in
+            ForEach(model.rows.filter { preferences.consentedHistoryProviders.contains($0.providerID) && $0.recordedHistory?.priceSnapshot != nil }) { row in
                 if let snapshot = row.recordedHistory?.priceSnapshot {
                     DisclosureGroup(L("%@ Frozen Price Provenance", row.displayName)) {
                         Text(L("Frozen OpenUsage API-rate estimates, not current billing or subscription charges. LiteLLM/models.dev: July 2, 2026; supplement: October 16, 2026."))

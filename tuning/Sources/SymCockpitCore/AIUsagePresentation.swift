@@ -49,6 +49,13 @@ public struct AIUsageLayout: Codable, Equatable, Sendable {
         return "\(rowID.utf8.count):\(rowID)" + metricID.dropFirst(prefix.count)
     }
 
+    /// Whether any layout category already holds a setting under this row's own key.
+    private func hasRowCustomization(_ rowID: String) -> Bool {
+        pins[rowID] != nil || metricOrder[rowID] != nil || expanded.contains(rowID)
+            || hidden.contains { Self.isLegacyMetricID($0, providerID: rowID) }
+            || onDemand.contains { Self.isLegacyMetricID($0, providerID: rowID) }
+    }
+
     private static func isLegacyMetricID(_ metricID: String, providerID: String) -> Bool {
         metricID == "balance:\(providerID)" || metricID.hasPrefix("\(providerID.utf8.count):\(providerID)")
     }
@@ -67,8 +74,11 @@ public struct AIUsageLayout: Codable, Equatable, Sendable {
             // A provider-wide row still uses the old keys directly; only move
             // them when Brain reports labelled rows instead.
             guard !accounts.contains(where: { $0.providerID == providerID && $0.rowID == providerID }) else { continue }
+            // A row the user already customized under its own key keeps every
+            // category of that customization; legacy values fill fresh rows only.
+            let fresh = rows.filter { !hasRowCustomization($0.rowID) }
             if let legacy = pins[providerID] {
-                for row in rows where pins[row.rowID] == nil {
+                for row in fresh {
                     pins[row.rowID] = legacy.map {
                         Self.migratingLegacyMetricID($0, providerID: providerID, rowID: row.rowID) ?? $0
                     }
@@ -76,7 +86,7 @@ public struct AIUsageLayout: Codable, Equatable, Sendable {
                 pins.removeValue(forKey: providerID)
             }
             if let legacy = metricOrder[providerID] {
-                for row in rows where metricOrder[row.rowID] == nil {
+                for row in fresh {
                     metricOrder[row.rowID] = legacy.map {
                         Self.migratingLegacyMetricID($0, providerID: providerID, rowID: row.rowID) ?? $0
                     }
@@ -84,12 +94,12 @@ public struct AIUsageLayout: Codable, Equatable, Sendable {
                 metricOrder.removeValue(forKey: providerID)
             }
             if expanded.contains(providerID) {
-                for row in rows { expanded.insert(row.rowID) }
+                for row in fresh { expanded.insert(row.rowID) }
                 expanded.remove(providerID)
             }
             let legacyHidden = hidden.filter { Self.isLegacyMetricID($0, providerID: providerID) }
             if !legacyHidden.isEmpty {
-                for row in rows {
+                for row in fresh {
                     for id in legacyHidden {
                         if let mapped = Self.migratingLegacyMetricID(id, providerID: providerID, rowID: row.rowID) {
                             hidden.insert(mapped)
@@ -100,7 +110,7 @@ public struct AIUsageLayout: Codable, Equatable, Sendable {
             }
             let legacyOnDemand = onDemand.filter { Self.isLegacyMetricID($0, providerID: providerID) }
             if !legacyOnDemand.isEmpty {
-                for row in rows {
+                for row in fresh {
                     for id in legacyOnDemand {
                         if let mapped = Self.migratingLegacyMetricID(id, providerID: providerID, rowID: row.rowID) {
                             onDemand.insert(mapped)

@@ -24,7 +24,9 @@ struct AIUsageRow: Identifiable, Equatable {
     var rowID: String { AIUsageRowKey.id(providerID: providerID, accountLabel: accountLabel) }
     /// Disambiguated presentation identity so duplicate reports stay visible
     /// in a ForEach instead of being dropped silently.
-    var id: String { duplicateIndex == 0 ? rowID : "\(rowID)#\(duplicateIndex)" }
+    /// NUL cannot occur in a Brain login label, so a suffix never collides
+    /// with a real row key such as `claude@a#1`.
+    var id: String { duplicateIndex == 0 ? rowID : "\(rowID)\u{0}\(duplicateIndex)" }
     /// Distinguishable label for pins and notifications.
     var pinName: String { accountLabel.map { "\(displayName) \($0)" } ?? displayName }
     var isUnavailable: Bool { snapshot == nil }
@@ -149,7 +151,8 @@ final class AIUsageViewModel {
             return all.filter { selected.contains($0.providerID) }.map { result in
                 guard result.history != nil, !consented.contains(result.providerID) else { return result }
                 return .init(providerID: result.providerID, snapshot: result.snapshot, error: result.error,
-                             accounts: result.accounts, accountLabel: result.accountLabel)
+                             accounts: result.accounts, accountLabel: result.accountLabel,
+                             errorCode: result.errorCode, errorArgs: result.errorArgs)
             }
         case .failed(let message, _):
             return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: SecretRedactor.redact(message)) }

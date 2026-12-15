@@ -191,6 +191,20 @@ final class AIUsageAccountsTests: XCTestCase {
     }
 
     @MainActor
+    func testDuplicatePresentationKeyCannotCollideWithALiteralSuffixedLabel() {
+        let (preferences, _, _) = preferences()
+        preferences.enabledProviders = ["claude"]
+        let model = AIUsageViewModel(providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+                                     preferences: preferences, fetch: { _, _ in [] })
+        model.apply([
+            .init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "a"),
+            .init(providerID: "claude", snapshot: snapshot(used: 20), error: nil, accountLabel: "a"),
+            .init(providerID: "claude", snapshot: snapshot(used: 30), error: nil, accountLabel: "a#1"),
+        ])
+        XCTAssertEqual(Set(model.rows.map(\.id)).count, 3, "a duplicate's key never equals a real row key")
+    }
+
+    @MainActor
     func testResetAccountAndProviderCustomizationKeepSiblingRowsSeparate() {
         let (preferences, _, _) = preferences()
         let a = AIUsageMetric.metrics(snapshot: snapshot(used: 10), rowID: "claude@claude-a")[0]
