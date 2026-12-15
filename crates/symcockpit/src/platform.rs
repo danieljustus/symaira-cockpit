@@ -159,12 +159,13 @@ const SYMAIRA_USAGE_ENV_ALIASES: [(&str, &str); 5] = [
     ),
 ];
 
-/// What the usage command resolved to: the new unified binary or the legacy
-/// alias.
+/// What the usage command resolved to: the new unified binary, the legacy
+/// alias, or an explicit non-default binary name.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum UsageBinary {
     Symaira,
     Symbrain,
+    Explicit,
 }
 
 /// Resolves the usage executable: `symaira` first, `symbrain` only when
@@ -183,7 +184,7 @@ fn resolve_usage_binary(
         return candidates(binary)
             .into_iter()
             .next()
-            .map(|path| (path, UsageBinary::Symbrain));
+            .map(|path| (path, UsageBinary::Explicit));
     }
     if let Some(path) = candidates("symaira").into_iter().next() {
         return Some((path, UsageBinary::Symaira));
@@ -212,27 +213,43 @@ fn candidates_in(
 
 /// The argv and environment in the spelling the resolved binary expects.
 /// `symaira` takes the same usage argv behind `agents` and prefers the new
-/// `SYMAIRA_AGENTS_USAGE_*` names.
+/// `SYMAIRA_AGENTS_USAGE_*` names; the deprecated `symbrain` fallback prefers
+/// the old `SYMBRAIN_USAGE_*` names. The target spelling wins when both are
+/// present; only a missing target is filled from the other spelling.
 fn adapt_usage_invocation(
     binary: UsageBinary,
     args: &[String],
     env: &BTreeMap<String, String>,
 ) -> (Vec<String>, BTreeMap<String, String>) {
-    if binary == UsageBinary::Symbrain {
-        return (args.to_vec(), env.clone());
-    }
-    let mut argv = Vec::with_capacity(args.len() + 1);
-    if args.first().is_some_and(|a| a == "usage") {
-        argv.push("agents".to_owned());
-    }
-    argv.extend(args.iter().cloned());
     let mut adapted = env.clone();
-    for (old, new) in SYMAIRA_USAGE_ENV_ALIASES {
-        if let Some(value) = adapted.remove(old) {
-            adapted.insert(new.to_owned(), value);
+    match binary {
+        UsageBinary::Explicit => (args.to_vec(), adapted),
+        UsageBinary::Symaira => {
+            for (old, new) in SYMAIRA_USAGE_ENV_ALIASES {
+                if adapted.contains_key(new) {
+                    adapted.remove(old);
+                } else if let Some(value) = adapted.remove(old) {
+                    adapted.insert(new.to_owned(), value);
+                }
+            }
+            let mut argv = Vec::with_capacity(args.len() + 1);
+            if args.first().is_some_and(|a| a == "usage") {
+                argv.push("agents".to_owned());
+            }
+            argv.extend(args.iter().cloned());
+            (argv, adapted)
+        }
+        UsageBinary::Symbrain => {
+            for (old, new) in SYMAIRA_USAGE_ENV_ALIASES {
+                if adapted.contains_key(old) {
+                    adapted.remove(new);
+                } else if let Some(value) = adapted.remove(new) {
+                    adapted.insert(old.to_owned(), value);
+                }
+            }
+            (args.to_vec(), adapted)
         }
     }
-    (argv, adapted)
 }
 
 /// Runs `symaira agents` without a shell, with a deadline and a bounded
@@ -473,10 +490,33 @@ mod tests {
         assert!(text.contains("args=agents usage --output json\n"), "{text}");
         assert!(text.contains("new=1\n"), "{text}");
         assert!(text.contains("old=unset\n"), "{text}");
+        assert!(text.contains("only=1\n"), "{text}");
         assert!(
             text.contains("only=1\n"),
             "flags without an alias keep their old spelling: {text}"
         );
+    }
+
+    #[test]
+    fn usage_prefers_new_spelling_when_both_are_set_under_symaira() {
+        let tmp = tempfile::tempdir().unwrap();
+        fake_usage_binary(tmp.path(), "symaira");
+        let runner = SymbrainRunner {
+            binary: "symbrain".into(),
+            fallback_dirs: Some(Vec::new()),
+        };
+        let mut env = usage_env(tmp.path());
+        env.insert(
+            "SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY".to_owned(),
+            "new".to_owned(),
+        );
+        let out = runner
+            .run(&["usage".into(), "--output".into(), "json".into()], &env)
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains("/symaira\n"), "{text}");
+        assert!(text.contains("new=new\n"), "{text}");
+        assert!(text.contains("old=unset\n"), "{text}");
     }
 
     #[test]
@@ -499,6 +539,30 @@ mod tests {
         assert!(text.contains("new=unset\n"), "{text}");
         assert!(text.contains("old=1\n"), "{text}");
         assert!(text.contains("only=1\n"), "{text}");
+    }
+
+    #[test]
+    fn usage_translates_only_new_spelling_for_symbrain_fallback() {
+        let tmp = tempfile::tempdir().unwrap();
+        fake_usage_binary(tmp.path(), "symbrain");
+        let runner = SymbrainRunner {
+            binary: "symbrain".into(),
+            fallback_dirs: Some(Vec::new()),
+        };
+        let mut env = usage_env(tmp.path());
+        env.remove("SYMBRAIN_USAGE_CLAUDE_HISTORY");
+        env.insert(
+            "SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY".to_owned(),
+            "new".to_owned(),
+        );
+        let out = runner
+            .run(&["usage".into(), "--output".into(), "json".into()], &env)
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains("/symbrain\n"), "{text}");
+        assert!(text.contains("args=usage --output json\n"), "{text}");
+        assert!(text.contains("new=unset\n"), "{text}");
+        assert!(text.contains("old=new\n"), "{text}");
     }
 
     #[test]

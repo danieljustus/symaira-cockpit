@@ -265,12 +265,21 @@ public struct ProcessSymBrainCommandRunner: SymBrainCommandRunner, Sendable {
                     adaptedArguments.insert("agents", at: 0)
                 }
                 for (old, new) in Self.symairaUsageEnvironmentAliases {
-                    if let value = adaptedEnvironment.removeValue(forKey: old) {
+                    if adaptedEnvironment[new] != nil {
+                        adaptedEnvironment.removeValue(forKey: old)
+                    } else if let value = adaptedEnvironment.removeValue(forKey: old) {
                         adaptedEnvironment[new] = value
                     }
                 }
             } else if let symbrain = resolve("symbrain", environment: environment) {
                 executable = symbrain
+                for (old, new) in Self.symairaUsageEnvironmentAliases {
+                    if adaptedEnvironment[old] != nil {
+                        adaptedEnvironment.removeValue(forKey: new)
+                    } else if let value = adaptedEnvironment.removeValue(forKey: new) {
+                        adaptedEnvironment[old] = value
+                    }
+                }
             } else {
                 throw SymBrainUsageError.binaryUnavailable
             }

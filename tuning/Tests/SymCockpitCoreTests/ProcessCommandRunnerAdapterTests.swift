@@ -74,6 +74,35 @@ final class ProcessCommandRunnerAdapterTests: XCTestCase {
         XCTAssertTrue(text.contains("only=1\n"), text)
     }
 
+    func testSymBrainAdapterPrefersNewSpellingWhenBothAreSetUnderSymaira() throws {
+        let (dir, baseEnv) = try fakeBrainBinaries(["symaira", "symbrain"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var env = baseEnv
+        env["SYMBRAIN_USAGE_CLAUDE_HISTORY"] = "old"
+        env["SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY"] = "new"
+        let runner = ProcessSymBrainCommandRunner(timeout: 5, fallbackDirectories: [])
+        let result = try runner.run(arguments: ["usage", "--output", "json"], environment: env)
+        let text = String(decoding: result.standardOutput, as: UTF8.self)
+        XCTAssertTrue(text.contains("/symaira\n"), text)
+        XCTAssertTrue(text.contains("new=new\n"), text)
+        XCTAssertTrue(text.contains("old=unset\n"), text)
+    }
+
+    func testSymBrainAdapterTranslatesOnlyNewSpellingWhenFallingBackToSymbrain() throws {
+        let (dir, baseEnv) = try fakeBrainBinaries(["symbrain"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var env = baseEnv
+        env.removeValue(forKey: "SYMBRAIN_USAGE_CLAUDE_HISTORY")
+        env["SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY"] = "new"
+        let runner = ProcessSymBrainCommandRunner(timeout: 5, fallbackDirectories: [])
+        let result = try runner.run(arguments: ["usage", "--output", "json"], environment: env)
+        let text = String(decoding: result.standardOutput, as: UTF8.self)
+        XCTAssertTrue(text.contains("/symbrain\n"), text)
+        XCTAssertTrue(text.contains("args=usage --output json\n"), text)
+        XCTAssertTrue(text.contains("new=unset\n"), text)
+        XCTAssertTrue(text.contains("old=new\n"), text)
+    }
+
     func testSymBrainAdapterWithoutEitherBinaryIsNotInstalled() throws {
         let (dir, env) = try fakeBrainBinaries([])
         defer { try? FileManager.default.removeItem(at: dir) }
