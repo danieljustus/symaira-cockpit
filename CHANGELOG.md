@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- The HUD's Keep awake switch keeps the screen on (#487). It held only the system
+  awake, which changes nothing while the Mac is on power or another app already holds
+  off idle sleep, so the display still turned off and locked. It now keeps display and
+  system awake, like Caffeine; the panel still offers the system-only choice and durations.
+
 ## [0.17.0] (2026-12-15)
 
 ### Added

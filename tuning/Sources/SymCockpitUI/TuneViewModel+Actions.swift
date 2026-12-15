@@ -48,12 +48,15 @@ extension TuneViewModel {
 
     // MARK: - HUD switches
 
-    /// A switch in the HUD card. Keep awake starts an open-ended session and
-    /// keeps the last display-sleep choice; duration presets stay in the panel.
+    /// A switch in the HUD card. Keep awake starts an open-ended session that
+    /// keeps the display on as well, like Caffeine or Amphetamine: a system-only
+    /// assertion changes nothing on a Mac whose idle sleep is already held off
+    /// (on power, or by another app), so the screen still dims and locks.
+    /// Duration presets and the system-only choice stay in the panel.
     func setHUDItem(_ kind: HUDItemKind, on: Bool) async {
         switch kind {
         case .keepAwake:
-            _ = await setKeepAwake(on, preventDisplaySleep: keepAwake.preventDisplaySleep, duration: nil)
+            _ = await setKeepAwake(on, preventDisplaySleep: true, duration: nil)
         case .vault:
             await setVaultUnlocked(on)
         default:

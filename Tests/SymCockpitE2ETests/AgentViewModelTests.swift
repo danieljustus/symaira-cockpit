@@ -223,6 +223,8 @@ final class AgentViewModelTests: XCTestCase {
         let awake = requests("call").first { ($0["command"] as? String) == "awake" }
         XCTAssertEqual((awake?["params"] as? [String: Any])?["enabled"] as? Bool, true)
         XCTAssertNil((awake?["params"] as? [String: Any])?["duration_seconds"])
+        // The HUD switch keeps the display on too; the old choice was always off from here.
+        XCTAssertEqual((awake?["params"] as? [String: Any])?["prevent_display_sleep"] as? Bool, true)
         XCTAssertEqual(HUDItemResolver.value(for: .keepAwake, model: model)?.toggle, true)
 
         // The vault: the switch shows what the agent answered, with the time left.
