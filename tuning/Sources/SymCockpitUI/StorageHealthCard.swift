@@ -94,11 +94,11 @@ struct StorageHealthCard: View {
                     }
                     .symairaText(.caption, respectsForeground: false)
                     .foregroundStyle(SymairaTokens.ink)
-                    .help(sample.changes?.map(\.message).joined(separator: "\n") ?? L("Oldest measurement"))
+                    .help(sample.changes?.map(\.localizedMessage).joined(separator: "\n") ?? L("Oldest measurement"))
                     ForEach(sample.changes ?? [], id: \.message) { change in
                         GridRow {
                             Text("")
-                            Label(change.message, symairaIcon: .warning, iconSize: 12)
+                            Label(change.localizedMessage, symairaIcon: .warning, iconSize: 12)
                                 .symairaText(.caption, respectsForeground: false)
                                 .foregroundStyle(SymairaTokens.warning)
                                 .gridCellColumns(6)
@@ -187,7 +187,7 @@ private struct DeviceHealthView: View {
                 HStack(alignment: .firstTextBaseline, spacing: SymairaSpacing.small) {
                     SymairaStatusLabel(StorageFormat.grade(check.grade).label, tone: StorageFormat.grade(check.grade).tone)
                         .frame(width: 96, alignment: .leading)
-                    Text(check.message)
+                    Text(check.localizedMessage)
                         .symairaText(.caption, respectsForeground: false)
                         .foregroundStyle(SymairaTokens.ink2)
                         .fixedSize(horizontal: false, vertical: true)

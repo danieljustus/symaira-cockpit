@@ -68,19 +68,35 @@ public struct ProcessUsageReport: Codable, Equatable, Sendable {
     /// How many processes exist but could not be read (other users / root).
     public let unreadableProcessCount: Int
     public let notes: [String]
+    /// Additive codes aligned with `notes` (#474): `{"code": ..., "args": [...]}` or `null`.
+    public let noteCodes: [AgentJSON]?
 
     public init(
         sortedBy: ProcessSortKey,
         processes: [ProcessUsage],
         sampledProcessCount: Int,
         unreadableProcessCount: Int,
-        notes: [String] = []
+        notes: [String] = [],
+        noteCodes: [AgentJSON]? = nil
     ) {
         self.sortedBy = sortedBy
         self.processes = processes
         self.sampledProcessCount = sampledProcessCount
         self.unreadableProcessCount = unreadableProcessCount
         self.notes = notes
+        self.noteCodes = noteCodes
+    }
+
+    /// The notes in the user's language when the agent sent a known code.
+    public var localizedNotes: [String] {
+        notes.enumerated().map { index, text in
+            guard let codes = noteCodes, index < codes.count,
+                  case .object(let object) = codes[index] else { return text }
+            return AgentText.resolved(
+                AgentText.Coding(code: object["code"], args: object["args"]),
+                fallback: text
+            )
+        }
     }
 
     public static let empty = ProcessUsageReport(

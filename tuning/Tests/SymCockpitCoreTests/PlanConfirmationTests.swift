@@ -123,7 +123,7 @@ final class PlanConfirmationTests: XCTestCase {
         XCTAssertFalse(report.isConfirmed)
         XCTAssertEqual(report.items.map(\.outcome), [.confirmed, .skippedChanged, .failed])
         XCTAssertEqual(report.items.map(\.index), [0, 1, 2])
-        XCTAssertEqual(report.items[1].detail, "the item changed after planning")
+        XCTAssertEqual(report.items[1].detail, L("Changed since the plan was made."))
         XCTAssertEqual(report.items.map(\.outcome.label),
                        [L("Done"), L("Skipped, changed since planning"), L("Failed")])
     }
@@ -159,12 +159,16 @@ final class PlanConfirmationTests: XCTestCase {
 
     func testARefusalByTheAgentIsAFailedReportNotAThrownError() async throws {
         let session = await started("confirm_expired")
-        let model = PlanConfirmationModel(plan: try await plan(session), session: session)
+        let agentPlan = try await plan(session)
+        let model = PlanConfirmationModel(plan: agentPlan, session: session)
         let confirmed = await model.confirm()
         let report = try XCTUnwrap(confirmed)
         XCTAssertEqual(report.status, .failed)
         XCTAssertEqual(report.exitClass, "usage")
-        XCTAssertTrue(report.failureMessage?.contains("expired") ?? false)
+        XCTAssertEqual(
+            report.failureMessage,
+            L("Plan %@ expired; create a new plan.", agentPlan.id)
+        )
     }
 
     // MARK: Expiry

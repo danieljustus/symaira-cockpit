@@ -78,7 +78,14 @@ public struct DriveHealth: Decodable, Equatable, Sendable {
         public let rule: String
         public let grade: HealthGrade
         public let message: String
+        public let code: String?
+        public let args: [AgentJSON]?
         public var id: String { rule }
+
+        /// The agent's sentence in the user's language when it sent a known code.
+        public var localizedMessage: String {
+            AgentText.resolved(AgentText.Coding(code: code, args: args ?? []), fallback: message)
+        }
     }
 
     public struct Metrics: Decodable, Equatable, Sendable {
@@ -116,6 +123,13 @@ public struct HealthSample: Decodable, Equatable, Sendable, Identifiable {
     public struct Change: Decodable, Equatable, Sendable {
         public let kind: String
         public let message: String
+        public let code: String?
+        public let args: [AgentJSON]?
+
+        /// The agent's sentence in the user's language when it sent a known code.
+        public var localizedMessage: String {
+            AgentText.resolved(AgentText.Coding(code: code, args: args ?? []), fallback: message)
+        }
     }
 
     public let measuredAt: String
@@ -318,6 +332,11 @@ public struct CleanCategory: Decodable, Equatable, Sendable, Identifiable {
     public let permanent: Bool
     public let items: Int
     public let bytes: Int
+
+    /// Title in the user's language (stable category id first, agent text as fallback).
+    public var localizedTitle: String { AgentText.cleanTitle(id: id, fallback: title) }
+    /// Reason in the user's language (stable category id first, agent text as fallback).
+    public var localizedReason: String { AgentText.cleanReason(id: id, fallback: reason) }
 }
 
 /// What a cleanup scan found: the recorded plan and its summary per category.
@@ -364,7 +383,7 @@ public final class CleanModel {
 
     /// Words for a category id before a scan told its title.
     public static func title(of id: String) -> String {
-        id.replacingOccurrences(of: "_", with: " ").capitalized
+        AgentText.cleanTitle(id: id, fallback: id.replacingOccurrences(of: "_", with: " ").capitalized)
     }
 
     public func scanSelected() async {

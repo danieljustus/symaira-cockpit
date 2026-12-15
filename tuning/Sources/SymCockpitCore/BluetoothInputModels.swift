@@ -249,7 +249,7 @@ public final class BluetoothModel {
         guard isVisible, event.command == "ble.session" else { return }
         switch event.payload {
         case .result(let json): applySession(json)
-        case .error(let error): bleSession = .failed(SecretRedactor.redact(error.message))
+        case .error(let error): bleSession = .failed(SecretRedactor.redact(error.localizedMessage))
         }
     }
 
@@ -625,7 +625,7 @@ public final class InputModel {
         guard isVisible, event.command == "input.status" else { return }
         switch event.payload {
         case .result(let json): apply(json)
-        case .error(let error): status = .failed(SecretRedactor.redact(error.message))
+        case .error(let error): status = .failed(SecretRedactor.redact(error.localizedMessage))
         }
     }
 

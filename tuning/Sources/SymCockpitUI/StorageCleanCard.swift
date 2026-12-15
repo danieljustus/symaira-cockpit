@@ -49,7 +49,7 @@ struct StorageCleanCard: View {
     private var categories: some View {
         VStack(alignment: .leading, spacing: SymairaSpacing.xSmall) {
             ForEach(model.categoryIDs, id: \.self) { id in
-                let title = model.scan.value?.categories.first { $0.id == id }?.title ?? CleanModel.title(of: id)
+                let title = model.scan.value?.categories.first { $0.id == id }?.localizedTitle ?? CleanModel.title(of: id)
                 Toggle(isOn: Binding(get: { model.isSelected(id) }, set: { model.setSelected(id, $0) })) {
                     Text(title)
                         .symairaText(.body, respectsForeground: false)
@@ -67,7 +67,7 @@ struct StorageCleanCard: View {
             ForEach(scan.categories) { category in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: SymairaSpacing.small) {
-                        Text(category.title)
+                        Text(category.localizedTitle)
                             .symairaText(.body, respectsForeground: false)
                             .foregroundStyle(SymairaTokens.ink)
                         if category.permanent {
@@ -79,7 +79,7 @@ struct StorageCleanCard: View {
                             .foregroundStyle(SymairaTokens.ink2)
                             .monospacedDigit()
                     }
-                    MutedNote(category.reason)
+                    MutedNote(category.localizedReason)
                 }
                 .accessibilityElement(children: .combine)
             }

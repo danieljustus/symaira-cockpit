@@ -12,6 +12,15 @@
           "changes": {
             "items": {
               "properties": {
+                "args": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "code": {
+                  "type": "string"
+                },
                 "kind": {
                   "type": "string"
                 },

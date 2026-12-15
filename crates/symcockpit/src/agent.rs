@@ -233,6 +233,12 @@ impl Action for CommandAction<'_> {
     }
 }
 
+/// Adds `note_codes` next to `notes[]` for the GUI without touching the text.
+fn with_note_codes(mut output: Value) -> Value {
+    symcockpit_contract::l10n::annotate_notes(&mut output);
+    output
+}
+
 // ---------------------------------------------------------------- session
 
 struct Rpc {
@@ -532,7 +538,9 @@ impl<'a> Session<'a> {
             host.after_call(spec.name);
         }
         let output = ran.map_err(|e| Rpc::command(&e))?;
-        Ok(json!({"status": "ok", "command": spec.name, "risk": spec.risk, "output": output}))
+        Ok(
+            json!({"status": "ok", "command": spec.name, "risk": spec.risk, "output": with_note_codes(output)}),
+        )
     }
 
     fn confirm(&mut self, confirm: &ConfirmParams) -> Result<Value, Rpc> {
@@ -546,7 +554,7 @@ impl<'a> Session<'a> {
             .map_err(|e| Rpc::command(&e))?;
         let mut result = report.to_json();
         match action.last.take() {
-            Some(Ok(output)) => result["output"] = output,
+            Some(Ok(output)) => result["output"] = with_note_codes(output),
             Some(Err(error)) => result["error"] = command_error(&error),
             None => {}
         }
@@ -628,7 +636,7 @@ impl<'a> Session<'a> {
         });
         let mut ended = false;
         match outcome {
-            Ok(result) => event["result"] = result,
+            Ok(result) => event["result"] = with_note_codes(result),
             Err(error) => {
                 // A capability this Mac lacks will not appear by asking again.
                 ended = matches!(error, Error::Unsupported(_) | Error::NotImplemented(_));
@@ -1098,7 +1106,10 @@ mod tests {
             e["message"],
             "permission error: Bluetooth access was not granted"
         );
-        assert_eq!(e["data"], json!({"exit_code": 3, "class": "permission"}));
+        assert_eq!(
+            e["data"],
+            json!({"exit_code": 3, "class": "permission", "message_code": "bluetooth.permission"})
+        );
     }
 
     #[test]

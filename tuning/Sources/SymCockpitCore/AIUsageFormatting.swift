@@ -116,14 +116,22 @@ public enum AIUsageFormatting {
     public static func unavailableReason(
         providerID: String,
         error: String?,
-        entryPaths: SymVaultEntryPaths
+        entryPaths: SymVaultEntryPaths,
+        code: String? = nil,
+        args: [AgentJSON]? = nil
     ) -> String? {
         guard let error, !error.isEmpty else { return nil }
         if error == AIUsageService.notConfiguredMessage,
            entryPaths.reference(for: providerID) != nil {
             return L("No SymVault entry at %@", entryPaths.path(for: providerID))
         }
-        return error
+        if code != nil {
+            return AgentText.resolved(
+                AgentText.Coding(code: code, args: args ?? []),
+                fallback: error
+            )
+        }
+        return AgentText.localizedEnglish(error) ?? error
     }
 
     // MARK: - Internals

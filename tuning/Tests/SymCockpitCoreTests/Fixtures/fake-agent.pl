@@ -233,14 +233,16 @@ while (my $line = <STDIN>) {
         if (!$plan) {
             fail($id, { code => -32602, message => "unknown or expired plan" });
         } elsif ($scenario eq 'confirm_expired') {
-            fail($id, { code => -32000, message => "usage error: plan $p->{plan_id} expired; create a new plan",
-                        data => { exit_code => 2, class => "usage" } });
+            fail($id, { code => -32000, message => "plan $p->{plan_id} expired; create a new plan",
+                        data => { exit_code => 2, class => "usage", message_code => "plan.expired",
+                                  message_args => [ $p->{plan_id} ] } });
         } elsif ($scenario eq 'confirm_mixed') {
             reply($id, { plan_id => $p->{plan_id}, status => "failed",
                 counts => { confirmed => 1, skipped_changed => 1, failed => 1 },
                 results => [
                     { index => 0, action => "command", target => "/Users/example/Library/Caches/a", outcome => "confirmed" },
-                    { index => 1, action => "command", target => "/Users/example/Library/Caches/b", outcome => "skipped_changed", detail => "the item changed after planning" },
+                    { index => 1, action => "command", target => "/Users/example/Library/Caches/b", outcome => "skipped_changed",
+                      detail => "changed since the plan was made", detail_code => "fs.changed" },
                     { index => 2, action => "command", target => "/Users/example/Library/Caches/c", outcome => "failed", detail => "permission denied" } ] });
         } elsif ($scenario eq 'confirm_denied') {
             reply($id, { plan_id => $p->{plan_id}, status => "failed",

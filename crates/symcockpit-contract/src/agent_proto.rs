@@ -166,10 +166,17 @@ pub fn error_class(error: &Error) -> &'static str {
 /// The JSON-RPC `error` object of a failed command: the message the CLI would
 /// print after `symcockpit: `, plus the exit class in `data`.
 pub fn command_error(error: &Error) -> Value {
+    let mut data = Map::new();
+    data.insert("exit_code".into(), json!(error.exit_code()));
+    data.insert("class".into(), json!(error_class(error)));
+    // Additive machine fields for the GUI (#474); the English message stays.
+    if let Some(code) = crate::l10n::error_code(error) {
+        code.write_into(&mut data, "message");
+    }
     json!({
         "code": COMMAND_FAILED,
         "message": error.to_string(),
-        "data": {"exit_code": error.exit_code(), "class": error_class(error)},
+        "data": data,
     })
 }
 

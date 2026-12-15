@@ -169,7 +169,7 @@ final class AIUsageVaultReferenceTests: XCTestCase {
             AIUsageFormatting.unavailableReason(
                 providerID: "claude", error: AIUsageService.notConfiguredMessage, entryPaths: paths
             ),
-            AIUsageService.notConfiguredMessage
+            L("Not configured.")
         )
         XCTAssertNil(AIUsageFormatting.unavailableReason(providerID: "openrouter", error: nil, entryPaths: paths))
         XCTAssertNil(AIUsageFormatting.unavailableReason(providerID: "openrouter", error: "", entryPaths: paths))

@@ -12,22 +12,37 @@ public struct AIUsageService: @unchecked Sendable {
         public var accounts: [AIUsageAccount]?
         /// Non-secret login label when Brain reports one row per local login (#453).
         public let accountLabel: String?
+        /// Additive machine fields next to `error` (#474), when the error was recognized.
+        public let errorCode: String?
+        public let errorArgs: [AgentJSON]?
 
         /// Stable key for rows, layout, pins, hidden metrics and cache files.
         public var rowID: String { AIUsageRowKey.id(providerID: providerID, accountLabel: accountLabel) }
 
+        /// The error in the user's language when the agent sent a known code.
+        public var localizedError: String? {
+            guard let error else { return nil }
+            return AgentText.resolved(
+                AgentText.Coding(code: errorCode, args: errorArgs ?? []),
+                fallback: AgentText.localizedEnglish(error) ?? error
+            )
+        }
+
         public init(providerID: String, snapshot: AIUsageSnapshot?, error: String?, history: AIUsageRecordedHistory? = nil,
-                    accounts: [AIUsageAccount]? = nil, accountLabel: String? = nil) {
+                    accounts: [AIUsageAccount]? = nil, accountLabel: String? = nil,
+                    errorCode: String? = nil, errorArgs: [AgentJSON]? = nil) {
             self.providerID = providerID
             self.snapshot = snapshot
             self.error = error
             self.history = history
             self.accounts = accounts
             self.accountLabel = accountLabel
+            self.errorCode = errorCode
+            self.errorArgs = errorArgs
         }
 
         private enum CodingKeys: String, CodingKey {
-            case providerID, snapshot, error, history, accounts, accountLabel
+            case providerID, snapshot, error, history, accounts, accountLabel, errorCode, errorArgs
         }
 
         public init(from decoder: Decoder) throws {
@@ -39,6 +54,8 @@ public struct AIUsageService: @unchecked Sendable {
             history = try? container.decodeIfPresent(AIUsageRecordedHistory.self, forKey: .history)
             accounts = try container.decodeIfPresent([AIUsageAccount].self, forKey: .accounts)
             accountLabel = try container.decodeIfPresent(String.self, forKey: .accountLabel)
+            errorCode = try container.decodeIfPresent(String.self, forKey: .errorCode)
+            errorArgs = try container.decodeIfPresent([AgentJSON].self, forKey: .errorArgs)
         }
     }
 

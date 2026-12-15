@@ -400,7 +400,16 @@ fn metrics(s: &SmartSnapshot, at: &str) -> Value {
 fn checks_json(a: &Assessment) -> Value {
     a.checks
         .iter()
-        .map(|c| json!({"rule": c.rule, "grade": c.grade.as_str(), "message": c.message}))
+        .map(|c| {
+            let mut o = Map::new();
+            o.insert("rule".into(), json!(c.rule));
+            o.insert("grade".into(), json!(c.grade.as_str()));
+            o.insert("message".into(), json!(c.message));
+            if let Some(code) = symcockpit_contract::l10n::health_check_code(&c.message) {
+                code.write_into_plain(&mut o);
+            }
+            Value::Object(o)
+        })
         .collect()
 }
 
@@ -624,7 +633,17 @@ pub fn health_history_json(
             let changes = older.map_or(Value::Null, |o| {
                 degradations(&SmartSnapshot::from_log_page(&o.page), &snap)
                     .iter()
-                    .map(|d| json!({"kind": d.kind, "message": d.message}))
+                    .map(|d| {
+                        let mut entry = Map::new();
+                        entry.insert("kind".into(), json!(d.kind));
+                        entry.insert("message".into(), json!(d.message));
+                        if let Some(code) =
+                            symcockpit_contract::l10n::health_change_code(&d.message)
+                        {
+                            code.write_into_plain(&mut entry);
+                        }
+                        Value::Object(entry)
+                    })
                     .collect()
             });
             json!({

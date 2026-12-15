@@ -173,7 +173,11 @@ public struct AgentRemoteError: Error, Equatable, Sendable, LocalizedError {
     /// The error's `data`, e.g. `supported` for a version mismatch.
     public let data: AgentJSON?
 
-    public var errorDescription: String? { message }
+    public var errorDescription: String? { localizedMessage }
+
+    /// The agent's sentence in the user's language when it sent a known code,
+    /// otherwise the English text as sent.
+    public var localizedMessage: String { AgentText.error(message: message, data: data) }
 
     init(json: AgentJSON?) {
         self.code = json?["code"]?.intValue ?? 0
@@ -568,7 +572,7 @@ public final class AgentClient: @unchecked Sendable {
                 let supported = remote.data?["supported"]?.arrayValue?.compactMap(\.intValue) ?? []
                 return .versionMismatch(clientVersion: protocolVersion, agentVersions: supported)
             }
-            return .protocolViolation(L("hello was refused: %@", remote.message))
+            return .protocolViolation(L("hello was refused: %@", remote.localizedMessage))
         }
         return .protocolViolation(error.localizedDescription)
     }

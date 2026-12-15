@@ -257,7 +257,7 @@ final class TuneViewModel {
         case .error(let error):
             // A capability this Mac lacks ends the subscription and shows as
             // "not available"; anything else is a failed sample, not a value.
-            if error.exitClass != "unsupported" { reading(event.command, failed: error.message) }
+            if error.exitClass != "unsupported" { reading(event.command, failed: error.localizedMessage) }
         }
     }
 

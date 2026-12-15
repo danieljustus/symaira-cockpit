@@ -162,7 +162,7 @@ struct ProcessList: View {
         VStack(spacing: SymairaSpacing.xSmall) {
             Text(model.isLoadingGPUUsage
                 ? L("Loading GPU usage…")
-                : (model.report.notes.first ?? L("No GPU data.")))
+                : (model.report.localizedNotes.first ?? L("No GPU data.")))
                 .symairaText(.caption)
                 .foregroundStyle(SymairaTokens.ink3)
                 .multilineTextAlignment(.center)

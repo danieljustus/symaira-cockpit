@@ -401,7 +401,7 @@ final class AIUsageViewModel {
                 displayName: displayName,
                 snapshot: snapshot,
                 error: AIUsageFormatting.unavailableReason(providerID: result.providerID, error: result.error,
-                    entryPaths: preferences.entryPaths),
+                    entryPaths: preferences.entryPaths, code: result.errorCode, args: result.errorArgs),
                 lastSuccessAt: snapshot?.fetchedAt ?? previous[id]?.lastSuccessAt,
                 history: historyBuffers[id]?.samples ?? [],
                 recordedHistory: preferences.consentedHistoryProviders.contains(result.providerID) ? result.history : nil,

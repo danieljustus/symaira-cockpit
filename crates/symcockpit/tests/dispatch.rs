@@ -523,7 +523,7 @@ fn ai_usage_runs_symbrain_through_the_port_only() {
     let json = done(&a, &["ai-usage", "claude", "--json", "--force"]);
     assert_eq!(
         json.stdout,
-        "[\n  {\n    \"error\" : \"not configured\",\n    \"provider_id\" : \"claude\"\n  }\n]\n"
+        "[\n  {\n    \"error\" : \"not configured\",\n    \"error_code\" : \"ai_usage.not_configured\",\n    \"provider_id\" : \"claude\"\n  }\n]\n"
     );
     assert_eq!(
         done(&a, &["ai-usage", "claude"]).stdout,

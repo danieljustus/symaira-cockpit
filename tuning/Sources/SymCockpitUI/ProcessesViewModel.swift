@@ -129,7 +129,7 @@ final class ProcessesViewModel {
                 isWarmingUp = false
             }
         case .error(let error):
-            problem = error.message
+            problem = error.localizedMessage
         }
     }
 

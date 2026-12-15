@@ -43,7 +43,7 @@ final class AIUsageCatalogTests: XCTestCase {
             XCTAssertEqual(SymVaultEntryPaths([id: "symtune/" + id]).reference(for: id), "symvault://symtune/" + id)
             XCTAssertEqual(AIUsageFormatting.unavailableReason(
                 providerID: id, error: AIUsageService.notConfiguredMessage, entryPaths: defaults
-            ), AIUsageService.notConfiguredMessage)
+            ), L("Not configured."))
         }
     }
 

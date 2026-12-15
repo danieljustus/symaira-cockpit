@@ -143,11 +143,24 @@ impl Report {
         for r in &self.results {
             *counts.entry(outcome_name(r.outcome)).or_default() += 1;
         }
+        let results: Vec<Value> = self
+            .results
+            .iter()
+            .map(|r| {
+                let mut v = serde_json::to_value(r).unwrap_or_default();
+                if let (Some(detail), Some(o)) = (&r.detail, v.as_object_mut())
+                    && let Some(code) = symcockpit_contract::l10n::detail_code(detail)
+                {
+                    code.write_into(o, "detail");
+                }
+                v
+            })
+            .collect();
         json!({
             "plan_id": self.plan_id,
             "status": self.status,
             "counts": counts,
-            "results": self.results,
+            "results": results,
         })
     }
 }
@@ -669,5 +682,38 @@ mod tests {
         assert_eq!(overall(&[Confirmed, SkippedChanged]), SkippedChanged);
         assert_eq!(overall(&[Unsupported, Confirmed]), Unsupported);
         assert_eq!(overall(&[Unsupported, Failed, Unconfirmed]), Failed);
+    }
+
+    #[test]
+    fn report_json_carries_detail_codes_next_to_the_english_text() {
+        let report = Report {
+            plan_id: "pl_1".into(),
+            status: Outcome::Failed,
+            results: vec![
+                ItemReport {
+                    index: 0,
+                    action: "kill".into(),
+                    target: "Safari (pid 42)".into(),
+                    outcome: Outcome::SkippedChanged,
+                    detail: Some("pid 42 now belongs to another process (Finder)".into()),
+                },
+                ItemReport {
+                    index: 1,
+                    action: "trash".into(),
+                    target: "/tmp/x".into(),
+                    outcome: Outcome::Failed,
+                    detail: Some("a future sentence".into()),
+                },
+            ],
+        };
+        let json = report.to_json();
+        assert_eq!(
+            json["results"][0]["detail"],
+            "pid 42 now belongs to another process (Finder)"
+        );
+        assert_eq!(json["results"][0]["detail_code"], "kill.changed");
+        assert_eq!(json["results"][0]["detail_args"], json!(["42", "Finder"]));
+        assert_eq!(json["results"][1]["detail"], "a future sentence");
+        assert!(json["results"][1].get("detail_code").is_none());
     }
 }

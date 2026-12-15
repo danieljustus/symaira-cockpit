@@ -210,7 +210,9 @@ restarted agent knows no old plan. The confirm result is the plan report
 `results[]`) plus the command's `output` or, when it failed, `error`
 (`{code, message, data}` like a `call` error). `status` reflects whether the
 command succeeded; a post-condition (readback) belongs to the command's own
-output.
+output. A result entry whose `detail` has a known text also carries
+`detail_code` and, when it takes arguments, `detail_args` (see Localization
+below); `detail` itself stays the English sentence.
 
 One exception: `plan.confirm` (the second step of the storage-cleanup plans,
 which have their own plan engine entry) is risky but already is a
@@ -271,6 +273,24 @@ samples. Upgrade: move samplers to threads once handlers are `Send`.)
 | -32002 | Not ready: `hello` first |
 | -32010 | Protocol version not supported; `data = {supported:[…], requested}` |
 | -32011 | Too many subscriptions |
+
+### Localization fields (additive)
+
+The English `message`, `detail`, `notes[]`, `checks[].message` and
+`changes[].message` stay exactly as sent (CLI, MCP and older clients keep
+using them). When the agent recognizes the sentence it also sends machine
+fields next to it:
+
+- command error `data`: `message_code` and, when the text has arguments,
+  `message_args` (strings or numbers, in placeholder order);
+- plan report result entry: `detail_code` and optional `detail_args`;
+- `storage.health` checks: `code` and optional `args`;
+- `storage.health.history` `changes[]`: `code` and optional `args`;
+- a report with `notes[]` (sensors, battery, displays, metrics, processes):
+  `note_codes[]` aligned with `notes[]` (`null` for an uncoded note).
+
+Codes are stable identifiers, not localized text. The GUI maps known codes to
+its string catalog and falls back to the English sentence for unknown ones.
 
 ### macOS permissions (TCC) in the child process
 

@@ -50,7 +50,7 @@ struct StorageUninstallCard: View {
                             Text(StorageFormat.shortPath(item.path))
                                 .symairaText(.body)
                                 .textSelection(.enabled)
-                            MutedNote("\(item.category.replacingOccurrences(of: "_", with: " ").capitalized) · \(StorageFormat.size(item.bytes))")
+                            MutedNote("\(AgentText.uninstallCategory(id: item.category)) · \(StorageFormat.size(item.bytes))")
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -67,7 +67,7 @@ struct StorageUninstallCard: View {
                             Text(StorageFormat.shortPath(item.path))
                                 .symairaText(.body)
                                 .textSelection(.enabled)
-                            MutedNote(item.reason)
+                            MutedNote(AgentText.uninstallReason(item.reason))
                         }
                         .accessibilityElement(children: .combine)
                     }

@@ -529,7 +529,7 @@ public final class AgentSession: @unchecked Sendable {
 
     private static func failed(_ error: Error) -> ActionOutcome {
         if let remote = error as? AgentRemoteError {
-            return .failed(message: remote.message, exitClass: remote.exitClass)
+            return .failed(message: remote.localizedMessage, exitClass: remote.exitClass)
         }
         return .failed(message: error.localizedDescription, exitClass: nil)
     }

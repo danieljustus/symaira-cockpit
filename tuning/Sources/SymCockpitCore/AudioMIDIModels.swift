@@ -333,7 +333,7 @@ public final class AudioMIDIModel {
             default: break
             }
         case .error(let error):
-            let message = SecretRedactor.redact(error.message)
+            let message = SecretRedactor.redact(error.localizedMessage)
             switch event.command {
             case "audio.devices": devices = .failed(message)
             case "midi.devices": midi = .failed(message)

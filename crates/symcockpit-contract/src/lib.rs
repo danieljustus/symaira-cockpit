@@ -3,6 +3,7 @@
 
 pub mod agent_proto;
 pub mod areas;
+pub mod l10n;
 mod registry;
 
 pub use registry::{CommandSpec, area_commands, commands};

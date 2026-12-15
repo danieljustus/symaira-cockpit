@@ -41,6 +41,16 @@
         }
       }
     },
+    "%@ (PID %@) belongs to another user.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (PID %@) gehört einem anderen Benutzer."
+          }
+        }
+      }
+    },
     "%@ API key": {
       "localizations": {
         "de": {
@@ -231,12 +241,32 @@
         }
       }
     },
+    "%@ is a system app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist eine System-App."
+          }
+        }
+      }
+    },
     "%@ is owned by another user (%@); not registering the privileged helper.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ gehört einem anderen Benutzer (%@); der privilegierte Helfer wird nicht registriert."
+          }
+        }
+      }
+    },
+    "%@ is running; quit it first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ läuft; beende die App zuerst."
           }
         }
       }
@@ -411,6 +441,16 @@
         }
       }
     },
+    "%@ °C": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ °C"
+          }
+        }
+      }
+    },
     "%@ · %@ files · Minimum %@": {
       "localizations": {
         "de": {
@@ -521,6 +561,16 @@
         }
       }
     },
+    "%d %% of the rated endurance used.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% der Nennausdauer verbraucht."
+          }
+        }
+      }
+    },
     "%d %% spare": {
       "localizations": {
         "de": {
@@ -627,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d Ebenen"
+          }
+        }
+      }
+    },
+    "%d media errors, none new since the last measurement.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Medienfehler, keine neuen seit der letzten Messung."
           }
         }
       }
@@ -1121,6 +1181,26 @@
         }
       }
     },
+    "AI usage unavailable.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Nutzung nicht verfügbar."
+          }
+        }
+      }
+    },
+    "AI usage unavailable. symbrain did not report this provider; it may need an update.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Nutzung nicht verfügbar. symbrain hat diesen Anbieter nicht gemeldet; es braucht möglicherweise ein Update."
+          }
+        }
+      }
+    },
     "API Keys": {
       "localizations": {
         "de": {
@@ -1441,6 +1521,16 @@
         }
       }
     },
+    "App Support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Unterstützung"
+          }
+        }
+      }
+    },
     "App Volume": {
       "localizations": {
         "de": {
@@ -1497,6 +1587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hängt die Nutzung des aktiven Anbieters an die Menüleiste an"
+          }
+        }
+      }
+    },
+    "Application": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anwendung"
           }
         }
       }
@@ -1661,6 +1761,16 @@
         }
       }
     },
+    "Apps rebuild their caches on demand. Apple's own caches (com.apple.*) are left alone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps bauen ihre Caches bei Bedarf neu auf. Apples eigene Caches (com.apple.*) bleiben unangetastet."
+          }
+        }
+      }
+    },
     "Audio & MIDI": {
       "localizations": {
         "de": {
@@ -1677,6 +1787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Audioformat"
+          }
+        }
+      }
+    },
+    "Audio device problem: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem mit Audiogerät: %@."
           }
         }
       }
@@ -1707,6 +1827,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verfügbarer Speicher kann löschbare Daten enthalten. APFS-Volumes teilen sich eventuell die Kapazität."
+          }
+        }
+      }
+    },
+    "Available spare %d %% against threshold %d %%.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfügbare Reserve %d %% gegenüber Schwellenwert %d %%."
+          }
+        }
+      }
+    },
+    "Available spare fell from %d %% to %d %%.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfügbare Reserve sank von %d %% auf %d %%."
           }
         }
       }
@@ -1891,6 +2031,16 @@
         }
       }
     },
+    "Bluetooth access was not granted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-Zugriff wurde nicht erteilt."
+          }
+        }
+      }
+    },
     "Bluetooth devices, keyboards and pointers": {
       "localizations": {
         "de": {
@@ -1981,6 +2131,16 @@
         }
       }
     },
+    "Brightness is not a finite number.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Helligkeit ist keine endliche Zahl."
+          }
+        }
+      }
+    },
     "Brightness keys": {
       "localizations": {
         "de": {
@@ -2011,12 +2171,32 @@
         }
       }
     },
+    "Build products and indexes that Xcode regenerates on the next build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Produkte und Indizes, die Xcode beim nächsten Build neu erzeugt."
+          }
+        }
+      }
+    },
     "Built-in Display": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Integriertes Display"
+          }
+        }
+      }
+    },
+    "Bundle id %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle-ID %@"
           }
         }
       }
@@ -2141,6 +2321,16 @@
         }
       }
     },
+    "Cache": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache"
+          }
+        }
+      }
+    },
     "Cache bypass applied.": {
       "localizations": {
         "de": {
@@ -2207,6 +2397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cannot verify: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann nicht überprüft werden: %@."
           }
         }
       }
@@ -2301,6 +2501,16 @@
         }
       }
     },
+    "Changed since the plan was made.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat sich seit dem Erstellen des Plans geändert."
+          }
+        }
+      }
+    },
     "Changes Cockpit makes to this Mac, such as brightness or fan settings, are recorded here.": {
       "localizations": {
         "de": {
@@ -2351,12 +2561,72 @@
         }
       }
     },
+    "Charge limit not applied.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladelimit wurde nicht angewendet."
+          }
+        }
+      }
+    },
+    "Charge limit requires AC power and SMC write access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ladelimit erfordert Netzstrom und SMC-Schreibzugriff."
+          }
+        }
+      }
+    },
+    "Charge-limit SMC key not detected on this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein SMC-Schlüssel für das Ladelimit auf diesem Mac erkannt."
+          }
+        }
+      }
+    },
     "Charging": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Lädt"
+          }
+        }
+      }
+    },
+    "Charging could not be resumed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Laden konnte nicht wieder aufgenommen werden."
+          }
+        }
+      }
+    },
+    "Charging was asked to resume, but the SMC reads back inhibit = %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden sollte wieder aufgenommen werden, aber der SMC liest inhibit = %@ zurück."
+          }
+        }
+      }
+    },
+    "Charging was asked to stop at %@%%, but the SMC reads back inhibit = %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden sollte bei %@ %% stoppen, aber der SMC liest inhibit = %@ zurück."
           }
         }
       }
@@ -3141,6 +3411,16 @@
         }
       }
     },
+    "Container": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Container"
+          }
+        }
+      }
+    },
     "Content that an app marks as secret, such as a password field, and anything copied from an excluded app is never stored.": {
       "localizations": {
         "de": {
@@ -3467,6 +3747,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kritisch ab"
+          }
+        }
+      }
+    },
+    "Critical warning bits %@ include a critical bit (spare, reliability, read-only or volatile backup).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die kritischen Warnbits %@ enthalten ein kritisches Bit (Reserve, Zuverlässigkeit, schreibgeschützt oder flüchtige Sicherung)."
+          }
+        }
+      }
+    },
+    "Critical warning bits %@: temperature or an unlisted bit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritische Warnbits %@: Temperatur oder ein nicht aufgeführtes Bit."
           }
         }
       }
@@ -3881,6 +4181,26 @@
         }
       }
     },
+    "Documents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumente"
+          }
+        }
+      }
+    },
+    "Documents are never removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumente werden nie entfernt"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -4017,6 +4337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leerer Wert"
+          }
+        }
+      }
+    },
+    "Empty the Trash": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papierkorb leeren"
           }
         }
       }
@@ -4327,6 +4657,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Failed (%@) but the path is gone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlgeschlagen (%@), aber der Pfad ist verschwunden."
+          }
+        }
+      }
+    },
+    "Failed to read AppleSmartBattery properties.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleSmartBattery-Eigenschaften konnten nicht gelesen werden."
           }
         }
       }
@@ -4671,6 +5021,16 @@
         }
       }
     },
+    "Group Container": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppen-Container"
+          }
+        }
+      }
+    },
     "HEALTH": {
       "localizations": {
         "de": {
@@ -4747,6 +5107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zustand von %@"
+          }
+        }
+      }
+    },
+    "Helper Tool": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfsprogramm"
           }
         }
       }
@@ -5021,12 +5391,42 @@
         }
       }
     },
+    "Installed File": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installierte Datei"
+          }
+        }
+      }
+    },
     "Installed symbrain is too old for provider-specific refresh; update symbrain (needs %@)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Das installierte symbrain ist zu alt für anbieterspezifische Aktualisierung; aktualisiere symbrain (benötigt %@)"
+          }
+        }
+      }
+    },
+    "Installed symbrain is too old for provider-specific refresh; update symbrain.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das installierte symbrain ist zu alt für anbieterspezifische Aktualisierungen; aktualisiere symbrain."
+          }
+        }
+      }
+    },
+    "Installer receipt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer-Beleg %@"
           }
         }
       }
@@ -5171,12 +5571,42 @@
         }
       }
     },
+    "Last refresh failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Aktualisierung fehlgeschlagen."
+          }
+        }
+      }
+    },
     "Last success: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Letzter Erfolg: %@"
+          }
+        }
+      }
+    },
+    "Launch Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch-Agent"
+          }
+        }
+      }
+    },
+    "Launch Daemon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch-Daemon"
           }
         }
       }
@@ -5581,6 +6011,26 @@
         }
       }
     },
+    "Log and crash report files; nothing reads them back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll- und Absturzmeldungsdateien; nichts liest sie zurück."
+          }
+        }
+      }
+    },
+    "Login %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login %@"
+          }
+        }
+      }
+    },
     "Login not attributed: %d possible owners": {
       "localizations": {
         "de": {
@@ -5597,6 +6047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anmeldung nicht zugeordnet: 1 möglicher Inhaber"
+          }
+        }
+      }
+    },
+    "Logs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokolle"
           }
         }
       }
@@ -5661,6 +6121,16 @@
         }
       }
     },
+    "Matches only by name, not by bundle id": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übereinstimmung nur nach Namen, nicht nach Bundle-ID"
+          }
+        }
+      }
+    },
     "Max": {
       "localizations": {
         "de": {
@@ -5701,6 +6171,16 @@
         }
       }
     },
+    "Measuring — GPU percentages need a second sample; none is shown yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messung läuft – GPU-Prozente benötigen eine zweite Messung; bisher werden keine angezeigt."
+          }
+        }
+      }
+    },
     "Measuring “%@”… This can take a while for a large folder.": {
       "localizations": {
         "de": {
@@ -5717,6 +6197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medienfehler"
+          }
+        }
+      }
+    },
+    "Media errors rose from %d to %d.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medienfehler sind von %d auf %d gestiegen."
           }
         }
       }
@@ -5777,16 +6267,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mini-Balken in der Menüleiste (aus: Text)"
-          }
-        }
-      }
-    },
-    "Login %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Login %@"
           }
         }
       }
@@ -6071,6 +6551,16 @@
         }
       }
     },
+    "Name Match": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namensübereinstimmung"
+          }
+        }
+      }
+    },
     "Navigate": {
       "localizations": {
         "de": {
@@ -6087,6 +6577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benötigt Bedienungshilfen, um die Tasten vor macOS zu sehen"
+          }
+        }
+      }
+    },
+    "Needs root.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benötigt Root-Rechte."
           }
         }
       }
@@ -6161,6 +6661,16 @@
         }
       }
     },
+    "New critical warning bits %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue kritische Warnbits %@."
+          }
+        }
+      }
+    },
     "No %@ Devices": {
       "localizations": {
         "de": {
@@ -6207,6 +6717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine App-Gruppe in diesem Build"
+          }
+        }
+      }
+    },
+    "No AppleSmartBattery node — likely a desktop Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein AppleSmartBattery-Knoten – wahrscheinlich ein Desktop-Mac."
           }
         }
       }
@@ -6321,6 +6841,16 @@
         }
       }
     },
+    "No SMART-capable NVMe device found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein SMART-fähiges NVMe-Gerät gefunden."
+          }
+        }
+      }
+    },
     "No SMART-capable NVMe drives found.": {
       "localizations": {
         "de": {
@@ -6381,6 +6911,16 @@
         }
       }
     },
+    "No built-in display detected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein integriertes Display erkannt."
+          }
+        }
+      }
+    },
     "No built-in display to control": {
       "localizations": {
         "de": {
@@ -6417,6 +6957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein vollständiger Wert"
+          }
+        }
+      }
+    },
+    "No critical warning bit set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein kritisches Warnbit gesetzt."
           }
         }
       }
@@ -6461,6 +7011,16 @@
         }
       }
     },
+    "No displays reported — symtune must run inside a logged-in GUI session.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Displays gemeldet – symtune muss in einer angemeldeten GUI-Sitzung laufen."
+          }
+        }
+      }
+    },
     "No entries at this depth.": {
       "localizations": {
         "de": {
@@ -6481,12 +7041,32 @@
         }
       }
     },
+    "No fans detected (fanless Mac or SMC returned fan count 0).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Lüfter erkannt (lüfterloser Mac oder SMC meldet Lüfteranzahl 0)."
+          }
+        }
+      }
+    },
     "No folder chosen yet.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Noch kein Ordner gewählt."
+          }
+        }
+      }
+    },
+    "No handler for action %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Handler für Aktion %@."
           }
         }
       }
@@ -6501,12 +7081,62 @@
         }
       }
     },
+    "No longer exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Existiert nicht mehr."
+          }
+        }
+      }
+    },
+    "No longer running.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft nicht mehr."
+          }
+        }
+      }
+    },
+    "No macOS charge limit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein macOS-Ladelimit."
+          }
+        }
+      }
+    },
+    "No media errors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Medienfehler."
+          }
+        }
+      }
+    },
     "No mounted storage volumes found": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine eingebundenen Speicher-Volumes gefunden"
+          }
+        }
+      }
+    },
+    "No process with ID %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Prozess mit ID %@."
           }
         }
       }
@@ -6537,6 +7167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für dieses Konto wurde kein Kontingent gemeldet."
+          }
+        }
+      }
+    },
+    "No randomness for plan id: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Zufallsquelle für die Plan-ID: %@."
           }
         }
       }
@@ -6691,6 +7331,16 @@
         }
       }
     },
+    "Not an audio plan item: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Audio-Planeintrag: %@."
+          }
+        }
+      }
+    },
     "Not applied": {
       "localizations": {
         "de": {
@@ -6741,6 +7391,16 @@
         }
       }
     },
+    "Not configured.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht konfiguriert."
+          }
+        }
+      }
+    },
     "Not in effect — no fan governor is running.": {
       "localizations": {
         "de": {
@@ -6767,6 +7427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht überwacht, aktiviere es oben"
+          }
+        }
+      }
+    },
+    "Not permitted: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht erlaubt: %@."
           }
         }
       }
@@ -7401,6 +8071,16 @@
         }
       }
     },
+    "Overall grade went from %@ to %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtbewertung änderte sich von %@ auf %@."
+          }
+        }
+      }
+    },
     "Overall: %@": {
       "localizations": {
         "de": {
@@ -7417,6 +8097,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übersicht"
+          }
+        }
+      }
+    },
+    "Owned by another user; needs the privileged helper.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört einem anderen Benutzer; benötigt den privilegierten Helfer."
+          }
+        }
+      }
+    },
+    "PID %@ now belongs to another process (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %@ gehört jetzt zu einem anderen Prozess (%@)."
+          }
+        }
+      }
+    },
+    "PID must be 2 or greater.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die PID muss mindestens 2 sein."
           }
         }
       }
@@ -7457,6 +8167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gekoppelte Geräte"
+          }
+        }
+      }
+    },
+    "Parent directory changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das übergeordnete Verzeichnis hat sich geändert."
           }
         }
       }
@@ -7517,6 +8237,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausiert"
+          }
+        }
+      }
+    },
+    "Per-app volume is not available on this system.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautstärke pro App ist auf diesem System nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Per-app volume needs process taps (macOS 14.2 or later).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautstärke pro App benötigt Process Taps (macOS 14.2 oder neuer)."
           }
         }
       }
@@ -7587,6 +8327,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "In der Menüleiste angeheftet"
+          }
+        }
+      }
+    },
+    "Plan %@ does not match its digest.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan %@ stimmt nicht mit seinem Digest überein."
+          }
+        }
+      }
+    },
+    "Plan %@ expired; create a new plan.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan %@ ist abgelaufen; erstelle einen neuen Plan."
+          }
+        }
+      }
+    },
+    "Plan %@ was already confirmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan %@ wurde bereits bestätigt."
+          }
+        }
+      }
+    },
+    "Plan item is missing %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Planeintrag fehlt %@."
+          }
+        }
+      }
+    },
+    "Plan item with an invalid claim identity.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeintrag mit ungültiger Claim-Identität."
+          }
+        }
+      }
+    },
+    "Plan item with an invalid ends_at.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeintrag mit ungültigem ends_at."
+          }
+        }
+      }
+    },
+    "Plan item without action or target.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeintrag ohne Aktion oder Ziel."
           }
         }
       }
@@ -7971,6 +8781,16 @@
         }
       }
     },
+    "Read from raw AppleSmartBattery keys; interpretation can vary by Mac model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus rohen AppleSmartBattery-Schlüsseln gelesen; die Interpretation kann je nach Mac-Modell variieren."
+          }
+        }
+      }
+    },
     "Read local Claude session usage, unattributed": {
       "localizations": {
         "de": {
@@ -8341,6 +9161,16 @@
         }
       }
     },
+    "Refusing to end symcockpit itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symcockpit beendet sich nicht selbst."
+          }
+        }
+      }
+    },
     "Relative usage for %@": {
       "localizations": {
         "de": {
@@ -8421,12 +9251,42 @@
         }
       }
     },
+    "Removes what is already in the Trash for good. Never part of the default selection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt endgültig, was bereits im Papierkorb liegt. Nie Teil der Standardauswahl."
+          }
+        }
+      }
+    },
     "Reorder providers by drag": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Anbieter per Ziehen umsortieren"
+          }
+        }
+      }
+    },
+    "Reported done but cannot verify: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als erledigt gemeldet, aber nicht überprüfbar: %@."
+          }
+        }
+      }
+    },
+    "Reported done but the path still exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als erledigt gemeldet, aber der Pfad existiert noch."
           }
         }
       }
@@ -8577,6 +9437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lüfter wieder macOS überlassen."
+          }
+        }
+      }
+    },
+    "Returning the fans to firmware control needs root (SMC rejected %@); run with sudo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zurückgeben der Lüfter an die Firmware-Steuerung erfordert Root-Rechte (SMC hat %@ abgelehnt); führe den Befehl mit sudo aus."
           }
         }
       }
@@ -8761,6 +9631,86 @@
         }
       }
     },
+    "SMC connected but index-based key enumeration is unavailable — temperatures come from the built-in candidate table without host key verification.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC verbunden, aber die indexbasierte Schlüsselaufzählung ist nicht verfügbar – Temperaturen stammen aus der eingebauten Kandidatentabelle ohne Verifizierung der Host-Schlüssel."
+          }
+        }
+      }
+    },
+    "SMC connected but no temperature sensors returned data. Your Mac may use keys not yet in the probe list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC verbunden, aber kein Temperatursensor hat Daten geliefert. Dein Mac nutzt möglicherweise Schlüssel, die noch nicht in der Abfrageliste stehen."
+          }
+        }
+      }
+    },
+    "SMC did not report maximum RPM for fan %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC hat keine maximale Drehzahl für Lüfter %@ gemeldet."
+          }
+        }
+      }
+    },
+    "SMC not available — fan control requires a real Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC nicht verfügbar – die Lüftersteuerung erfordert einen echten Mac."
+          }
+        }
+      }
+    },
+    "SMC rejected %@ while returning the fans to firmware control; they may still be forced.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC hat %@ beim Zurückgeben der Lüfter an die Firmware-Steuerung abgelehnt; sie sind möglicherweise noch erzwungen."
+          }
+        }
+      }
+    },
+    "SMC rejected manual mode for fan %@; run with sudo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC hat den manuellen Modus für Lüfter %@ abgelehnt; führe den Befehl mit sudo aus."
+          }
+        }
+      }
+    },
+    "SMC rejected target RPM for fan %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC hat die Ziel-Drehzahl für Lüfter %@ abgelehnt."
+          }
+        }
+      }
+    },
+    "SMC reports no fans; fan control is unavailable.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC meldet keine Lüfter; die Lüftersteuerung ist nicht verfügbar."
+          }
+        }
+      }
+    },
     "SMC unavailable on this macOS build": {
       "localizations": {
         "de": {
@@ -8777,6 +9727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "SMC ist in diesem macOS-Build nicht verfügbar. Der thermische Zustand wird oben trotzdem gemeldet."
+          }
+        }
+      }
+    },
+    "SMC unavailable — detailed die temperatures and fan RPM cannot be read. This happens on a VM, and on macOS builds that no longer let unprivileged processes talk to the AppleSMC driver.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC nicht verfügbar – detaillierte Die-Temperaturen und Lüfterdrehzahlen können nicht gelesen werden. Das passiert auf einer VM und bei macOS-Versionen, die unprivilegierten Prozessen den Zugriff auf den AppleSMC-Treiber nicht mehr erlauben."
           }
         }
       }
@@ -8897,6 +9857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gespeicherte Einträge"
+          }
+        }
+      }
+    },
+    "Saved State": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherter Zustand"
           }
         }
       }
@@ -9951,12 +10921,32 @@
         }
       }
     },
+    "Target is outside its root.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ziel liegt außerhalb seiner Wurzel."
+          }
+        }
+      }
+    },
     "Temperature": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Temperatur"
+          }
+        }
+      }
+    },
+    "Temperature not reported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatur nicht gemeldet."
           }
         }
       }
@@ -10411,6 +11401,26 @@
         }
       }
     },
+    "The GPU usage source needs root.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die GPU-Nutzungsquelle benötigt Root-Rechte."
+          }
+        }
+      }
+    },
+    "The IORegistry exposes no per-process GPU usage (AppUsage) on this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die IORegistry zeigt auf diesem Mac keine GPU-Nutzung pro Prozess (AppUsage)."
+          }
+        }
+      }
+    },
     "The MIDI devices could not be read": {
       "localizations": {
         "de": {
@@ -10427,6 +11437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Mac bleibt während der Sitzung wach. Aktiviere dies, um zusätzlich den Ruhezustand des Displays zu verhindern."
+          }
+        }
+      }
+    },
+    "The SMC is not reachable and the macOS charge limit is not available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der SMC ist nicht erreichbar und das macOS-Ladelimit ist nicht verfügbar."
           }
         }
       }
@@ -10631,6 +11651,16 @@
         }
       }
     },
+    "The app is running.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App läuft."
+          }
+        }
+      }
+    },
     "The app mixer could not be read": {
       "localizations": {
         "de": {
@@ -10671,6 +11701,16 @@
         }
       }
     },
+    "The charge limit could not be set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ladelimit konnte nicht gesetzt werden."
+          }
+        }
+      }
+    },
     "The charge limit was not applied.": {
       "localizations": {
         "de": {
@@ -10707,6 +11747,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Zwischenablage-Einstellungen konnten nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "The command is unknown or no longer risky.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Befehl ist unbekannt oder nicht mehr riskant."
+          }
+        }
+      }
+    },
+    "The copy to keep changed or is gone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die zu behaltende Kopie hat sich geändert oder fehlt."
           }
         }
       }
@@ -10831,6 +11891,16 @@
         }
       }
     },
+    "The fans or the charge limit changed since the plan was made.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lüfter oder Ladelimit haben sich seit dem Erstellen des Plans geändert."
+          }
+        }
+      }
+    },
     "The fans were not returned to macOS.": {
       "localizations": {
         "de": {
@@ -10921,6 +11991,36 @@
         }
       }
     },
+    "The macOS charge limit offers %@; %@ is below that.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das macOS-Ladelimit bietet %@; %@ liegt darunter."
+          }
+        }
+      }
+    },
+    "The macOS charge limit was set to %@%%, but reads back enabled = %@, limit = %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das macOS-Ladelimit wurde auf %@ %% gesetzt, liest aber enabled = %@, limit = %@ zurück."
+          }
+        }
+      }
+    },
+    "The macOS charge limit was switched off, but reads back enabled = %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das macOS-Ladelimit wurde ausgeschaltet, liest aber enabled = %@ zurück."
+          }
+        }
+      }
+    },
     "The mixer could not apply the app setting.": {
       "localizations": {
         "de": {
@@ -10961,6 +12061,16 @@
         }
       }
     },
+    "The reset grant, login or limit family changed since the plan was made.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zurücksetzungs-Kontingent, der Login oder die Limit-Familie hat sich seit dem Erstellen des Plans geändert."
+          }
+        }
+      }
+    },
     "The running fan helper is from an older version, so the target is not applied yet. Turn the helper off and on in Preferences, or restart your Mac.": {
       "localizations": {
         "de": {
@@ -10977,6 +12087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Scan-Ergebnis konnte nicht gelesen werden: %@"
+          }
+        }
+      }
+    },
+    "The selected app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ausgewählte App"
           }
         }
       }
@@ -11081,6 +12201,16 @@
         }
       }
     },
+    "The write returned, but the fans do not read back as asked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schreibvorgang wurde ausgeführt, aber die Lüfter lesen sich nicht wie gewünscht zurück."
+          }
+        }
+      }
+    },
     "There is nothing saved.": {
       "localizations": {
         "de": {
@@ -11097,6 +12227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temperatur"
+          }
+        }
+      }
+    },
+    "Thermal emergency at %@°C; refusing write.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermaler Notfall bei %@ °C; Schreibvorgang abgelehnt."
           }
         }
       }
@@ -11127,6 +12267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieser Mac bietet dem Agent keine Lautstärke pro App an."
+          }
+        }
+      }
+    },
+    "This Mac's firmware has no charge-limit SMC key and macOS offers no charge limit either.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Firmware dieses Macs hat keinen SMC-Schlüssel für das Ladelimit und macOS bietet auch keins."
           }
         }
       }
@@ -11217,6 +12367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieser Build enthält den Helfer nicht. Die Lüftersteuerung fragt weiter nach deinem Administratorpasswort."
+          }
+        }
+      }
+    },
+    "This connection cannot keep a subscription.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Verbindung kann kein Abonnement aufrechterhalten."
           }
         }
       }
@@ -11501,6 +12661,16 @@
         }
       }
     },
+    "Unknown plan %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Plan %@."
+          }
+        }
+      }
+    },
     "Unlock failed": {
       "localizations": {
         "de": {
@@ -11761,6 +12931,26 @@
         }
       }
     },
+    "User caches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzer-Caches"
+          }
+        }
+      }
+    },
+    "User logs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzerprotokolle"
+          }
+        }
+      }
+    },
     "Using local CLI auth via symbrain. Saving a credential explicitly selects the Cockpit SymVault entry.": {
       "localizations": {
         "de": {
@@ -11797,6 +12987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wert"
+          }
+        }
+      }
+    },
+    "Value must be finite.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wert muss endlich sein."
           }
         }
       }
@@ -11847,6 +13047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lautstärke für %@"
+          }
+        }
+      }
+    },
+    "Volume must be between 0 and 1.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Lautstärke muss zwischen 0 und 1 liegen."
           }
         }
       }
@@ -12131,6 +13341,16 @@
         }
       }
     },
+    "Xcode DerivedData": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode DerivedData"
+          }
+        }
+      }
+    },
     "Yesterday": {
       "localizations": {
         "de": {
@@ -12411,6 +13631,16 @@
         }
       }
     },
+    "iCloud documents are never removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud-Dokumente werden nie entfernt"
+          }
+        }
+      }
+    },
     "icon only": {
       "localizations": {
         "de": {
@@ -12507,6 +13737,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "aus"
+          }
+        }
+      }
+    },
+    "potential_edr_headroom > 1.0 means extended (>100%) brightness is possible on that display.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "potential_edr_headroom > 1.0 bedeutet, dass auf diesem Display erweiterte Helligkeit (>100 %) möglich ist."
+          }
+        }
+      }
+    },
+    "powermetrics is not available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "powermetrics ist nicht verfügbar."
           }
         }
       }
@@ -12621,12 +13871,32 @@
         }
       }
     },
+    "symbrain is not installed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain ist nicht installiert."
+          }
+        }
+      }
+    },
     "symbrain usage failed": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "symbrain usage ist fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "symbrain usage failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain usage ist fehlgeschlagen."
           }
         }
       }
@@ -12641,12 +13911,42 @@
         }
       }
     },
+    "symbrain usage returned an invalid %@ value.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain usage hat einen ungültigen Wert für %@ geliefert."
+          }
+        }
+      }
+    },
+    "symbrain usage returned an invalid claim-reset value.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain usage hat einen ungültigen Claim-Reset-Wert geliefert."
+          }
+        }
+      }
+    },
     "symbrain usage returned an unsupported schema version": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "symbrain usage hat eine nicht unterstützte Schema-Version geliefert"
+          }
+        }
+      }
+    },
+    "symbrain usage returned an unsupported schema version.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain usage hat eine nicht unterstützte Schema-Version geliefert."
           }
         }
       }
@@ -12661,12 +13961,42 @@
         }
       }
     },
+    "symbrain usage returned invalid JSON.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain usage hat ungültiges JSON geliefert."
+          }
+        }
+      }
+    },
     "symbrain usage returned no output": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "symbrain usage hat keine Ausgabe geliefert"
+          }
+        }
+      }
+    },
+    "symbrain usage returned no output.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symbrain usage hat keine Ausgabe geliefert."
+          }
+        }
+      }
+    },
+    "symvault %@ failed: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symvault %@ ist fehlgeschlagen: %@."
           }
         }
       }
@@ -12687,6 +14017,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "symvault ist nicht installiert"
+          }
+        }
+      }
+    },
+    "symvault is not installed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symvault ist nicht installiert."
+          }
+        }
+      }
+    },
+    "symvault timed out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "symvault hat das Zeitlimit überschritten."
           }
         }
       }

@@ -108,12 +108,18 @@ public struct PlanReport: Equatable, Sendable {
                 action: entry["action"]?.stringValue ?? "",
                 target: entry["target"]?.stringValue ?? "",
                 outcome: PlanOutcome(entry["outcome"]?.stringValue),
-                detail: entry["detail"]?.stringValue
+                detail: AgentText.planDetail(
+                    detail: entry["detail"]?.stringValue,
+                    code: entry["detail_code"],
+                    args: entry["detail_args"]
+                )
             )
         }
         self.output = json["output"]
-        self.failureMessage = json["error"]?["message"]?.stringValue
-        self.exitClass = json["error"]?["data"]?["class"]?.stringValue
+        let error = json["error"]
+        let message = error?["message"]?.stringValue
+        self.failureMessage = message.map { AgentText.error(message: $0, data: error?["data"]) }
+        self.exitClass = error?["data"]?["class"]?.stringValue
     }
 
     init(planID: String, failed message: String, exitClass: String?, status: PlanOutcome = .failed) {
@@ -151,7 +157,7 @@ extension AgentSession {
         do {
             return PlanReport(planID: plan.id, json: try await confirmRaw(planID: plan.id))
         } catch let remote as AgentRemoteError {
-            return PlanReport(planID: plan.id, failed: remote.message, exitClass: remote.exitClass)
+            return PlanReport(planID: plan.id, failed: remote.localizedMessage, exitClass: remote.exitClass)
         } catch {
             return PlanReport(planID: plan.id, failed: error.localizedDescription, exitClass: nil)
         }

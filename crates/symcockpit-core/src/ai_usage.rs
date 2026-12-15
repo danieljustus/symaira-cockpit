@@ -615,6 +615,9 @@ fn result_json(id: &str, snapshot: Option<Value>, error: Option<String>) -> Valu
         o.insert("snapshot".into(), s);
     }
     if let Some(e) = error {
+        if let Some(code) = symcockpit_contract::l10n::message_code(&e) {
+            code.write_into(&mut o, "error");
+        }
         o.insert("error".into(), json!(e));
     }
     Value::Object(o)
@@ -1243,7 +1246,8 @@ mod tests {
         assert!(r[0].get("error").is_none());
         assert_eq!(
             r[1],
-            json!({"provider_id": "codex", "error": "not configured"})
+            json!({"provider_id": "codex", "error": "not configured",
+                   "error_code": "ai_usage.not_configured"})
         );
         // Provider errors are redacted, wrong or invalid snapshots become generic.
         assert_eq!(r[8]["error"], "HTTP 401 <redacted>");

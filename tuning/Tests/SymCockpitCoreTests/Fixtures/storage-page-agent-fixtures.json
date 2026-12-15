@@ -190,7 +190,11 @@
           {
             "rule": "temperature",
             "grade": "warning",
-            "message": "Temperature is elevated"
+            "message": "71 °C",
+            "code": "health.check.temperature",
+            "args": [
+              "71"
+            ]
           }
         ],
         "metrics": {
@@ -246,7 +250,12 @@
         "changes": [
           {
             "kind": "media_errors",
-            "message": "Media errors increased"
+            "message": "media errors rose from 0 to 1",
+            "code": "health.change.media_errors",
+            "args": [
+              "0",
+              "1"
+            ]
           }
         ]
       }

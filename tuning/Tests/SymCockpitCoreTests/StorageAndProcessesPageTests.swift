@@ -58,10 +58,18 @@ final class StorageAndProcessesPageTests: XCTestCase {
         let report = try XCTUnwrap(model.report.value)
         XCTAssertEqual(report.overallGrade, .warning)
         XCTAssertEqual(report.devices.first?.checks.first?.rule, "temperature")
+        XCTAssertEqual(
+            report.devices.first?.checks.first?.localizedMessage,
+            L("%@ °C", "71")
+        )
         XCTAssertEqual(report.devices.first?.metrics?.temperatureCelsius?.value, 71.5)
         XCTAssertEqual(report.devices.last?.access.status, "error")
         XCTAssertNil(report.devices.last?.metrics)
         XCTAssertEqual(model.history.value?.first?.changes?.first?.kind, "media_errors")
+        XCTAssertEqual(
+            model.history.value?.first?.changes?.first?.localizedMessage,
+            L("Media errors rose from %d to %d.", 0, 1)
+        )
         XCTAssertEqual(try calls("storage.health"), [.object([:])])
         XCTAssertEqual(try calls("storage.health.history"), [.object(["limit": .number(40)])])
     }
