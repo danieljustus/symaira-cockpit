@@ -33,7 +33,7 @@ default-members = [
 resolver = "3"
 
 [workspace.package]
-version = "0.16.0"
+version = "0.17.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
@@ -41,7 +41,7 @@ repository = "https://github.com/danieljustus/symaira-cockpit"
 publish = false
 
 [workspace.dependencies]
-symcockpit-contract = { path = "crates/symcockpit-contract", version = "=0.16.0" }
+symcockpit-contract = { path = "crates/symcockpit-contract", version = "=0.17.0" }
 # Shared Symaira foundations are pinned by immutable release tag so Dependabot
 # can move them, like every Rust consumer:
 #   { git = "https://github.com/danieljustus/symaira-corekit",

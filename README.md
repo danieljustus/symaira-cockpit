@@ -351,13 +351,19 @@ services the CLI calls, so the window and the shell cannot disagree.
 The AI usage card shows subscription and token usage per provider (Claude,
 Codex, GitHub Copilot, Cursor, Kimi Code, Moonshot, Nous Portal, OpenCode Go,
 OpenRouter, Antigravity, Z.ai, Devin, Grok and Ollama Cloud). Provider
-discovery, auth status and credential resolution belong to `symbrain`; Cockpit
-passes it opaque `symvault://` references only, and API keys entered in
-Preferences are stored in SymVault, never in `config.toml` or Cockpit's
-Keychain items.
+discovery, auth status and credential resolution belong to Symaira Brain, which
+Cockpit runs as `symaira agents usage` (or the older `symbrain usage` when only
+that is installed); Cockpit passes it opaque `symvault://` references only, and
+API keys entered in Preferences are stored in SymVault, never in `config.toml`
+or Cockpit's Keychain items.
 
 - **Providers are opt-in.** Only providers you enable in Preferences →
   *AI Usage* are queried by the app; you can star, reorder and hide them.
+- **One row per login.** When Brain finds several local logins of a provider
+  (for example two Claude accounts), the app shows each as its own row with
+  its own stars, order and visibility. Hiding a login is display-only: which
+  logins are read still follows the provider switch. The CLI and MCP keep one
+  row per provider.
 - **Local cost history is opt-in per source.** Reading local Claude, Codex,
   Grok or OpenCode session usage is off until you switch it on, and recorded
   and estimated costs are shown separately.

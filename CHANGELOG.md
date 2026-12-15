@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.0] (2026-12-15)
+
 ### Added
 - AI usage shows each local login of a provider as its own row (#453): when Symaira Brain
   finds several logins (for example two Claude accounts), the app asks for all of them and
