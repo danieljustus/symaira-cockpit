@@ -220,6 +220,8 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
           cargo test --locked
+          # The fuzz targets (fuzz/README.md) are outside default-members; keep them compiling.
+          cargo clippy -p symcockpit-fuzz --all-targets --locked -- -D warnings
           # The debug-only parent-check switch of `symcockpit agent` is not in release.
           cargo test --release --locked -p symcockpit --test agent_release
 

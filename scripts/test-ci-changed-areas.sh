@@ -29,6 +29,7 @@ expect "root icon" assets/branding/AppIcon.sha256
 expect "make" scripts/check-make-propagation.sh
 expect "rust" Cargo.toml Cargo.lock rust-toolchain.toml
 expect "rust" crates/symcockpit/src/lib.rs oracle/v0.12/manifest.json scripts/oracle-capture.sh
+expect "rust" fuzz/fuzz_targets/list_archive.rs fuzz/seeds/list_archive/tiny.zip
 expect "tuning root rust" tuning/Sources/SymCockpitCore/Version.swift crates/symcockpit-contract/src/lib.rs
 expect "$all" .github/workflows/ci.yml
 expect "$all" Makefile

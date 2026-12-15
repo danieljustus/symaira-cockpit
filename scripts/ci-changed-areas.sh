@@ -30,8 +30,8 @@ while IFS= read -r path || [ -n "$path" ]; do
     tuning/*) tuning=true; root=true ;;
     Sources/* | Tests/*) root=true ;;
     scripts/check-make-propagation.sh) make=true ;;
-    # The Rust workspace (Cargo.toml at the repo root) and its oracle fixtures.
-    Cargo.toml | Cargo.lock | rust-toolchain.toml | crates/* | oracle/* | \
+    # The Rust workspace (Cargo.toml at the repo root), its fuzz targets and oracle fixtures.
+    Cargo.toml | Cargo.lock | rust-toolchain.toml | crates/* | fuzz/* | oracle/* | \
     scripts/oracle-capture.sh) rust=true ;;
     # The root job runs the icon/DMG smoke and its tests read scripts/assets.
     scripts/* | assets/*) root=true; icon=true ;;

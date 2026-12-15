@@ -13,6 +13,22 @@ members = [
     "crates/symcockpit-helper",
     "crates/symcockpit",
     "crates/symcockpit-oracle",
+    "fuzz",
+]
+# The fuzz targets share this lockfile but stay out of plain `cargo build/test/clippy`:
+# they link libFuzzer and are built by `cargo fuzz` (fuzz/README.md) and one CI check.
+default-members = [
+    "crates/symcockpit-contract",
+    "crates/symcockpit-core",
+    "crates/symcockpit-macos",
+    "crates/symcockpit-testkit",
+    "crates/symcockpit-store",
+    "crates/symcockpit-db",
+    "crates/symcockpit-ffi",
+    "crates/symcockpit-helper-proto",
+    "crates/symcockpit-helper",
+    "crates/symcockpit",
+    "crates/symcockpit-oracle",
 ]
 resolver = "3"
 

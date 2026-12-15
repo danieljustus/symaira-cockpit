@@ -1,0 +1,28 @@
+[package]
+name = "symcockpit-fuzz"
+description = "cargo-fuzz targets for the archive listing behind the Quick Look extension."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+serde_json.workspace = true
+symcockpit-ffi = { path = "../crates/symcockpit-ffi" }
+tempfile.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "list_archive"
+path = "fuzz_targets/list_archive.rs"
+test = false
+doc = false
+bench = false
