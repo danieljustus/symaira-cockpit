@@ -2,7 +2,30 @@
 
 ## [Unreleased]
 
+### Added
+- AI usage shows each local login of a provider as its own row (#453): when Symaira Brain
+  finds several logins (for example two Claude accounts), the app asks for all of them and
+  every login gets its own pins, metric order, visibility and cache. Layouts saved before
+  this keep applying: provider-wide pins, order, hidden and on-demand metrics move to the
+  login rows once. A login can be hidden and shown again from the card's customization;
+  which logins are queried still follows the provider switch, because Brain cannot yet
+  read a single login (danieljustus/symaira#1600). CLI and MCP keep one row per provider.
+- German text for what the agent reports (#474): plan details, refusal and failure
+  messages, subscription errors, storage health and history messages, clean and uninstall
+  reasons, AI usage errors and process notes. The agent sends stable codes next to the
+  unchanged English text (`message_code`, `detail_code`, `code`, `note_codes`,
+  `error_code`, see `docs/agent-protocol.md`); unknown codes fall back to English. CLI and
+  MCP text stays English, the new JSON fields are additive.
+- A cargo-fuzz target for the archive listing behind the Quick Look extension (#485),
+  `fuzz/run.sh list_archive`; CI keeps it compiling.
+
 ### Fixed
+- AI usage runs `symaira agents usage` (#484): Symaira 0.22 deprecates the `symbrain`
+  alias and will remove it. Cockpit falls back to `symbrain` only when `symaira` is not
+  installed and passes the `SYMAIRA_AGENTS_USAGE_*` or `SYMBRAIN_USAGE_*` spelling the
+  chosen binary expects.
+- Two compiled Python files were committed under `scripts/__pycache__/`; they are removed
+  and ignored.
 - HUD drag from a screen side (#465): starting a drag on a peeking side dock no
   longer collapses it to the 7 pt parked sliver mid-gesture, which left the HUD
   stuck at the edge. Side docks travel in their visible 62 × 148 peek drop body
