@@ -121,7 +121,7 @@ const TOOLS: [(&str, &str); 26] = [
 ];
 
 /// Tools of the newer areas, in register order.
-const AREA_TOOLS: [(&str, &str); 25] = [
+const AREA_TOOLS: [(&str, &str); 24] = [
     (
         "get_storage_health",
         "Read NVMe SMART health (temperature, spare, wear, media errors) with a good/warning/critical grade per drive. Never records a measurement; use `symcockpit storage health` for that.",
@@ -217,10 +217,6 @@ const AREA_TOOLS: [(&str, &str); 25] = [
     (
         "plan_kill_process",
         "Record a plan that ends a process with SIGTERM. The plan holds its start time and path; confirm_plan skips it if the id now belongs to another process and reports whether it really exited.",
-    ),
-    (
-        "plan_claim_reset",
-        "Dry-run a Claude rate-limit reset grant with Brain and record a plan that spends it. The plan names the exact account and limit family; nothing is spent until confirm_plan runs it.",
     ),
 ];
 

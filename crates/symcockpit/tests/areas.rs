@@ -6,7 +6,6 @@
 mod common;
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -19,7 +18,6 @@ use symcockpit::areas::{AudioKit, InputKit, Ports, register};
 use symcockpit::cli::{Action, Outcome, plan_with};
 use symcockpit::mcp::Server;
 use symcockpit_contract::Error;
-use symcockpit_core::ai_usage::{CommandOutput, UsageError, UsageRunner};
 use symcockpit_core::audio::{AudioService, Readback};
 use symcockpit_core::bluetooth::{Advertisement, BleCentral, BleLink, Characteristic, Service};
 use symcockpit_core::input::{Access, HapticLevel};
@@ -238,225 +236,6 @@ fn world() -> World {
         sleeps,
         vault,
     }
-}
-
-/// A fake Brain for `usage claim-reset`: records every invocation, answers a
-/// dry run with the configured login and limit families, and a claim only
-/// when `--confirm` is really passed.
-#[derive(Clone)]
-struct FakeClaimBrain {
-    calls: Rc<RefCell<Vec<Vec<String>>>>,
-    envs: Rc<RefCell<Vec<BTreeMap<String, String>>>>,
-    account: Rc<RefCell<String>>,
-    clears: Rc<RefCell<Vec<String>>>,
-}
-
-impl FakeClaimBrain {
-    fn new(account: &str, clears: &[&str]) -> Self {
-        Self {
-            calls: Rc::default(),
-            envs: Rc::default(),
-            account: Rc::new(RefCell::new(account.to_owned())),
-            clears: Rc::new(RefCell::new(
-                clears.iter().map(|clear| (*clear).to_owned()).collect(),
-            )),
-        }
-    }
-}
-
-impl UsageRunner for FakeClaimBrain {
-    fn run(
-        &self,
-        args: &[String],
-        env: &BTreeMap<String, String>,
-    ) -> Result<CommandOutput, UsageError> {
-        self.calls.borrow_mut().push(args.to_vec());
-        self.envs.borrow_mut().push(env.clone());
-        let start = args
-            .iter()
-            .position(|arg| arg == "claim-reset")
-            .ok_or(UsageError::InvalidJson)?;
-        let provider = args.get(start + 1).cloned().unwrap_or_default();
-        let grant_id = args.get(start + 2).cloned().unwrap_or_default();
-        let confirm = args.iter().any(|arg| arg == "--confirm");
-        let response = json!({
-            "provider": provider,
-            "account": self.account.borrow().clone(),
-            "grant_id": grant_id,
-            "resets_left": 1,
-            "clears": self.clears.borrow().clone(),
-            "ends_at": "2026-11-20T15:00:00Z",
-            "claimed": confirm,
-            "dry_run": !confirm,
-        });
-        Ok(CommandOutput {
-            stdout: serde_json::to_vec(&response).unwrap(),
-            stderr: Vec::new(),
-            status: 0,
-        })
-    }
-}
-
-// ------------------------------------------------------------------ ai-usage
-
-#[test]
-fn claim_reset_plan_spends_only_when_confirmed_and_names_account_and_limit_family() {
-    let mut w = world();
-    let brain = FakeClaimBrain::new("claude-1a2b3c4d", &["five_hour", "seven_day"]);
-    w.app.services.usage_runner = Box::new(brain.clone());
-    w.app
-        .env
-        .insert("OPENROUTER_API_KEY".into(), "symvault://secret".into());
-
-    let planned = w.cli(&["ai-usage", "claim-reset", "claude", "g1", "--json"]);
-    assert_eq!(planned.code, 0, "{}", planned.stderr);
-    let plan: Value = serde_json::from_str(&planned.stdout).unwrap();
-    assert_eq!(plan["kind"], "claim_reset", "{plan}");
-    assert_eq!(plan["state"], "pending");
-    let item = &plan["items"][0];
-    assert_eq!(item["action"], "claim_reset");
-    assert_eq!(item["provider"], "claude");
-    assert_eq!(item["grant_id"], "g1");
-    assert_eq!(item["account"], "claude-1a2b3c4d");
-    assert_eq!(item["clears"], json!(["five_hour", "seven_day"]));
-    let target = item["target"].as_str().unwrap();
-    assert!(target.contains("claude-1a2b3c4d"), "{target}");
-    assert!(
-        target.contains("five_hour") && target.contains("seven_day"),
-        "{target}"
-    );
-    symcockpit_testkit::snapshot::check("ai_usage", "ai-usage.claim-reset", &plan);
-
-    // Planning only dry-runs Brain: no confirming claim was sent, and no
-    // credential of another provider reached the child environment.
-    assert_eq!(brain.calls.borrow().len(), 1);
-    assert_eq!(
-        brain.calls.borrow()[0],
-        ["usage", "claim-reset", "claude", "g1", "--output", "json"]
-            .map(String::from)
-            .to_vec()
-    );
-    assert!(!brain.calls.borrow()[0].iter().any(|a| a == "--confirm"));
-    assert!(!brain.envs.borrow()[0].contains_key("OPENROUTER_API_KEY"));
-
-    let id = plan["id"].as_str().unwrap().to_owned();
-    assert!(
-        planned.stderr.contains(&format!("plan confirm {id}")),
-        "{}",
-        planned.stderr
-    );
-    assert_eq!(
-        w.tool("get_plan", json!({"plan_id": id}))["state"],
-        "pending"
-    );
-    assert!(
-        brain
-            .calls
-            .borrow()
-            .iter()
-            .all(|call| !call.iter().any(|a| a == "--confirm")),
-        "nothing may be spent before confirmation"
-    );
-
-    let ran = w.cli(&["ai-usage", "claim-reset", "--confirm", &id]);
-    assert_eq!(ran.code, 0, "{}", ran.stderr);
-    let report: Value = serde_json::from_str(&ran.stdout).unwrap();
-    assert_eq!(report["status"], "confirmed", "{report}");
-    let result = &report["results"][0];
-    assert_eq!(result["outcome"], "confirmed");
-    let detail = result["detail"].as_str().unwrap();
-    assert!(detail.contains("claude-1a2b3c4d"), "{detail}");
-    assert!(
-        detail.contains("five_hour") && detail.contains("seven_day"),
-        "{detail}"
-    );
-    let calls = brain.calls.borrow();
-    assert_eq!(calls.len(), 3, "{calls:?}");
-    assert!(!calls[1].iter().any(|a| a == "--confirm"));
-    assert!(calls[2].iter().any(|a| a == "--confirm"));
-    drop(calls);
-
-    let again = w.cli(&["plan", "confirm", &id]);
-    assert_eq!(again.code, 2);
-    assert!(again.stderr.contains("already confirmed"));
-    assert_eq!(brain.calls.borrow().len(), 3);
-}
-
-#[test]
-fn claiming_at_a_terminal_prompts_with_account_and_limit_family_and_sends_nothing_on_no() {
-    let mut w = world();
-    let brain = FakeClaimBrain::new("claude-1a2b3c4d", &["five_hour", "seven_day"]);
-    w.app.services.usage_runner = Box::new(brain.clone());
-    let asked = RefCell::new(Vec::new());
-    let no = |summary: &str| {
-        asked.borrow_mut().push(summary.to_owned());
-        false
-    };
-    let declined = w.cli_with(&["ai-usage", "claim-reset", "claude", "g1"], Some(&no));
-    assert_eq!(declined.code, 1, "{}", declined.stderr);
-    let prompt = &asked.borrow()[0];
-    assert!(prompt.contains("claude-1a2b3c4d"), "{prompt}");
-    assert!(
-        prompt.contains("five_hour") && prompt.contains("seven_day"),
-        "{prompt}"
-    );
-    assert_eq!(brain.calls.borrow().len(), 1);
-    assert!(!brain.calls.borrow()[0].iter().any(|a| a == "--confirm"));
-}
-
-#[test]
-fn confirming_a_changed_claim_skips_changed_and_never_sends_the_confirm_call() {
-    let mut w = world();
-    let brain = FakeClaimBrain::new("claude-1a2b3c4d", &["five_hour", "seven_day"]);
-    w.app.services.usage_runner = Box::new(brain.clone());
-    let plan = w.json(&["ai-usage", "claim-reset", "claude", "g1", "--json"]);
-    *brain.account.borrow_mut() = "claude-someone-else".into();
-    let out = w.cli(&["plan", "confirm", plan["id"].as_str().unwrap()]);
-    assert_eq!(out.code, 1, "{}", out.stderr);
-    let report: Value = serde_json::from_str(&out.stdout).unwrap();
-    assert_eq!(report["status"], "skipped_changed", "{report}");
-    assert!(
-        report["results"][0]["detail"]
-            .as_str()
-            .unwrap()
-            .contains("changed"),
-        "{report}"
-    );
-    assert_eq!(brain.calls.borrow().len(), 2);
-    assert!(
-        brain
-            .calls
-            .borrow()
-            .iter()
-            .all(|call| !call.iter().any(|a| a == "--confirm")),
-        "a changed login is never spent"
-    );
-}
-
-#[test]
-fn mcp_claims_a_reset_only_as_a_plan_and_confirm_plan_spends_it_once() {
-    let mut w = world();
-    let brain = FakeClaimBrain::new("claude-1a2b3c4d", &["five_hour"]);
-    w.app.services.usage_runner = Box::new(brain.clone());
-    let plan = w.tool(
-        "plan_claim_reset",
-        json!({"provider": "claude", "grant_id": "g1"}),
-    );
-    assert_eq!(plan["kind"], "claim_reset", "{plan}");
-    assert_eq!(plan["items"][0]["account"], "claude-1a2b3c4d");
-    assert_eq!(plan["items"][0]["clears"], json!(["five_hour"]));
-    assert_eq!(brain.calls.borrow().len(), 1);
-    assert!(!brain.calls.borrow()[0].iter().any(|a| a == "--confirm"));
-    let id = plan["id"].as_str().unwrap().to_owned();
-    assert_eq!(
-        w.tool("get_plan", json!({"plan_id": id}))["state"],
-        "pending"
-    );
-    let report = w.tool("confirm_plan", json!({"plan_id": id}));
-    assert_eq!(report["status"], "confirmed", "{report}");
-    let calls = brain.calls.borrow();
-    assert_eq!(calls.len(), 3);
-    assert!(calls[2].iter().any(|a| a == "--confirm"));
 }
 
 // ----------------------------------------------------------------- storage
@@ -685,7 +464,6 @@ fn read_only_mode_hides_plans_and_actions() {
         .collect();
     for hidden in [
         "plan_kill_process",
-        "plan_claim_reset",
         "confirm_plan",
         "set_audio_volume",
         "run_speedtest",

@@ -504,15 +504,14 @@ mod tests {
 
     #[test]
     fn areas_never_shadow_a_v012_command() {
-        // A new path may only extend a v0.12 command (`processes kill`,
-        // `ai-usage claim-reset`), never reuse its first word for something
-        // unrelated.
+        // A new path may only extend a v0.12 command (`processes kill`), never
+        // reuse its first word for something unrelated.
         let v012_paths: BTreeSet<_> = v012().iter().map(|c| c.cli_path).collect();
         for c in crate::areas::all() {
             let first = c.cli_path.split(' ').next().unwrap();
             if V012_CLI_COMMANDS.contains(&first) {
                 assert!(
-                    v012_paths.contains(first) && matches!(first, "processes" | "ai-usage"),
+                    v012_paths.contains(first) && first == "processes",
                     "{} reuses the v0.12 word {first}",
                     c.name
                 );

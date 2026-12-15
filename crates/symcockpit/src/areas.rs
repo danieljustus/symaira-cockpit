@@ -18,7 +18,6 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use symcockpit_contract::{CommandSpec, Error, area_commands, commands};
-use symcockpit_core::ai_usage::{ClaimResetAction, plan_claim_reset_json};
 use symcockpit_core::audio::cli::{self as audio_cli, Command, parse_audio, parse_midi};
 use symcockpit_core::audio::mixer::{AppSetting, TapHal};
 use symcockpit_core::audio::{AudioPlanAction, AudioService, Scope};
@@ -112,7 +111,6 @@ fn handler_for(name: &str) -> Option<Run> {
         "processes" => kill,
         "clipboard" => clipboard,
         "vault" => vault,
-        "ai-usage" => claim_reset,
         _ => return None,
     })
 }
@@ -406,18 +404,12 @@ fn with_engine<T>(
         central: &*ports.central,
         connect_timeout: Duration::from_secs(10),
     };
-    let claim = ClaimResetAction {
-        runner: &*ctx.services.usage_runner,
-        inherited: ctx.env,
-        overrides: &ctx.services.vault_entry_paths,
-    };
     // Inside the app agent a confirmed write goes through the live session's connection.
     let hosted_write = crate::host::ble().map(crate::host::ble::HostedWrite);
     let mut engine = Engine::new(&*store, &*ports.clock)
         .register(&trash)
         .register(&delete)
-        .register(&kill)
-        .register(&claim);
+        .register(&kill);
     engine = match &hosted_write {
         Some(hosted) => engine.register(hosted),
         None => engine.register(&ble),
@@ -440,7 +432,6 @@ pub fn plan_kind(command: &str) -> Option<&'static str> {
         "audio.format.set" => "audio.format.set",
         "audio.aggregate.create" => "audio.aggregate.create",
         "audio.aggregate.delete" => "audio.aggregate.delete",
-        "ai-usage.claim-reset" => symcockpit_core::ai_usage::CLAIM_RESET_KIND,
         _ => return None,
     })
 }
@@ -569,27 +560,6 @@ fn kill(ports: &Ports, ctx: &Context, req: &Request) -> Result<Output, Error> {
     let args = args_of(req)?;
     let pid = args.get("pid").and_then(Value::as_i64).unwrap_or(0);
     let plan = with_engine(ports, ctx, |e| plan_kill_json(e, &*ports.processes, pid))?;
-    Ok(Output::Json(plan))
-}
-
-// ------------------------------------------------------------------ ai-usage
-
-/// `ai-usage claim-reset`: Brain's dry run only; the recorded plan spends the
-/// reset grant when `plan.confirm` runs it.
-fn claim_reset(ports: &Ports, ctx: &Context, req: &Request) -> Result<Output, Error> {
-    let args = args_of(req)?;
-    let provider = text(&args, "provider")?;
-    let grant_id = text(&args, "grant_id")?;
-    let plan = with_engine(ports, ctx, |e| {
-        plan_claim_reset_json(
-            e,
-            &*ctx.services.usage_runner,
-            ctx.env,
-            &ctx.services.vault_entry_paths,
-            provider,
-            grant_id,
-        )
-    })?;
     Ok(Output::Json(plan))
 }
 

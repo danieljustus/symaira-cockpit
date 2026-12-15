@@ -150,7 +150,7 @@ fn config_read_only_mode_and_the_environment_override_both_apply() {
     // The environment wins over the file.
     assert_eq!(
         count(&serve(tmp.path(), &[("SYMTUNE_MCP_MODE", "full")], list)),
-        51
+        50
     );
     let call = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"restore"}}"#;
     let hidden = serve(tmp.path(), &[], call);

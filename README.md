@@ -388,12 +388,6 @@ provider regardless of the app's selection. The local cost-history consent
 travels the same way (`history`, `history_only`) and only from the app: MCP
 clients cannot set it, so they never receive recorded history.
 
-`symcockpit ai-usage claim-reset claude <grant-id>` reads one Claude
-rate-limit reset grant with Brain's dry run and records a risky plan naming
-the exact account and limit family. Nothing is spent until
-`symcockpit plan confirm <plan-id>` runs it; MCP agents get the same flow as
-`plan_claim_reset` plus `confirm_plan`.
-
 ## Commands
 
 Direct `symcockpit` commands expose thermals, power, battery, display, fan,
