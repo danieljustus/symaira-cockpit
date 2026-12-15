@@ -191,6 +191,44 @@ final class SymBrainUsageClientTests: XCTestCase {
         XCTAssertEqual(service.credentialSources().first?.source, "keyring")
     }
 
+    func testMultipleLocalLoginsBecomeSeparateRowsAndCacheEntries() async throws {
+        let payload = #"""
+        {
+          "schema_version": 1,
+          "providers": [
+            {"id":"claude","display_name":"Claude","configured":true,"account_label":"claude-a",
+             "auth_status":{"status":"available","detail":"ready"},
+             "error":"",
+             "snapshot":{"provider_id":"claude","meters":[{"label":"Session","used":"10","limit":"100","unit":"%"}],
+                         "fetched_at":"2026-08-25T12:00:00Z","source":"oauth"}},
+            {"id":"claude","display_name":"Claude","configured":true,"account_label":"claude-b",
+             "auth_status":{"status":"available","detail":"ready"},
+             "error":"",
+             "snapshot":{"provider_id":"claude","meters":[{"label":"Session","used":"90","limit":"100","unit":"%"}],
+                         "fetched_at":"2026-08-25T12:00:00Z","source":"oauth"}}
+          ]
+        }
+        """#
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let cache = AIUsageSnapshotCache(directory: directory)
+        let client = SymBrainUsageClient(
+            runner: RecordingRunner(output: SymBrainCommandResult(standardOutput: Data(payload.utf8),
+                standardError: Data(), terminationStatus: 0), recorder: Recorder()),
+            environment: ["PATH": "/usr/bin"], credentialReference: { _ in nil })
+        let claude = SymBrainUsageProvider(id: "claude", displayName: "Claude")
+        let service = AIUsageService(providers: [claude], client: client, cache: cache)
+
+        let results = await service.usageAll(providerIDs: ["claude"])
+        XCTAssertEqual(results.map(\.providerID), ["claude", "claude"])
+        XCTAssertEqual(results.map(\.accountLabel), ["claude-a", "claude-b"])
+        XCTAssertEqual(results.map(\.rowID), ["claude@claude-a", "claude@claude-b"])
+        XCTAssertEqual(results.map { $0.snapshot?.meters.first?.used }, [10, 90])
+        let cached = service.cachedResults(providerIDs: ["claude"])
+        XCTAssertEqual(cached.map(\.rowID), ["claude@claude-a", "claude@claude-b"])
+        XCTAssertEqual(cached.map(\.accountLabel), ["claude-a", "claude-b"])
+    }
+
     /// A missing binary must not throw at the UI boundary — and it must not
     /// hide behind the generic message either. An unresolvable `symbrain` is
     /// the one failure the user can actually fix, so the row names it.

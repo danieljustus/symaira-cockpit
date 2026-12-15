@@ -151,6 +151,21 @@ public struct AIUsageAccount: Codable, Sendable, Equatable {
     }
 }
 
+/// Stable row identity: the provider ID alone for a single-row read, and
+/// provider plus Brain's non-secret login label when rows are per account (#453).
+/// Layout, pins, hidden metrics, cache files and refresh state all key on it.
+public enum AIUsageRowKey {
+    public static func id(providerID: String, accountLabel: String?) -> String {
+        guard let accountLabel, !accountLabel.isEmpty else { return providerID }
+        return "\(providerID)@\(accountLabel)"
+    }
+
+    public static func providerID(of rowID: String) -> String {
+        rowID.split(separator: "@", maxSplits: 1, omittingEmptySubsequences: false)
+            .first.map(String.init) ?? rowID
+    }
+}
+
 // MARK: - Provider metadata
 
 /// Metadata used by the preferences UI. Usage fetching is intentionally not a

@@ -5,6 +5,8 @@ import SymCockpitCore
 
 struct AIUsageRow: Identifiable, Equatable {
     let providerID: String
+    /// Brain's non-secret login label when rows are per account (#453).
+    let accountLabel: String?
     let displayName: String
     let snapshot: AIUsageSnapshot?
     /// Already redacted at the service boundary.
@@ -14,7 +16,10 @@ struct AIUsageRow: Identifiable, Equatable {
     var recordedHistory: AIUsageRecordedHistory?
     /// Local logins symbrain found when it has several to tell apart (#453).
     var accounts: [AIUsageAccount] = []
-    var id: String { providerID }
+    /// Provider plus account label, so each login has its own row, pins and cache.
+    var id: String { AIUsageRowKey.id(providerID: providerID, accountLabel: accountLabel) }
+    /// Distinguishable label for pins and notifications.
+    var pinName: String { accountLabel.map { "\(displayName) \($0)" } ?? displayName }
     var isUnavailable: Bool { snapshot == nil }
     var isStale: Bool { snapshot != nil && error != nil }
 }
@@ -105,6 +110,8 @@ final class AIUsageViewModel {
         guard !selected.isEmpty else { return [] }
         let ids = { (set: Set<String>) in AgentJSON.array(set.intersection(selected).sorted().map { .string($0) }) }
         var params: [String: AgentJSON] = ["providers": ids(selected)]
+        // The app shows every local login of an enabled provider as its own row (#453).
+        params["accounts"] = .string("all")
         let consented = history.intersection(selected)
         if !consented.isEmpty {
             params["history"] = ids(consented)
@@ -118,7 +125,8 @@ final class AIUsageViewModel {
             }
             return all.filter { selected.contains($0.providerID) }.map { result in
                 guard result.history != nil, !consented.contains(result.providerID) else { return result }
-                return .init(providerID: result.providerID, snapshot: result.snapshot, error: result.error, accounts: result.accounts)
+                return .init(providerID: result.providerID, snapshot: result.snapshot, error: result.error,
+                             accounts: result.accounts, accountLabel: result.accountLabel)
             }
         case .failed(let message, _):
             return selected.sorted().map { .init(providerID: $0, snapshot: nil, error: SecretRedactor.redact(message)) }
@@ -143,10 +151,15 @@ final class AIUsageViewModel {
         self.fetchClaudeHistory = fetchClaudeHistory
         self.fetchEstimatedHistory = fetchEstimatedHistory
         preferences.onProvidersDisabled = { [weak self] ids in self?.purge(ids) }
+        preferences.onAccountsDisabled = { [weak self] keys in
+            guard let self else { return }
+            self.purge(keys)
+            self.updateStatusItem()
+        }
         preferences.onUsageSelectionChanged = { [weak self] changed in
             guard let self else { return }
-            self.rows.removeAll { !self.preferences.isEnabled($0.id) }
-            for index in self.rows.indices where !self.preferences.consentedHistoryProviders.contains(self.rows[index].id) {
+            self.rows.removeAll { !self.preferences.isEnabled($0.providerID) }
+            for index in self.rows.indices where !self.preferences.consentedHistoryProviders.contains(self.rows[index].providerID) {
                 self.rows[index].recordedHistory = nil
             }
             self.updateStatusItem()
@@ -169,25 +182,36 @@ final class AIUsageViewModel {
     }
 
     var orderedRows: [AIUsageRow] {
-        AIUsageLayout.ordered(preferences.effectiveDisplayOrder(for: providers), available: rows.map(\.id))
-            .compactMap { id in rows.first { $0.id == id } }
+        let order = preferences.effectiveDisplayOrder(for: providers)
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($0.element, $0.offset) })
+        let indexed = rows.enumerated()
+        return indexed.sorted { left, right in
+            let l = rank[left.element.providerID] ?? Int.max
+            let r = rank[right.element.providerID] ?? Int.max
+            return l == r ? left.offset < right.offset : l < r
+        }.map(\.element)
     }
 
     var visibleRows: [AIUsageRow] {
         orderedRows.filter { row in
-            preferences.isEnabled(row.id) && preferences.isVisible(row.id,
-                isConfigured: providers.first { $0.id == row.id }?.isConfigured ?? false)
+            preferences.isRowEnabled(rowID: row.id, providerID: row.providerID)
+                && preferences.isVisible(rowID: row.id, providerID: row.providerID,
+                    isConfigured: providers.first { $0.id == row.providerID }?.isConfigured ?? false)
         }
     }
 
     var localRecordedSpend: AIUsageLocalRecordedSpend {
-        AIUsageLocalRecordedSpend(providerIDs: preferences.consentedHistoryProviders,
-            histories: Dictionary(rows.compactMap { row in row.recordedHistory.map { (row.id, $0) } }, uniquingKeysWith: { first, _ in first }),
-            period: preferences.localSpendPeriod, mode: preferences.localSpendMode)
+        let histories = Dictionary(rows.compactMap { row -> (String, AIUsageRecordedHistory)? in
+            guard preferences.isRowEnabled(rowID: row.id, providerID: row.providerID),
+                  let history = row.recordedHistory else { return nil }
+            return (row.providerID, history)
+        }, uniquingKeysWith: { first, _ in first })
+        return AIUsageLocalRecordedSpend(providerIDs: preferences.consentedHistoryProviders,
+            histories: histories, period: preferences.localSpendPeriod, mode: preferences.localSpendMode)
     }
 
     func metrics(for row: AIUsageRow) -> [AIUsageMetric] {
-        let metrics = row.snapshot.map { AIUsageMetric.metrics(snapshot: $0) } ?? []
+        let metrics = row.snapshot.map { AIUsageMetric.metrics(snapshot: $0, rowID: row.id) } ?? []
         let order = AIUsageLayout.ordered(preferences.layout.metricOrder[row.id] ?? [], available: metrics.map(\.id))
         let ordered = order.compactMap { id in metrics.first { $0.id == id } }
         return ordered.filter { !preferences.layout.onDemand.contains($0.id) }
@@ -212,7 +236,8 @@ final class AIUsageViewModel {
         isStopped = false
         updateCaptureWatch()
         apply(cached(preferences.enabledProviders).map {
-            .init(providerID: $0.providerID, snapshot: $0.snapshot, error: $0.error ?? L("Cached usage; awaiting refresh"))
+            .init(providerID: $0.providerID, snapshot: $0.snapshot, error: $0.error ?? L("Cached usage; awaiting refresh"),
+                  accounts: $0.accounts, accountLabel: $0.accountLabel)
         }, recordSamples: false)
         refreshTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -266,6 +291,14 @@ final class AIUsageViewModel {
 
     func refreshNow(providerIDs: Set<String>) { Task { await refresh(providerIDs: providerIDs) } }
 
+    /// Maps a provider ID or an account row key (`provider@account`) to the
+    /// provider ID Brain can be queried for (#453).
+    private func providerID(for key: String) -> String {
+        if preferences.enabledProviders.contains(key) { return key }
+        if let row = rows.first(where: { $0.id == key }) { return row.providerID }
+        return AIUsageRowKey.providerID(of: key)
+    }
+
     /// Runs the providers queued while another refresh ran, in one request.
     private func startQueuedRefresh() {
         guard !isStopped, !queuedProviders.isEmpty else {
@@ -288,6 +321,7 @@ final class AIUsageViewModel {
         guard !isStopped else { return }
         let enabled = preferences.enabledProviders
         let revision = preferences.enabledRevision
+        let requested = providerIDs.map { Set($0.map { self.providerID(for: $0) }) }
         guard !enabled.isEmpty else {
             rows = []
             updateStatusItem()
@@ -297,7 +331,7 @@ final class AIUsageViewModel {
             // A per-provider request (for example "Refresh X") must not vanish
             // while another refresh runs: queue it for when that one finishes.
             // Whole-set requests stay coalesced into the running one.
-            if let providerIDs { queuedProviders.formUnion(providerIDs.intersection(enabled)) }
+            if let requested { queuedProviders.formUnion(requested.intersection(enabled)) }
             return
         }
         isRefreshing = true
@@ -306,7 +340,7 @@ final class AIUsageViewModel {
             startQueuedRefresh()
         }
         let start = now()
-        let selected = (providerIDs.map { enabled.intersection($0) } ?? enabled)
+        let selected = (requested.map { enabled.intersection($0) } ?? enabled)
             .filter { !backoff.isWaiting($0, now: start, manual: !automatic) }
         guard !selected.isEmpty, isOnline() else { return }
         let results: [AIUsageService.ProviderResult]
@@ -330,21 +364,23 @@ final class AIUsageViewModel {
         // the last usage and count nothing.
         guard isOnline() else { return }
         for id in selected {
-            backoff.record(provider: id, error: results.first { $0.providerID == id }.map { $0.error } ?? "no result",
+            let providerResults = results.filter { $0.providerID == id }
+            let error: String? = providerResults.first.map { $0.error } ?? "no result"
+            backoff.record(provider: id, error: error,
                            now: start, interval: preferences.refreshInterval)
         }
         guard revision == preferences.enabledRevision else {
             // The selection changed mid-flight: drop these results and fetch again only
             // the providers they were for that are still enabled; the change itself
             // already queued the providers it touched.
-            rows.removeAll { !preferences.enabledProviders.contains($0.id) }
+            rows.removeAll { !preferences.enabledProviders.contains($0.providerID) }
             updateStatusItem()
             queuedProviders.formUnion(selected.intersection(preferences.enabledProviders))
             return
         }
-        let untouched = rows.filter { !selected.contains($0.id) && enabled.contains($0.id) }.map {
-            AIUsageService.ProviderResult(providerID: $0.id, snapshot: $0.snapshot, error: $0.error, history: $0.recordedHistory,
-                                          accounts: $0.accounts)
+        let untouched = rows.filter { !selected.contains($0.providerID) && enabled.contains($0.providerID) }.map {
+            AIUsageService.ProviderResult(providerID: $0.providerID, snapshot: $0.snapshot, error: $0.error, history: $0.recordedHistory,
+                                          accounts: $0.accounts, accountLabel: $0.accountLabel)
         }
         apply(untouched + results.filter { selected.contains($0.providerID) })
     }
@@ -353,20 +389,22 @@ final class AIUsageViewModel {
         let previous = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var seen: Set<String> = []
         rows = results.compactMap { result in
-            let id = result.providerID
+            let id = result.rowID
             guard seen.insert(id).inserted else { return nil }
             let snapshot = result.snapshot
             if recordSamples, let snapshot, result.error == nil, previous[id]?.snapshot?.fetchedAt != snapshot.fetchedAt {
                 recordHistory(id: id, snapshot: snapshot)
             }
-            return AIUsageRow(providerID: id,
-                displayName: providers.first { $0.id == id }?.displayName ?? id,
+            let displayName = providers.first { $0.id == result.providerID }?.displayName ?? result.providerID
+            return AIUsageRow(providerID: result.providerID,
+                accountLabel: result.accountLabel.flatMap { $0.isEmpty ? nil : $0 },
+                displayName: displayName,
                 snapshot: snapshot,
-                error: AIUsageFormatting.unavailableReason(providerID: id, error: result.error,
+                error: AIUsageFormatting.unavailableReason(providerID: result.providerID, error: result.error,
                     entryPaths: preferences.entryPaths),
                 lastSuccessAt: snapshot?.fetchedAt ?? previous[id]?.lastSuccessAt,
                 history: historyBuffers[id]?.samples ?? [],
-                recordedHistory: preferences.consentedHistoryProviders.contains(id) ? result.history : nil,
+                recordedHistory: preferences.consentedHistoryProviders.contains(result.providerID) ? result.history : nil,
                 accounts: result.accounts ?? [])
         }
         if recordSamples { evaluateQuotaAlerts() }
@@ -402,14 +440,14 @@ final class AIUsageViewModel {
             }
             let value = match.metric.displayValue(remaining: preferences.layout.remaining)
             postAlert(title, isConcealing
-                ? match.row.displayName
-                : "\(match.row.displayName) \(match.metric.meter.label): \(value)")
+                ? match.row.pinName
+                : "\(match.row.pinName) \(match.metric.meter.label): \(value)")
         }
     }
 
     private func pin(_ row: AIUsageRow, _ metric: AIUsageMetric) -> AIUsagePin? {
         guard let value = metric.value(remaining: preferences.layout.remaining) else { return nil }
-        return AIUsagePin(label: "\(row.displayName) \(metric.meter.label)", value: value,
+        return AIUsagePin(label: "\(row.pinName) \(metric.meter.label)", value: value,
                           fraction: metric.fraction(remaining: preferences.layout.remaining), stale: row.isStale)
     }
 
@@ -425,9 +463,17 @@ final class AIUsageViewModel {
     }
 
     func updateStatusItem() {
-        let apiRows = providers.filter { preferences.isEnabled($0.id) }.map { provider in
-            let row = rows.first { $0.id == provider.id }
-            return AIUsageService.ProviderResult(providerID: provider.id, snapshot: row?.snapshot, error: row?.error)
+        let apiRows = providers.filter { preferences.isEnabled($0.id) }.flatMap { provider -> [AIUsageService.ProviderResult] in
+            let providerRows = rows.filter {
+                $0.providerID == provider.id && preferences.isRowEnabled(rowID: $0.id, providerID: provider.id)
+            }
+            if providerRows.isEmpty {
+                return [AIUsageService.ProviderResult(providerID: provider.id, snapshot: nil, error: nil)]
+            }
+            return providerRows.map {
+                AIUsageService.ProviderResult(providerID: provider.id, snapshot: $0.snapshot, error: $0.error,
+                                              accounts: $0.accounts, accountLabel: $0.accountLabel)
+            }
         }
         localAPI.update(enabled: preferences.localAPIEnabled && !isStopped, rows: apiRows)
         statusPins = preferences.menuBarEnabled ? visibleRows.flatMap { row -> [AIUsagePin] in
@@ -437,7 +483,7 @@ final class AIUsageViewModel {
                 guard let value = metric.value(remaining: preferences.layout.remaining) else { return nil }
                 let fraction = metric.fraction(remaining: preferences.layout.remaining)
                 guard !preferences.layout.bars || fraction != nil else { return nil }
-                return AIUsagePin(label: "\(row.displayName) \(metric.meter.label)", value: value,
+                return AIUsagePin(label: "\(row.pinName) \(metric.meter.label)", value: value,
                     fraction: fraction, stale: row.isStale)
             }
         } : []
@@ -448,7 +494,7 @@ final class AIUsageViewModel {
            let metric = metrics(for: row).first(where: { !preferences.layout.hidden.contains($0.id) }),
            let value = metric.value(remaining: preferences.layout.remaining),
            !preferences.layout.bars || metric.fraction(remaining: preferences.layout.remaining) != nil {
-            statusPins = [AIUsagePin(label: "\(row.displayName) \(metric.meter.label)", value: value,
+            statusPins = [AIUsagePin(label: "\(row.pinName) \(metric.meter.label)", value: value,
                 fraction: metric.fraction(remaining: preferences.layout.remaining), stale: row.isStale)]
         }
         if preferences.layout.bars { statusPins = Array(statusPins.prefix(4)) }

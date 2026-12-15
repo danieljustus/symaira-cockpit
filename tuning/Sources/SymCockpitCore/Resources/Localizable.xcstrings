@@ -4771,6 +4771,16 @@
         }
       }
     },
+    "Hide login %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login %@ ausblenden"
+          }
+        }
+      }
+    },
     "Hide metric": {
       "localizations": {
         "de": {
@@ -5767,6 +5777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mini-Balken in der Menüleiste (aus: Text)"
+          }
+        }
+      }
+    },
+    "Login %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login %@"
           }
         }
       }

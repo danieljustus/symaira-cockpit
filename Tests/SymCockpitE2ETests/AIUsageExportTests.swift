@@ -12,7 +12,7 @@ final class AIUsageExportTests: XCTestCase {
             .init(label: "Session", used: 42, limit: 100, unit: .percent),
             .init(label: "Weekly", used: 20, limit: 100, unit: .percent)
         ], source: "test fixture, not live usage")
-        let row = AIUsageRow(providerID: "codex", displayName: "Fixture usage (not live)", snapshot: snapshot,
+        let row = AIUsageRow(providerID: "codex", accountLabel: nil, displayName: "Fixture usage (not live)", snapshot: snapshot,
                              error: nil, lastSuccessAt: snapshot.fetchedAt, history: [])
         let card = AIUsageShareCard(row: row, metrics: AIUsageMetric.metrics(snapshot: snapshot),
                                     layout: AIUsageLayout(), now: snapshot.fetchedAt)

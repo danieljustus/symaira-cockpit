@@ -82,6 +82,42 @@ final class AIUsageCacheTests: XCTestCase {
         XCTAssertEqual(client.calls, 0)
     }
 
+    func testAccountRowsKeepOwnFilesAndProviderPurgeRemovesAllOfThem() throws {
+        let (cache, _) = try cache()
+        let now = Date()
+        func snapshot(_ label: String) -> AIUsageSnapshot {
+            AIUsageSnapshot(providerID: "claude", meters: [
+                AIUsageMeter(label: "Session", used: label == "claude-a" ? 10 : 90, limit: 100, unit: .percent)
+            ], fetchedAt: now, source: "oauth")
+        }
+        let first = AIUsageRowKey.id(providerID: "claude", accountLabel: "claude-a")
+        let second = AIUsageRowKey.id(providerID: "claude", accountLabel: "claude-b")
+        XCTAssertEqual(first, "claude@claude-a")
+        XCTAssertEqual(AIUsageRowKey.providerID(of: first), "claude")
+        try cache.save(snapshot("claude-a"), rowID: first)
+        try cache.save(snapshot("claude-b"), rowID: second)
+        try cache.save(snapshot("legacy"))
+        XCTAssertEqual(cache.load(rowID: first)?.meters.first?.used, 10)
+        XCTAssertEqual(cache.load(rowID: second)?.meters.first?.used, 90)
+        XCTAssertEqual(Set(cache.cachedRows().map(\.rowID)), ["claude", first, second])
+
+        let service = AIUsageService(
+            providers: [SymBrainUsageProvider(id: "claude", displayName: "Claude")],
+            client: CacheTestClient(), cache: cache)
+        let cached = service.cachedResults(providerIDs: ["claude"])
+        XCTAssertEqual(cached.map(\.rowID), [first, second], "per-login rows replace a stale provider-wide file")
+        XCTAssertEqual(cached.map(\.accountLabel), ["claude-a", "claude-b"])
+        XCTAssertEqual(cached.map { $0.snapshot?.meters.first?.used }, [10, 90])
+
+        service.purgeCache(providerIDs: [first])
+        XCTAssertNil(cache.load(rowID: first))
+        XCTAssertNotNil(cache.load(rowID: second))
+        XCTAssertNotNil(cache.load(rowID: "claude"))
+        try cache.save(snapshot("claude-a"), rowID: first)
+        service.purgeCache(providerIDs: ["claude"])
+        XCTAssertTrue(cache.cachedRows().isEmpty, "disabling a provider drops legacy and every account row")
+    }
+
     func testSelectedCommandAndCredentialReferencesAreRestricted() throws {
         let runner = SelectionTestRunner()
         let client = SymBrainUsageClient(runner: runner, environment: [:], credentialReference: {

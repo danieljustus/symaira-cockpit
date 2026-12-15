@@ -543,6 +543,77 @@ fn ai_usage_history_consent_reaches_symbrain_only_from_the_app() {
     assert_eq!(runner.calls.borrow().len(), 2);
 }
 
+/// #453: the app agent asks Brain for one row per local login; an MCP client
+/// cannot turn that on and keeps the default one-row-per-provider contract.
+#[test]
+fn ai_usage_accounts_all_reaches_symbrain_only_from_the_app() {
+    let mut f = fixture();
+    let report = r#"{"schema_version":1,"providers":[
+      {"id":"claude","display_name":"Claude","configured":true,"account_label":"claude-1a2b3c4d","auth_status":{"status":"available","detail":"x"},"error":"","snapshot":{"provider_id":"claude","meters":[],"fetched_at":"2026-11-20T10:00:00Z","source":"oauth"}},
+      {"id":"claude","display_name":"Claude","configured":true,"account_label":"claude-9f8e7d6c","auth_status":{"status":"available","detail":"x"},"error":"","snapshot":{"provider_id":"claude","meters":[],"fetched_at":"2026-11-20T10:00:00Z","source":"oauth"}}
+    ]}"#;
+    let runner = std::rc::Rc::new(symcockpit_testkit::symbrain::FakeSymbrain::replying(report));
+    f.app.services.usage_runner = Box::new(SharedRunner(runner.clone()));
+    let args = json!({"providers": ["claude"], "accounts": "all"});
+
+    let mcp: Value = serde_json::from_str(text_of(&f.call("get_ai_usage", args.clone()))).unwrap();
+    assert_eq!(
+        mcp.as_array().unwrap().len(),
+        1,
+        "MCP keeps the default single row"
+    );
+    assert!(mcp[0].get("account_label").is_none());
+    let mcp_args = runner.calls.borrow()[0].0.clone();
+    assert!(!mcp_args.iter().any(|a| a == "--accounts"), "{mcp_args:?}");
+
+    let config = Config::default();
+    let ctx = Context {
+        config: &config,
+        paths: &f.app.paths,
+        data_dir: &f.app.paths.data_dir,
+        data_dir_override: None,
+        env: &f.app.env,
+        services: &f.app.services,
+    };
+    let spec = symcockpit_contract::commands()
+        .iter()
+        .find(|c| c.name == "ai-usage")
+        .unwrap();
+    let app = Server::new(&f.app, &ctx)
+        .run_spec(spec, args.as_object().unwrap())
+        .unwrap();
+    assert_eq!(app.as_array().unwrap().len(), 2);
+    assert_eq!(app[0]["provider_id"], "claude");
+    assert_eq!(app[0]["account_label"], "claude-1a2b3c4d");
+    assert_eq!(app[1]["account_label"], "claude-9f8e7d6c");
+    assert_eq!(
+        runner.calls.borrow()[1].0,
+        [
+            "usage",
+            "--output",
+            "json",
+            "--accounts",
+            "all",
+            "--providers",
+            "claude"
+        ]
+    );
+
+    let bad = Server::new(&f.app, &ctx)
+        .run_spec(
+            spec,
+            json!({"providers": ["claude"], "accounts": "many"})
+                .as_object()
+                .unwrap(),
+        )
+        .unwrap_err();
+    assert!(
+        bad.to_string().contains("accounts must be 'one' or 'all'"),
+        "{bad}"
+    );
+    assert_eq!(runner.calls.borrow().len(), 2);
+}
+
 struct SharedRunner(std::rc::Rc<symcockpit_testkit::symbrain::FakeSymbrain>);
 
 impl symcockpit_core::ai_usage::UsageRunner for SharedRunner {

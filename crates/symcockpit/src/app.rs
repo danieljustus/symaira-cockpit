@@ -93,6 +93,8 @@ pub enum Params {
         providers: Option<std::collections::BTreeSet<String>>,
         /// Recorded-history consent; only the app agent sets it (#454).
         history: symcockpit_core::ai_usage::HistoryConsent,
+        /// One row per local login (`--accounts all`, #453); only the app agent sets it.
+        all_accounts: bool,
     },
     /// A command of one of the newer areas (`areas.rs`).
     Area(AreaInput),

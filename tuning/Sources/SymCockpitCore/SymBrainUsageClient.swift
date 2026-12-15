@@ -22,6 +22,8 @@ public struct SymBrainProviderUsage: Codable, Sendable, Equatable {
     public let snapshot: SymBrainUsageSnapshot?
     public let error: String
     public let history: AIUsageRecordedHistory?
+    /// Non-secret login label of a per-login row (`--accounts all`, #453).
+    public let accountLabel: String?
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -30,6 +32,7 @@ public struct SymBrainProviderUsage: Codable, Sendable, Equatable {
         case authStatus = "auth_status"
         case snapshot
         case error, history
+        case accountLabel = "account_label"
     }
 
     public init(
@@ -39,7 +42,8 @@ public struct SymBrainProviderUsage: Codable, Sendable, Equatable {
         authStatus: SymBrainAuthStatus,
         snapshot: SymBrainUsageSnapshot?,
         error: String = "",
-        history: AIUsageRecordedHistory? = nil
+        history: AIUsageRecordedHistory? = nil,
+        accountLabel: String? = nil
     ) {
         self.id = id
         self.displayName = displayName
@@ -48,6 +52,7 @@ public struct SymBrainProviderUsage: Codable, Sendable, Equatable {
         self.snapshot = snapshot
         self.error = error
         self.history = history
+        self.accountLabel = accountLabel
     }
 
     public init(from decoder: Decoder) throws {
@@ -60,6 +65,7 @@ public struct SymBrainProviderUsage: Codable, Sendable, Equatable {
         error = try container.decodeIfPresent(String.self, forKey: .error) ?? ""
         // An invalid optional extension must not discard usable quota data.
         history = try? container.decodeIfPresent(AIUsageRecordedHistory.self, forKey: .history)
+        accountLabel = try container.decodeIfPresent(String.self, forKey: .accountLabel)
     }
 }
 

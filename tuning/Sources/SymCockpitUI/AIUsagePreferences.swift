@@ -29,6 +29,27 @@ final class AIUsagePreferences: ObservableObject {
     /// Called with the providers that just left the enabled set, so their cached
     /// meters are purged and cannot be served by other surfaces afterwards.
     var onProvidersDisabled: ((Set<String>) -> Void)?
+    /// Called with the account row keys that were just disabled (#453), so only
+    /// their cached entries are purged and nothing is fetched for them.
+    var onAccountsDisabled: ((Set<String>) -> Void)?
+
+    /// Account rows the user disabled individually (`provider@account` keys,
+    /// #453). Providers themselves stay enabled, so other logins keep working.
+    @Published var disabledAccounts: Set<String> {
+        didSet {
+            if oldValue != disabledAccounts {
+                undoManager.registerUndo(withTarget: self) { $0.disabledAccounts = oldValue }
+            }
+            defaults.set(Array(disabledAccounts).sorted(), forKey: Keys.disabledAccounts)
+            let disabled = disabledAccounts.subtracting(oldValue)
+            if !disabled.isEmpty { onAccountsDisabled?(disabled) }
+            let enabled = oldValue.subtracting(disabledAccounts)
+            if !enabled.isEmpty {
+                let providers = Set(enabled.map { AIUsageRowKey.providerID(of: $0) })
+                onUsageSelectionChanged?(providers)
+            }
+        }
+    }
 
     @Published var claudeHistoryEnabled: Bool {
         didSet {
@@ -191,17 +212,37 @@ final class AIUsagePreferences: ObservableObject {
     let undoManager = UndoManager()
 
     /// Reset appearance only. Provider consent and credentials are untouched.
+    /// A provider ID resets that provider and all of its account rows; an
+    /// account row key (`provider@account`) resets only that row (#453).
     func resetCustomization(providerID: String? = nil) {
         if let providerID {
-            let prefix = "\(providerID.utf8.count):\(providerID)"
+            let accountRow = providerID.contains("@")
+            let matches: (String) -> Bool = { key in
+                key == providerID || (!accountRow && AIUsageRowKey.providerID(of: key) == providerID && key != providerID)
+            }
+            let keys = Set(layout.pins.keys)
+                .union(layout.metricOrder.keys)
+                .union(layout.expanded)
+                .union(displayVisibility.keys)
+                .union([providerID])
+                .filter(matches)
+            let prefixes = keys.map { rowKey -> String in
+                "\(rowKey.utf8.count):\(rowKey)"
+            }
+            func owned(_ metricID: String) -> Bool {
+                prefixes.contains { metricID.hasPrefix($0) }
+                    || keys.contains { key in metricID == "balance:\(key)" }
+            }
             var next = layout
-            next.pins.removeValue(forKey: providerID)
-            next.metricOrder.removeValue(forKey: providerID)
-            next.hidden = next.hidden.filter { !$0.hasPrefix(prefix) && $0 != "balance:\(providerID)" }
-            next.onDemand = next.onDemand.filter { !$0.hasPrefix(prefix) && $0 != "balance:\(providerID)" }
-            next.expanded.remove(providerID)
+            for key in keys {
+                next.pins.removeValue(forKey: key)
+                next.metricOrder.removeValue(forKey: key)
+                next.expanded.remove(key)
+                displayVisibility.removeValue(forKey: key)
+            }
+            next.hidden = next.hidden.filter { !owned($0) }
+            next.onDemand = next.onDemand.filter { !owned($0) }
             layout = next
-            displayVisibility.removeValue(forKey: providerID)
         } else {
             layout = AIUsageLayout()
             displayOrder = []
@@ -236,6 +277,7 @@ final class AIUsagePreferences: ObservableObject {
         static let displayHideUnconfigured = "com.symaira.symtune.aiUsage.displayHideUnconfigured"
         static let displayOrder = "com.symaira.symtune.aiUsage.displayOrder"
         static let displayVisibility = "com.symaira.symtune.aiUsage.displayVisibility"
+        static let disabledAccounts = "com.symaira.symtune.aiUsage.disabledAccounts"
         static let vaultEntryPaths = SymVaultEntryPaths.defaultsKey
     }
 
@@ -267,6 +309,7 @@ final class AIUsagePreferences: ObservableObject {
         self.displayHideUnconfigured = defaults.bool(forKey: Keys.displayHideUnconfigured)
         self.displayOrder = defaults.stringArray(forKey: Keys.displayOrder) ?? []
         self.displayVisibility = defaults.dictionary(forKey: Keys.displayVisibility) as? [String: Bool] ?? [:]
+        self.disabledAccounts = Set(defaults.stringArray(forKey: Keys.disabledAccounts) ?? [])
         self.vaultEntryPaths = SymVaultEntryPaths.load(from: defaults).overrides
         undoManager.levelsOfUndo = 50
     }
@@ -277,6 +320,23 @@ final class AIUsagePreferences: ObservableObject {
     /// Whether a provider is enabled.
     func isEnabled(_ providerID: String) -> Bool {
         enabledProviders.contains(providerID)
+    }
+
+    /// Whether one row is enabled: its provider is enabled and, for an account
+    /// row, the account itself was not disabled (#453).
+    func isRowEnabled(rowID: String, providerID: String) -> Bool {
+        isEnabled(providerID) && !disabledAccounts.contains(rowID)
+    }
+
+    /// Enables or disables one account row without touching its provider or
+    /// sibling accounts. Disabling purges only that row's cache and fetches
+    /// nothing; enabling asks for that provider again.
+    func setAccountEnabled(rowID: String, _ enabled: Bool) {
+        if enabled {
+            disabledAccounts.remove(rowID)
+        } else {
+            disabledAccounts.insert(rowID)
+        }
     }
 
     /// Toggles a provider on or off. Disabling never clears the Keychain
@@ -301,12 +361,21 @@ final class AIUsagePreferences: ObservableObject {
     /// Whether the provider should be visible in lists (respecting visibility
     /// overrides and the hide-unconfigured preference).
     func isVisible(_ providerID: String, isConfigured: Bool) -> Bool {
-        if let override = displayVisibility[providerID] {
+        isVisible(rowID: providerID, providerID: providerID, isConfigured: isConfigured)
+    }
+
+    /// Row-level visibility (#453): an account row can be hidden on its own; a
+    /// provider-level override still hides all of its rows.
+    func isVisible(rowID: String, providerID: String, isConfigured: Bool) -> Bool {
+        if let override = displayVisibility[rowID] {
             return override
+        }
+        if rowID != providerID, let providerOverride = displayVisibility[providerID] {
+            return providerOverride
         }
         return AIUsageVisibility.isVisible(
             hideUnconfigured: displayHideUnconfigured,
-            isEnabled: isEnabled(providerID),
+            isEnabled: isRowEnabled(rowID: rowID, providerID: providerID),
             isConfigured: isConfigured
         )
     }

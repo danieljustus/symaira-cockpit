@@ -581,6 +581,7 @@ fn parse(command: &str, rest: &[String]) -> Result<Step, Error> {
                         .provider
                         .map(|p| std::collections::BTreeSet::from([p])),
                     history: Default::default(),
+                    all_accounts: false,
                 },
             )
         }

@@ -112,6 +112,9 @@ struct AIUsageCardView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(row.displayName).font(SymairaTypography.subheading)
+                if let label = row.accountLabel {
+                    Text(label).font(SymairaTypography.caption).foregroundStyle(.secondary)
+                }
                 if let source = row.snapshot?.source { Text(L("via %@", source)).font(SymairaTypography.caption).foregroundStyle(.secondary) }
                 Spacer()
                 if row.error != nil {
@@ -123,9 +126,13 @@ struct AIUsageCardView: View {
             .draggable("provider:\(row.id)")
             .dropDestination(for: String.self) { items, _ in return dropProvider(items, target: row.id) }
             .contextMenu {
-                Button(L("Hide provider")) { preferences.setVisibility(row.id, visible: false) }
+                if let label = row.accountLabel {
+                    Button(L("Hide login %@", label)) { preferences.setVisibility(row.id, visible: false) }
+                } else {
+                    Button(L("Hide provider")) { preferences.setVisibility(row.id, visible: false) }
+                }
                 Button(L("Share screenshot")) { share(row) }
-                Button(L("Refresh %@", row.displayName)) { model.refreshNow(providerID: row.id) }
+                Button(L("Refresh %@", row.pinName)) { model.refreshNow(providerID: row.id) }
                 Button(L("Customize…")) { customize(row.id) }
                 Button(L("Reset provider customization…")) {
                     resetProvider = row.id
@@ -165,7 +172,7 @@ struct AIUsageCardView: View {
             if let snapshot = row.snapshot {
                 if let empty = AIUsageFormatting.emptySnapshotText(for: snapshot) { Text(empty).font(SymairaTypography.caption) }
             }
-            if preferences.consentedHistoryProviders.contains(row.id) {
+            if preferences.consentedHistoryProviders.contains(row.providerID) {
                 if model.isRefreshing {
                     Text(L("Refreshing local recorded history…")).symairaText(.caption)
                 }
@@ -231,7 +238,7 @@ struct AIUsageCardView: View {
             Button(preferences.layout.onDemand.contains(metric.id) ? L("Always visible") : L("Show on demand")) {
                 toggle(metric.id, in: &preferences.layout.onDemand)
             }
-            Button(L("Refresh %@", row.displayName)) { model.refreshNow(providerID: row.id) }
+            Button(L("Refresh %@", row.pinName)) { model.refreshNow(providerID: row.id) }
             Button(L("Customize…")) { customize(row.id) }
             metricMoves(metric.id, row: row)
         }
@@ -248,6 +255,7 @@ struct AIUsageCardView: View {
             Toggle(L("Allow drag reordering"), isOn: $preferences.displayAllowReorder)
             ForEach(preferences.effectiveDisplayOrder(for: model.providers), id: \.self) { id in
                 if let provider = model.providers.first(where: { $0.id == id }) {
+                    let accountRows = model.rows.filter { $0.providerID == id && $0.accountLabel != nil }
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Toggle(provider.displayName, isOn: providerBinding(id))
@@ -258,11 +266,13 @@ struct AIUsageCardView: View {
                         HStack {
                             Toggle(L("Show"), isOn: visibilityBinding(id))
                             Spacer()
-                            Button(selectedProvider == id ? L("Close metrics") : L("Metrics…")) {
-                                selectedProvider = selectedProvider == id ? nil : id
+                            if accountRows.isEmpty {
+                                Button(selectedProvider == id ? L("Close metrics") : L("Metrics…")) {
+                                    selectedProvider = selectedProvider == id ? nil : id
+                                }
                             }
                         }
-                        if selectedProvider == id {
+                        if accountRows.isEmpty, selectedProvider == id {
                             if let row = model.rows.first(where: { $0.id == id }), !model.metrics(for: row).isEmpty {
                                 metricSection(row, onDemand: false)
                                 metricSection(row, onDemand: true)
@@ -270,6 +280,22 @@ struct AIUsageCardView: View {
                                 Text(L("Enable the provider and refresh to discover its metrics. Saved customization is retained."))
                                     .font(SymairaTypography.caption).foregroundStyle(.secondary)
                             }
+                        }
+                        ForEach(accountRows) { row in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Toggle(L("Login %@", row.accountLabel ?? ""), isOn: accountBinding(row))
+                                    Spacer()
+                                    Button(selectedProvider == row.id ? L("Close metrics") : L("Metrics…")) {
+                                        selectedProvider = selectedProvider == row.id ? nil : row.id
+                                    }
+                                }
+                                if selectedProvider == row.id {
+                                    metricSection(row, onDemand: false)
+                                    metricSection(row, onDemand: true)
+                                }
+                            }
+                            .padding(.leading, 16)
                         }
                     }
                     Divider()
@@ -379,6 +405,11 @@ struct AIUsageCardView: View {
 
     private func providerBinding(_ id: String) -> Binding<Bool> {
         Binding(get: { preferences.isEnabled(id) }, set: { preferences.setEnabled(id, $0) })
+    }
+
+    private func accountBinding(_ row: AIUsageRow) -> Binding<Bool> {
+        Binding(get: { preferences.isRowEnabled(rowID: row.id, providerID: row.providerID) },
+                set: { preferences.setAccountEnabled(rowID: row.id, $0) })
     }
 
     private func visibilityBinding(_ id: String) -> Binding<Bool> {

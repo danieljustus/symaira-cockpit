@@ -16,7 +16,12 @@ struct AIUsageShareCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(row.displayName).font(.title2.bold())
+            HStack(spacing: 6) {
+                Text(row.displayName).font(.title2.bold())
+                if let label = row.accountLabel {
+                    Text(label).font(.title3).foregroundStyle(.secondary)
+                }
+            }
             if let error = row.error { Text(error).font(SymairaTypography.caption).foregroundStyle(.secondary) }
             ForEach(metrics) { metric in
                 VStack(alignment: .leading, spacing: 4) {

@@ -1,0 +1,147 @@
+import XCTest
+import SymCockpitCore
+@testable import SymCockpitUI
+
+/// #453: every local login of a provider is its own row with its own layout,
+/// pins, cache key and enable/disable switch.
+final class AIUsageAccountsTests: XCTestCase {
+    @MainActor
+    private func preferences() -> (AIUsagePreferences, UserDefaults, String) {
+        let name = NSTemporaryDirectory() + "AIUsageAccountsTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: name)!
+        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        return (AIUsagePreferences(defaults: defaults), defaults, name)
+    }
+
+    @MainActor
+    private func snapshot(used: Decimal) -> AIUsageSnapshot {
+        AIUsageSnapshot(providerID: "claude", meters: [
+            AIUsageMeter(label: "Session", used: used, limit: 100, unit: .percent)
+        ], source: "fixture")
+    }
+
+    @MainActor
+    func testLocalLoginsAreSeparateRowsWithOwnMetricsAndPins() async {
+        let (preferences, _, _) = preferences()
+        preferences.enabledProviders = ["claude"]
+        preferences.menuBarEnabled = true
+        let model = AIUsageViewModel(
+            providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+            preferences: preferences, fetch: { _, _ in [] })
+        model.apply([
+            .init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "claude-a"),
+            .init(providerID: "claude", snapshot: snapshot(used: 90), error: nil, accountLabel: "claude-b"),
+        ])
+        XCTAssertEqual(model.rows.map(\.id), ["claude@claude-a", "claude@claude-b"])
+        XCTAssertEqual(model.rows.map(\.providerID), ["claude", "claude"])
+        XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-a", "claude@claude-b"])
+        XCTAssertEqual(model.rows.map(\.pinName), ["Claude claude-a", "Claude claude-b"])
+        let first = model.metrics(for: model.rows[0])
+        let second = model.metrics(for: model.rows[1])
+        XCTAssertNotEqual(first[0].id, second[0].id)
+        preferences.layout.togglePin(first[0].id, provider: model.rows[0].id)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(model.statusPins.map(\.label), ["Claude claude-a Session"])
+        XCTAssertEqual(model.statusPins.first?.value, "90%")
+        preferences.layout.togglePin(second[0].id, provider: model.rows[1].id)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(model.statusPins.map(\.label), ["Claude claude-a Session", "Claude claude-b Session"])
+        preferences.layout.hidden.insert(first[0].id)
+        XCTAssertEqual(model.metrics(for: model.rows[0]).filter { !preferences.layout.hidden.contains($0.id) }.count, 0)
+        XCTAssertEqual(model.metrics(for: model.rows[1]).filter { !preferences.layout.hidden.contains($0.id) }.count, 1)
+    }
+
+    @MainActor
+    func testDisablingOneLoginHidesAndPurgesOnlyThatRowWithoutFetching() async throws {
+        let (preferences, defaults, suite) = preferences()
+        preferences.enabledProviders = ["claude"]
+        let purged = AccountPurgeRecorder()
+        let fetches = AccountFetchRecorder()
+        let model = AIUsageViewModel(
+            providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+            preferences: preferences,
+            purge: { purged.record($0) },
+            fetch: { selected, _ in await fetches.record(selected) })
+        model.apply([
+            .init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "claude-a"),
+            .init(providerID: "claude", snapshot: snapshot(used: 90), error: nil, accountLabel: "claude-b"),
+        ])
+        for _ in 0..<20 { await Task.yield() }
+        await fetches.reset()
+
+        preferences.setAccountEnabled(rowID: "claude@claude-a", false)
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(purged.calls, [["claude@claude-a"]], "only the disabled login's cache is purged")
+        XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-b"])
+        XCTAssertTrue(model.preferences.enabledProviders.contains("claude"), "the provider stays enabled")
+        let calls = await fetches.calls
+        XCTAssertTrue(calls.isEmpty, "disabling one login must not fetch anything")
+        let reloaded = AIUsagePreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        XCTAssertEqual(reloaded.disabledAccounts, ["claude@claude-a"])
+        XCTAssertTrue(reloaded.isEnabled("claude"))
+        XCTAssertFalse(reloaded.isRowEnabled(rowID: "claude@claude-a", providerID: "claude"))
+        XCTAssertTrue(reloaded.isRowEnabled(rowID: "claude@claude-b", providerID: "claude"))
+
+        preferences.setAccountEnabled(rowID: "claude@claude-a", true)
+        for _ in 0..<100 { await Task.yield() }
+        let enabledCalls = await fetches.calls
+        XCTAssertEqual(enabledCalls, [["claude"]], "enabling a login asks for its provider again")
+        XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-a", "claude@claude-b"])
+    }
+
+    @MainActor
+    func testResetAccountAndProviderCustomizationKeepSiblingRowsSeparate() {
+        let (preferences, _, _) = preferences()
+        let a = AIUsageMetric.metrics(snapshot: snapshot(used: 10), rowID: "claude@claude-a")[0]
+        let b = AIUsageMetric.metrics(snapshot: snapshot(used: 90), rowID: "claude@claude-b")[0]
+        preferences.layout.togglePin(a.id, provider: "claude@claude-a")
+        preferences.layout.togglePin(b.id, provider: "claude@claude-b")
+        preferences.layout.hidden = [a.id, b.id]
+        preferences.layout.expanded = ["claude@claude-a", "claude@claude-b"]
+        preferences.displayVisibility = ["claude@claude-a": false, "claude@claude-b": false]
+
+        preferences.resetCustomization(providerID: "claude@claude-a")
+        XCTAssertNil(preferences.layout.pins["claude@claude-a"])
+        XCTAssertEqual(preferences.layout.pins["claude@claude-b"], [b.id])
+        XCTAssertEqual(preferences.layout.hidden, [b.id])
+        XCTAssertEqual(preferences.layout.expanded, ["claude@claude-b"])
+        XCTAssertNil(preferences.displayVisibility["claude@claude-a"])
+        XCTAssertEqual(preferences.displayVisibility["claude@claude-b"], false)
+
+        preferences.resetCustomization(providerID: "claude")
+        XCTAssertNil(preferences.layout.pins["claude@claude-b"])
+        XCTAssertTrue(preferences.layout.hidden.isEmpty)
+        XCTAssertTrue(preferences.layout.expanded.isEmpty)
+        XCTAssertNil(preferences.displayVisibility["claude@claude-b"])
+    }
+}
+
+private struct AccountFixtureProvider: AIUsageProvider {
+    let id: String
+    let name: String
+    var displayName: String { name }
+    var isConfigured: Bool { true }
+    var authState: ExternalAuthState { .init(status: .available, detail: "Fixture", source: "test") }
+}
+
+private final class AccountPurgeRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [Set<String>] = []
+    var calls: [Set<String>] { lock.withLock { recorded } }
+    func record(_ keys: Set<String>) { lock.withLock { recorded.append(keys) } }
+}
+
+private actor AccountFetchRecorder {
+    private(set) var calls: [Set<String>] = []
+    func record(_ selected: Set<String>) -> [AIUsageService.ProviderResult] {
+        calls.append(selected)
+        return selected.sorted().flatMap { id -> [AIUsageService.ProviderResult] in
+            ["claude-a", "claude-b"].map { label in
+                .init(providerID: id, snapshot: AIUsageSnapshot(providerID: id, meters: [
+                    .init(label: "Session", used: 10, limit: 100, unit: .percent)
+                ], source: "fixture"), error: nil, accountLabel: label)
+            }
+        }
+    }
+    func reset() { calls = [] }
+}

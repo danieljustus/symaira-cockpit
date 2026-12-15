@@ -281,6 +281,8 @@ pub struct ProviderRow {
     pub snapshot: Option<Value>,
     /// Brain's account attribution (`accounts`), raw; sanitised by `accounts_json`.
     pub accounts: Vec<Value>,
+    /// Non-secret login label of a per-account row (`--accounts all`, #453).
+    pub account_label: Option<String>,
     /// Brain's recorded history (`history`), raw; only passed on with consent and
     /// validated by the app (`AIUsageRecordedHistory`).
     pub history: Option<Value>,
@@ -292,8 +294,13 @@ pub fn fetch_report(
     selection: Option<&BTreeSet<String>>,
     overrides: &BTreeMap<String, String>,
     consent: &HistoryConsent,
+    all_accounts: bool,
 ) -> Result<Vec<ProviderRow>, UsageError> {
     let mut args = vec!["usage".to_owned(), "--output".into(), "json".into()];
+    if all_accounts {
+        args.push("--accounts".into());
+        args.push("all".into());
+    }
     if let Some(selection) = selection {
         if selection.is_empty() {
             return Ok(Vec::new());
@@ -364,6 +371,7 @@ pub fn fetch_report(
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default(),
+                account_label: text("account_label").filter(|label| !label.is_empty()),
                 history: o.get("history").filter(|h| h.is_object()).cloned(),
             })
         })
@@ -586,6 +594,18 @@ fn with_accounts(mut result: Value, accounts: &[Value]) -> Value {
     result
 }
 
+/// The row's login label for `--accounts all` (#453); redacted like every
+/// other Brain-supplied string.
+fn with_account_label(mut result: Value, label: Option<&str>) -> Value {
+    if let (Some(label), Some(o)) = (
+        label.filter(|label| !label.is_empty()),
+        result.as_object_mut(),
+    ) {
+        o.insert("account_label".into(), json!(redact(label)));
+    }
+    result
+}
+
 fn result_json(id: &str, snapshot: Option<Value>, error: Option<String>) -> Value {
     let mut o = Map::new();
     o.insert("provider_id".into(), json!(id));
@@ -598,14 +618,17 @@ fn result_json(id: &str, snapshot: Option<Value>, error: Option<String>) -> Valu
     Value::Object(o)
 }
 
-/// One result per selected catalog provider, in catalog order
-/// (`AIUsageService.usageAll` without cache).
+/// One result per selected catalog provider in catalog order (or per local
+/// login when `all_accounts` is set, #453), matching `AIUsageService.usageAll`
+/// without cache. The CLI and MCP keep the default single-row-per-provider
+/// form; only the app agent asks for `--accounts all`.
 pub fn usage_report(
     runner: &dyn UsageRunner,
     inherited: &BTreeMap<String, String>,
     selection: Option<&BTreeSet<String>>,
     overrides: &BTreeMap<String, String>,
     consent: &HistoryConsent,
+    all_accounts: bool,
 ) -> Value {
     let selected: Vec<&str> = CATALOG
         .iter()
@@ -615,7 +638,14 @@ pub fn usage_report(
     if selected.is_empty() {
         return Value::Array(Vec::new());
     }
-    let rows = match fetch_report(runner, inherited, selection, overrides, consent) {
+    let rows = match fetch_report(
+        runner,
+        inherited,
+        selection,
+        overrides,
+        consent,
+        all_accounts,
+    ) {
         Ok(rows) => rows,
         Err(error) => {
             let message = error.to_string();
@@ -627,34 +657,53 @@ pub fn usage_report(
     };
     selected
         .iter()
-        .map(|id| {
-            let Some(row) = rows.iter().find(|r| r.id == *id) else {
-                return result_json(id, None, Some("AI usage unavailable. symbrain did not report this provider; it may need an update.".into()));
-            };
-            // Like the Swift service: a consented history rides on every outcome,
-            // since a history-only read may come without quota data.
-            let history = |result: Value| {
-                with_history(result, row.history.as_ref(), consent.granted(id, selection))
-            };
-            if !row.configured {
-                return history(result_json(id, None, Some(NOT_CONFIGURED.into())));
+        .flat_map(|id| {
+            let matching: Vec<&ProviderRow> = rows.iter().filter(|r| r.id == **id).collect();
+            if matching.is_empty() {
+                return vec![result_json(id, None, Some("AI usage unavailable. symbrain did not report this provider; it may need an update.".into()))];
             }
-            if !row.error.is_empty() {
-                return history(with_accounts(
-                    result_json(id, None, Some(redact(&row.error))),
-                    &row.accounts,
-                ));
-            }
-            let converted = row
-                .snapshot
-                .as_ref()
-                .filter(|s| s.get("provider_id").and_then(Value::as_str) == Some(*id))
-                .and_then(|s| snapshot_json(s).ok());
-            let result = match converted {
-                Some(snapshot) => result_json(id, Some(snapshot), None),
-                None => result_json(id, None, Some("AI usage unavailable.".into())),
+            let picked = if all_accounts {
+                matching
+            } else {
+                vec![matching[0]]
             };
-            history(with_accounts(result, &row.accounts))
+            picked
+                .into_iter()
+                .map(|row| {
+                    // Like the Swift service: a consented history rides on every outcome,
+                    // since a history-only read may come without quota data.
+                    let history = |result: Value| {
+                        with_history(result, row.history.as_ref(), consent.granted(id, selection))
+                    };
+                    let labelled = |result: Value| {
+                        if all_accounts {
+                            with_account_label(result, row.account_label.as_deref())
+                        } else {
+                            // One row per provider keeps the v0.12 result shape.
+                            result
+                        }
+                    };
+                    if !row.configured {
+                        return labelled(history(result_json(id, None, Some(NOT_CONFIGURED.into()))));
+                    }
+                    if !row.error.is_empty() {
+                        return labelled(history(with_accounts(
+                            result_json(id, None, Some(redact(&row.error))),
+                            &row.accounts,
+                        )));
+                    }
+                    let converted = row
+                        .snapshot
+                        .as_ref()
+                        .filter(|s| s.get("provider_id").and_then(Value::as_str) == Some(*id))
+                        .and_then(|s| snapshot_json(s).ok());
+                    let result = match converted {
+                        Some(snapshot) => result_json(id, Some(snapshot), None),
+                        None => result_json(id, None, Some("AI usage unavailable.".into())),
+                    };
+                    labelled(history(with_accounts(result, &row.accounts)))
+                })
+                .collect()
         })
         .collect()
 }
@@ -692,6 +741,20 @@ pub fn providers_argument(value: Option<&Value>) -> Result<Option<BTreeSet<Strin
         selection.insert(id.to_owned());
     }
     Ok(Some(selection))
+}
+
+/// The optional `accounts` argument of the app agent's read (#453): only the
+/// app asks for `"all"` so every local login becomes its own row. CLI and MCP
+/// never set it and keep Brain's default one-row-per-provider form.
+pub fn accounts_argument(value: Option<&Value>) -> Result<bool, Error> {
+    match value {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::String(text)) if text == "one" => Ok(false),
+        Some(Value::String(text)) if text == "all" => Ok(true),
+        Some(_) => Err(Error::Usage(
+            "ai-usage: accounts must be 'one' or 'all'".into(),
+        )),
+    }
 }
 
 /// `ai-usage [provider] [--json] [--force]`; the caller handles `--help` and
@@ -855,6 +918,7 @@ mod tests {
             sel.as_ref(),
             &BTreeMap::new(),
             &HistoryConsent::default(),
+            false,
         )
     }
 
@@ -938,6 +1002,76 @@ mod tests {
             "a malformed extra is dropped, the snapshot stays"
         );
         assert!(copilot.get("accounts").is_none());
+    }
+
+    #[test]
+    fn accounts_all_returns_one_row_per_local_login_and_default_stays_single() {
+        let report = r#"{"schema_version":1,"providers":[
+          {"id":"claude","display_name":"Claude","configured":true,"account_label":"claude-1a2b3c4d","auth_status":{"status":"available","detail":"x"},
+           "snapshot":{"provider_id":"claude","meters":[{"label":"Session","used":"10","limit":"100","unit":"%"}],"fetched_at":"2026-11-20T10:00:00Z","source":"oauth","plan":"Max"},"error":""},
+          {"id":"claude","display_name":"Claude","configured":true,"account_label":"claude-9f8e7d6c","auth_status":{"status":"available","detail":"x"},
+           "snapshot":{"provider_id":"claude","meters":[{"label":"Session","used":"90","limit":"100","unit":"%"}],"fetched_at":"2026-11-20T10:00:00Z","source":"oauth","plan":"Pro"},"error":""},
+          {"id":"claude","display_name":"Claude","configured":false,"account_label":"unattributed","auth_status":{"status":"missing","detail":"x"},"error":""}
+        ]}"#;
+        let fake = Fake::ok(report);
+        let sel: BTreeSet<String> = ["claude".to_owned()].into();
+        let all = usage_report(
+            &fake,
+            &BTreeMap::new(),
+            Some(&sel),
+            &BTreeMap::new(),
+            &HistoryConsent::default(),
+            true,
+        );
+        let rows = all.as_array().unwrap();
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().all(|r| r["provider_id"] == "claude"));
+        assert_eq!(
+            rows.iter()
+                .map(|r| r["account_label"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["claude-1a2b3c4d", "claude-9f8e7d6c", "unattributed"]
+        );
+        assert_eq!(rows[0]["snapshot"]["plan"], "Max");
+        assert_eq!(rows[1]["snapshot"]["plan"], "Pro");
+        assert_eq!(rows[2]["error"], NOT_CONFIGURED);
+        assert_eq!(
+            fake.calls.borrow()[0].0,
+            [
+                "usage",
+                "--output",
+                "json",
+                "--accounts",
+                "all",
+                "--providers",
+                "claude"
+            ]
+        );
+        // CLI/MCP/default stay one row per provider and never pass --accounts.
+        let single = run(&fake, Some(&["claude"]));
+        assert_eq!(single.as_array().unwrap().len(), 1);
+        assert!(single[0].get("account_label").is_none());
+        assert_eq!(
+            fake.calls.borrow()[1].0,
+            ["usage", "--output", "json", "--providers", "claude"]
+        );
+    }
+
+    #[test]
+    fn accounts_argument_accepts_only_one_or_all() {
+        assert!(!accounts_argument(None).unwrap());
+        assert!(!accounts_argument(Some(&Value::Null)).unwrap());
+        assert!(!accounts_argument(Some(&json!("one"))).unwrap());
+        assert!(accounts_argument(Some(&json!("all"))).unwrap());
+        for bad in [json!("many"), json!(true), json!(1)] {
+            assert!(
+                matches!(
+                    accounts_argument(Some(&bad)),
+                    Err(Error::Usage(ref m)) if m == "ai-usage: accounts must be 'one' or 'all'"
+                ),
+                "{bad}"
+            );
+        }
     }
 
     #[test]
@@ -1108,6 +1242,7 @@ mod tests {
             Some(&sel),
             &BTreeMap::new(),
             &consent(&["claude", "grok"], &[]),
+            false,
         );
         let history: Value = serde_json::from_str(HISTORY).unwrap();
         assert_eq!(results[0]["history"], history);
@@ -1126,6 +1261,7 @@ mod tests {
             Some(&sel),
             &BTreeMap::new(),
             &HistoryConsent::default(),
+            false,
         );
         assert!(
             plain
@@ -1224,7 +1360,8 @@ mod tests {
                 &BTreeMap::new(),
                 Some(&sel),
                 &BTreeMap::new(),
-                &HistoryConsent::default()
+                &HistoryConsent::default(),
+                false,
             )
             .err(),
             Some(UsageError::InvalidValue("provider ID".into()))

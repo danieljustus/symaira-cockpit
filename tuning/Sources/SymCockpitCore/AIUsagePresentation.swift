@@ -51,10 +51,11 @@ public struct AIUsageMetric: Identifiable, Equatable, Sendable {
         self.isBalance = isBalance
     }
 
-    public static func metrics(snapshot: AIUsageSnapshot) -> [Self] {
-        var result = metrics(provider: snapshot.providerID, meters: snapshot.meters)
+    public static func metrics(snapshot: AIUsageSnapshot, rowID: String? = nil) -> [Self] {
+        let key = rowID ?? snapshot.providerID
+        var result = metrics(provider: key, meters: snapshot.meters)
         if let balance = snapshot.balance {
-            result.append(Self(id: "balance:\(snapshot.providerID)",
+            result.append(Self(id: "balance:\(key)",
                 meter: AIUsageMeter(label: L("Balance"), used: balance, unit: .currency(snapshot.currency ?? "USD")),
                 isBalance: true))
         }

@@ -151,6 +151,8 @@ final class AgentViewModelTests: XCTestCase {
         // The selection travels with the request, so the agent asks symbrain for it only.
         let call = requests("call").last { $0["command"] as? String == "ai-usage" }
         XCTAssertEqual((call?["params"] as? [String: Any])?["providers"] as? [String], ["q"])
+        XCTAssertEqual((call?["params"] as? [String: Any])?["accounts"] as? String, "all",
+                       "the app asks Brain for every local login as its own row (#453)")
     }
 
     /// #454: the recorded-history consent travels with the request, for selected
