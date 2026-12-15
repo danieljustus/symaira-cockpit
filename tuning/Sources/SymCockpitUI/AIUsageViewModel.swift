@@ -151,11 +151,6 @@ final class AIUsageViewModel {
         self.fetchClaudeHistory = fetchClaudeHistory
         self.fetchEstimatedHistory = fetchEstimatedHistory
         preferences.onProvidersDisabled = { [weak self] ids in self?.purge(ids) }
-        preferences.onAccountsDisabled = { [weak self] keys in
-            guard let self else { return }
-            self.purge(keys)
-            self.updateStatusItem()
-        }
         preferences.onUsageSelectionChanged = { [weak self] changed in
             guard let self else { return }
             self.rows.removeAll { !self.preferences.isEnabled($0.providerID) }
@@ -194,7 +189,7 @@ final class AIUsageViewModel {
 
     var visibleRows: [AIUsageRow] {
         orderedRows.filter { row in
-            preferences.isRowEnabled(rowID: row.id, providerID: row.providerID)
+            preferences.isEnabled(row.providerID)
                 && preferences.isVisible(rowID: row.id, providerID: row.providerID,
                     isConfigured: providers.first { $0.id == row.providerID }?.isConfigured ?? false)
         }
@@ -202,8 +197,7 @@ final class AIUsageViewModel {
 
     var localRecordedSpend: AIUsageLocalRecordedSpend {
         let histories = Dictionary(rows.compactMap { row -> (String, AIUsageRecordedHistory)? in
-            guard preferences.isRowEnabled(rowID: row.id, providerID: row.providerID),
-                  let history = row.recordedHistory else { return nil }
+            guard let history = row.recordedHistory else { return nil }
             return (row.providerID, history)
         }, uniquingKeysWith: { first, _ in first })
         return AIUsageLocalRecordedSpend(providerIDs: preferences.consentedHistoryProviders,
@@ -465,9 +459,7 @@ final class AIUsageViewModel {
 
     func updateStatusItem() {
         let apiRows = providers.filter { preferences.isEnabled($0.id) }.flatMap { provider -> [AIUsageService.ProviderResult] in
-            let providerRows = rows.filter {
-                $0.providerID == provider.id && preferences.isRowEnabled(rowID: $0.id, providerID: provider.id)
-            }
+            let providerRows = rows.filter { $0.providerID == provider.id }
             if providerRows.isEmpty {
                 return [AIUsageService.ProviderResult(providerID: provider.id, snapshot: nil, error: nil)]
             }

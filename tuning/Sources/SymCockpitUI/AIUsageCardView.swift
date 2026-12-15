@@ -284,7 +284,7 @@ struct AIUsageCardView: View {
                         ForEach(accountRows) { row in
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    Toggle(L("Login %@", row.accountLabel ?? ""), isOn: accountBinding(row))
+                                    Text(L("Login %@", row.accountLabel ?? ""))
                                     Spacer()
                                     Button(selectedProvider == row.id ? L("Close metrics") : L("Metrics…")) {
                                         selectedProvider = selectedProvider == row.id ? nil : row.id
@@ -405,11 +405,6 @@ struct AIUsageCardView: View {
 
     private func providerBinding(_ id: String) -> Binding<Bool> {
         Binding(get: { preferences.isEnabled(id) }, set: { preferences.setEnabled(id, $0) })
-    }
-
-    private func accountBinding(_ row: AIUsageRow) -> Binding<Bool> {
-        Binding(get: { preferences.isRowEnabled(rowID: row.id, providerID: row.providerID) },
-                set: { preferences.setAccountEnabled(rowID: row.id, $0) })
     }
 
     private func visibilityBinding(_ id: String) -> Binding<Bool> {

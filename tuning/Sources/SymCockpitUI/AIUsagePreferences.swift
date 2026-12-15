@@ -29,27 +29,6 @@ final class AIUsagePreferences: ObservableObject {
     /// Called with the providers that just left the enabled set, so their cached
     /// meters are purged and cannot be served by other surfaces afterwards.
     var onProvidersDisabled: ((Set<String>) -> Void)?
-    /// Called with the account row keys that were just disabled (#453), so only
-    /// their cached entries are purged and nothing is fetched for them.
-    var onAccountsDisabled: ((Set<String>) -> Void)?
-
-    /// Account rows the user disabled individually (`provider@account` keys,
-    /// #453). Providers themselves stay enabled, so other logins keep working.
-    @Published var disabledAccounts: Set<String> {
-        didSet {
-            if oldValue != disabledAccounts {
-                undoManager.registerUndo(withTarget: self) { $0.disabledAccounts = oldValue }
-            }
-            defaults.set(Array(disabledAccounts).sorted(), forKey: Keys.disabledAccounts)
-            let disabled = disabledAccounts.subtracting(oldValue)
-            if !disabled.isEmpty { onAccountsDisabled?(disabled) }
-            let enabled = oldValue.subtracting(disabledAccounts)
-            if !enabled.isEmpty {
-                let providers = Set(enabled.map { AIUsageRowKey.providerID(of: $0) })
-                onUsageSelectionChanged?(providers)
-            }
-        }
-    }
 
     @Published var claudeHistoryEnabled: Bool {
         didSet {
@@ -290,12 +269,16 @@ final class AIUsagePreferences: ObservableObject {
         static let displayHideUnconfigured = "com.symaira.symtune.aiUsage.displayHideUnconfigured"
         static let displayOrder = "com.symaira.symtune.aiUsage.displayOrder"
         static let displayVisibility = "com.symaira.symtune.aiUsage.displayVisibility"
-        static let disabledAccounts = "com.symaira.symtune.aiUsage.disabledAccounts"
+        static let retiredDisabledAccounts = "com.symaira.symtune.aiUsage.disabledAccounts"
         static let vaultEntryPaths = SymVaultEntryPaths.defaultsKey
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        // Per-login enable/disable never filtered Brain requests (#1600); it
+        // was a display-only illusion. Drop the retired value harmlessly
+        // instead of pretending it still disables a login (#453).
+        defaults.removeObject(forKey: Keys.retiredDisabledAccounts)
         self.layout = defaults.data(forKey: Self.layoutKey)
             .flatMap { try? JSONDecoder().decode(AIUsageLayout.self, from: $0) } ?? AIUsageLayout()
         self.enabledProviders = Set(defaults.stringArray(forKey: Keys.enabledProviders) ?? [])
@@ -322,7 +305,6 @@ final class AIUsagePreferences: ObservableObject {
         self.displayHideUnconfigured = defaults.bool(forKey: Keys.displayHideUnconfigured)
         self.displayOrder = defaults.stringArray(forKey: Keys.displayOrder) ?? []
         self.displayVisibility = defaults.dictionary(forKey: Keys.displayVisibility) as? [String: Bool] ?? [:]
-        self.disabledAccounts = Set(defaults.stringArray(forKey: Keys.disabledAccounts) ?? [])
         self.vaultEntryPaths = SymVaultEntryPaths.load(from: defaults).overrides
         undoManager.levelsOfUndo = 50
     }
@@ -330,26 +312,10 @@ final class AIUsagePreferences: ObservableObject {
     /// The user-facing refresh interval options (minutes).
     static let intervalOptions: [TimeInterval] = [60, 120, 300, 600, 1800, 3600]
 
-    /// Whether a provider is enabled.
+    /// Whether a provider is enabled. This is the only switch that decides
+    /// whether the app requests usage for its logins (#453).
     func isEnabled(_ providerID: String) -> Bool {
         enabledProviders.contains(providerID)
-    }
-
-    /// Whether one row is enabled: its provider is enabled and, for an account
-    /// row, the account itself was not disabled (#453).
-    func isRowEnabled(rowID: String, providerID: String) -> Bool {
-        isEnabled(providerID) && !disabledAccounts.contains(rowID)
-    }
-
-    /// Enables or disables one account row without touching its provider or
-    /// sibling accounts. Disabling purges only that row's cache and fetches
-    /// nothing; enabling asks for that provider again.
-    func setAccountEnabled(rowID: String, _ enabled: Bool) {
-        if enabled {
-            disabledAccounts.remove(rowID)
-        } else {
-            disabledAccounts.insert(rowID)
-        }
     }
 
     /// Toggles a provider on or off. Disabling never clears the Keychain
@@ -388,7 +354,7 @@ final class AIUsagePreferences: ObservableObject {
         }
         return AIUsageVisibility.isVisible(
             hideUnconfigured: displayHideUnconfigured,
-            isEnabled: isRowEnabled(rowID: rowID, providerID: providerID),
+            isEnabled: isEnabled(providerID),
             isConfigured: isConfigured
         )
     }

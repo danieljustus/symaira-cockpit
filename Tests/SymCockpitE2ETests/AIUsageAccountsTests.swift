@@ -3,7 +3,8 @@ import SymCockpitCore
 @testable import SymCockpitUI
 
 /// #453: every local login of a provider is its own row with its own layout,
-/// pins, cache key and enable/disable switch.
+/// pins and cache key. Only the provider remains a request switch; hiding a
+/// login is a display choice.
 final class AIUsageAccountsTests: XCTestCase {
     @MainActor
     private func preferences() -> (AIUsagePreferences, UserDefaults, String) {
@@ -52,9 +53,17 @@ final class AIUsageAccountsTests: XCTestCase {
     }
 
     @MainActor
-    func testDisablingOneLoginHidesAndPurgesOnlyThatRowWithoutFetching() async throws {
-        let (preferences, defaults, suite) = preferences()
-        preferences.enabledProviders = ["claude"]
+    func testRetiredPerLoginSwitchIsIgnoredAndOnlyProviderEnableControlsRequests() async throws {
+        let suite = NSTemporaryDirectory() + "AIUsageAccountsTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        let retiredKey = "com.symaira.symtune.aiUsage.disabledAccounts"
+        defaults.set(["claude@claude-a"], forKey: retiredKey)
+        defaults.set(["claude"], forKey: "com.symaira.symtune.aiUsage.enabledProviders")
+
+        let preferences = AIUsagePreferences(defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: retiredKey), "the retired per-login switch is dropped")
+        XCTAssertTrue(preferences.isEnabled("claude"))
         let purged = AccountPurgeRecorder()
         let fetches = AccountFetchRecorder()
         let model = AIUsageViewModel(
@@ -62,31 +71,28 @@ final class AIUsageAccountsTests: XCTestCase {
             preferences: preferences,
             purge: { purged.record($0) },
             fetch: { selected, _ in await fetches.record(selected) })
-        model.apply([
-            .init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "claude-a"),
-            .init(providerID: "claude", snapshot: snapshot(used: 90), error: nil, accountLabel: "claude-b"),
-        ])
-        for _ in 0..<20 { await Task.yield() }
-        await fetches.reset()
 
-        preferences.setAccountEnabled(rowID: "claude@claude-a", false)
+        await model.refresh()
+        let firstCalls = await fetches.calls
+        XCTAssertEqual(firstCalls, [["claude"]])
+        XCTAssertEqual(model.rows.map(\.id), ["claude@claude-a", "claude@claude-b"])
+        XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-a", "claude@claude-b"],
+                       "a stored per-login disable value no longer hides the login")
+
+        preferences.setVisibility("claude@claude-a", visible: false)
         for _ in 0..<50 { await Task.yield() }
-        XCTAssertEqual(purged.calls, [["claude@claude-a"]], "only the disabled login's cache is purged")
         XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-b"])
-        XCTAssertTrue(model.preferences.enabledProviders.contains("claude"), "the provider stays enabled")
-        let calls = await fetches.calls
-        XCTAssertTrue(calls.isEmpty, "disabling one login must not fetch anything")
-        let reloaded = AIUsagePreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
-        XCTAssertEqual(reloaded.disabledAccounts, ["claude@claude-a"])
-        XCTAssertTrue(reloaded.isEnabled("claude"))
-        XCTAssertFalse(reloaded.isRowEnabled(rowID: "claude@claude-a", providerID: "claude"))
-        XCTAssertTrue(reloaded.isRowEnabled(rowID: "claude@claude-b", providerID: "claude"))
+        XCTAssertEqual(model.rows.map(\.id), ["claude@claude-a", "claude@claude-b"],
+                       "hiding a login is display-only and keeps its row")
+        XCTAssertTrue(purged.calls.isEmpty, "hiding a login must not purge its cache")
+        let callsAfterHide = await fetches.calls
+        XCTAssertEqual(callsAfterHide, [["claude"]], "hiding a login changes no request selection")
 
-        preferences.setAccountEnabled(rowID: "claude@claude-a", true)
-        for _ in 0..<100 { await Task.yield() }
-        let enabledCalls = await fetches.calls
-        XCTAssertEqual(enabledCalls, [["claude"]], "enabling a login asks for its provider again")
+        preferences.setVisibility("claude@claude-a", visible: nil)
         XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-a", "claude@claude-b"])
+        preferences.setEnabled("claude", false)
+        XCTAssertEqual(purged.calls, [["claude"]], "only disabling the provider purges and stops requests")
+        XCTAssertTrue(model.visibleRows.isEmpty)
     }
 
     @MainActor
