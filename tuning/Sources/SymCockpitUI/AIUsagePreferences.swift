@@ -202,14 +202,27 @@ final class AIUsagePreferences: ObservableObject {
 
     @Published var layout: AIUsageLayout {
         didSet {
-            if oldValue != layout { undoManager.registerUndo(withTarget: self) { $0.layout = oldValue } }
+            if oldValue != layout && !isMigratingLegacyLayout {
+                undoManager.registerUndo(withTarget: self) { $0.layout = oldValue }
+            }
             if let data = try? JSONEncoder().encode(layout) {
                 defaults.set(data, forKey: Self.layoutKey)
             }
         }
     }
     private static let layoutKey = "com.symaira.symtune.aiUsage.layout.v1"
+    private var isMigratingLegacyLayout = false
     let undoManager = UndoManager()
+
+    /// Carries a layout saved before per-login rows onto labelled account rows
+    /// once they are known (#453). Not an undoable user edit.
+    func migrateLegacyLayout(rows: [(rowID: String, providerID: String)]) {
+        var next = layout
+        guard next.migrateLegacyLayout(accounts: rows) else { return }
+        isMigratingLegacyLayout = true
+        layout = next
+        isMigratingLegacyLayout = false
+    }
 
     /// Reset appearance only. Provider consent and credentials are untouched.
     /// A provider ID resets that provider and all of its account rows; an

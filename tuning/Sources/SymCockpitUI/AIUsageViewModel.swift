@@ -407,6 +407,7 @@ final class AIUsageViewModel {
                 recordedHistory: preferences.consentedHistoryProviders.contains(result.providerID) ? result.history : nil,
                 accounts: result.accounts ?? [])
         }
+        preferences.migrateLegacyLayout(rows: rows.map { ($0.id, $0.providerID) })
         if recordSamples { evaluateQuotaAlerts() }
         updateStatusItem()
     }
@@ -487,9 +488,10 @@ final class AIUsageViewModel {
                     fraction: fraction, stale: row.isStale)
             }
         } : []
-        // Legacy opt-in: with no explicit pins, pin the first readable metric only.
+        // Legacy opt-in: with no explicit pins for a visible row, pin the first readable metric only.
+        let hasExplicitPins = visibleRows.contains { !(preferences.layout.pins[$0.id] ?? []).isEmpty }
         if statusPins.isEmpty, preferences.menuBarEnabled, preferences.displayPinnedProvider,
-           preferences.layout.pins.isEmpty,
+           !hasExplicitPins,
            let row = visibleRows.first,
            let metric = metrics(for: row).first(where: { !preferences.layout.hidden.contains($0.id) }),
            let value = metric.value(remaining: preferences.layout.remaining),

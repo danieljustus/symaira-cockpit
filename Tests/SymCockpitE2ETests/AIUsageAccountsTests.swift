@@ -90,6 +90,84 @@ final class AIUsageAccountsTests: XCTestCase {
     }
 
     @MainActor
+    func testPersistedPreAccountLayoutMigratesToSingleLabelledLogin() async throws {
+        let suite = NSTemporaryDirectory() + "AIUsageLegacyLayoutTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        let snapshot = AIUsageSnapshot(providerID: "claude", meters: [
+            AIUsageMeter(label: "Session", used: 10, limit: 100, unit: .percent),
+            AIUsageMeter(label: "Weekly", used: 40, limit: 100, unit: .percent),
+            AIUsageMeter(label: "Monthly", used: 60, limit: 100, unit: .percent),
+            AIUsageMeter(label: "Details", used: 70, limit: 100, unit: .percent),
+        ], balance: 12.5, currency: "USD", source: "fixture")
+        let legacy = AIUsageMetric.metrics(snapshot: snapshot)
+        let session = legacy[0], weekly = legacy[1], monthly = legacy[2], details = legacy[3], balance = legacy[4]
+        var layout = AIUsageLayout()
+        layout.pins = ["claude": [session.id, balance.id]]
+        layout.metricOrder = ["claude": [weekly.id, session.id, monthly.id, details.id, balance.id]]
+        layout.hidden = [monthly.id]
+        layout.onDemand = [details.id]
+        layout.expanded = ["claude"]
+        defaults.set(try JSONEncoder().encode(layout), forKey: "com.symaira.symtune.aiUsage.layout.v1")
+        defaults.set(["claude"], forKey: "com.symaira.symtune.aiUsage.enabledProviders")
+        defaults.set(true, forKey: "com.symaira.symtune.aiUsage.menuBarEnabled")
+
+        let preferences = AIUsagePreferences(defaults: defaults)
+        let model = AIUsageViewModel(providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+                                     preferences: preferences, fetch: { _, _ in [] })
+        model.apply([.init(providerID: "claude", snapshot: snapshot, error: nil, accountLabel: "claude-a")])
+        let row = try XCTUnwrap(model.rows.first)
+        let rowID = "claude@claude-a"
+        XCTAssertEqual(row.id, rowID)
+        let current = AIUsageMetric.metrics(snapshot: snapshot, rowID: rowID)
+        XCTAssertNil(preferences.layout.pins["claude"])
+        XCTAssertEqual(preferences.layout.pins[rowID], [current[0].id, current[4].id])
+        XCTAssertNil(preferences.layout.metricOrder["claude"])
+        XCTAssertEqual(preferences.layout.metricOrder[rowID], [current[1].id, current[0].id, current[2].id, current[3].id, current[4].id])
+        XCTAssertEqual(preferences.layout.hidden, [current[2].id])
+        XCTAssertEqual(preferences.layout.onDemand, [current[3].id])
+        XCTAssertEqual(preferences.layout.expanded, [rowID])
+        XCTAssertEqual(model.metrics(for: row).map(\.meter.label), ["Weekly", "Session", "Monthly", "Balance", "Details"])
+        XCTAssertEqual(model.statusPins.map(\.label), ["Claude claude-a Session", "Claude claude-a Balance"])
+        XCTAssertFalse(preferences.undoManager.canUndo, "the one-time migration is not a user edit")
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertEqual(model.statusPins.map(\.label), ["Claude claude-a Session", "Claude claude-a Balance"])
+    }
+
+    @MainActor
+    func testPersistedProviderVisibilityStillAppliesToLabelledLogin() throws {
+        let suite = NSTemporaryDirectory() + "AIUsageLegacyVisibilityTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(["claude"], forKey: "com.symaira.symtune.aiUsage.enabledProviders")
+        defaults.set(["claude": false], forKey: "com.symaira.symtune.aiUsage.displayVisibility")
+        let preferences = AIUsagePreferences(defaults: defaults)
+        let model = AIUsageViewModel(providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+                                     preferences: preferences, fetch: { _, _ in [] })
+        model.apply([
+            .init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "claude-a"),
+            .init(providerID: "claude", snapshot: snapshot(used: 90), error: nil, accountLabel: "claude-b"),
+        ])
+        XCTAssertTrue(model.visibleRows.isEmpty)
+        preferences.setVisibility("claude@claude-a", visible: true)
+        XCTAssertEqual(model.visibleRows.map(\.id), ["claude@claude-a"])
+    }
+
+    @MainActor
+    func testLegacyPinsForAnotherProviderDoNotSuppressFirstReadableMetricFallback() {
+        let (preferences, _, _) = preferences()
+        preferences.enabledProviders = ["claude"]
+        preferences.menuBarEnabled = true
+        preferences.displayPinnedProvider = true
+        preferences.layout.pins = ["stale": ["4:stale6:Weekly:0"]]
+        let model = AIUsageViewModel(providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+                                     preferences: preferences, fetch: { _, _ in [] })
+        model.apply([.init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "claude-a")])
+        XCTAssertEqual(model.statusPins.map(\.label), ["Claude claude-a Session"],
+                       "a stale pins dict must not block the first readable metric fallback")
+    }
+
+    @MainActor
     func testResetAccountAndProviderCustomizationKeepSiblingRowsSeparate() {
         let (preferences, _, _) = preferences()
         let a = AIUsageMetric.metrics(snapshot: snapshot(used: 10), rowID: "claude@claude-a")[0]

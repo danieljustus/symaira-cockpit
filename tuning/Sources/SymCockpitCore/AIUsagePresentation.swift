@@ -38,6 +38,80 @@ public struct AIUsageLayout: Codable, Equatable, Sendable {
         result.insert(id, at: result.firstIndex(of: target)!)
         return result
     }
+
+    /// Translates one pre-account metric ID (`provider` keyed) to the row key
+    /// used for a labelled login, keeping its length-prefix and label suffix.
+    public static func migratingLegacyMetricID(_ metricID: String, providerID: String, rowID: String) -> String? {
+        guard rowID != providerID else { return metricID }
+        if metricID == "balance:\(providerID)" { return "balance:\(rowID)" }
+        let prefix = "\(providerID.utf8.count):\(providerID)"
+        guard metricID.hasPrefix(prefix) else { return nil }
+        return "\(rowID.utf8.count):\(rowID)" + metricID.dropFirst(prefix.count)
+    }
+
+    private static func isLegacyMetricID(_ metricID: String, providerID: String) -> Bool {
+        metricID == "balance:\(providerID)" || metricID.hasPrefix("\(providerID.utf8.count):\(providerID)")
+    }
+
+    /// Moves provider-keyed layout saved before per-login rows (#453) onto the
+    /// labelled account rows Brain reports now. Runs once: the old provider
+    /// keys are removed so a later explicit row customization is never
+    /// overwritten by the legacy values.
+    @discardableResult
+    public mutating func migrateLegacyLayout(accounts: [(rowID: String, providerID: String)]) -> Bool {
+        let original = self
+        let labelled = accounts.filter { $0.rowID != $0.providerID && !$0.rowID.isEmpty }
+        let providers = Set(labelled.map(\.providerID))
+        for providerID in providers {
+            let rows = labelled.filter { $0.providerID == providerID }
+            // A provider-wide row still uses the old keys directly; only move
+            // them when Brain reports labelled rows instead.
+            guard !accounts.contains(where: { $0.providerID == providerID && $0.rowID == providerID }) else { continue }
+            if let legacy = pins[providerID] {
+                for row in rows where pins[row.rowID] == nil {
+                    pins[row.rowID] = legacy.map {
+                        Self.migratingLegacyMetricID($0, providerID: providerID, rowID: row.rowID) ?? $0
+                    }
+                }
+                pins.removeValue(forKey: providerID)
+            }
+            if let legacy = metricOrder[providerID] {
+                for row in rows where metricOrder[row.rowID] == nil {
+                    metricOrder[row.rowID] = legacy.map {
+                        Self.migratingLegacyMetricID($0, providerID: providerID, rowID: row.rowID) ?? $0
+                    }
+                }
+                metricOrder.removeValue(forKey: providerID)
+            }
+            if expanded.contains(providerID) {
+                for row in rows { expanded.insert(row.rowID) }
+                expanded.remove(providerID)
+            }
+            let legacyHidden = hidden.filter { Self.isLegacyMetricID($0, providerID: providerID) }
+            if !legacyHidden.isEmpty {
+                for row in rows {
+                    for id in legacyHidden {
+                        if let mapped = Self.migratingLegacyMetricID(id, providerID: providerID, rowID: row.rowID) {
+                            hidden.insert(mapped)
+                        }
+                    }
+                }
+                hidden.subtract(legacyHidden)
+            }
+            let legacyOnDemand = onDemand.filter { Self.isLegacyMetricID($0, providerID: providerID) }
+            if !legacyOnDemand.isEmpty {
+                for row in rows {
+                    for id in legacyOnDemand {
+                        if let mapped = Self.migratingLegacyMetricID(id, providerID: providerID, rowID: row.rowID) {
+                            onDemand.insert(mapped)
+                        }
+                    }
+                }
+                onDemand.subtract(legacyOnDemand)
+            }
+        }
+        return self != original
+    }
 }
 
 public struct AIUsageMetric: Identifiable, Equatable, Sendable {
