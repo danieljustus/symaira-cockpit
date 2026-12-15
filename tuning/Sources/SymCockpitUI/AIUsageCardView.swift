@@ -90,12 +90,12 @@ struct AIUsageCardView: View {
     }
 
     private func star(_ metric: AIUsageMetric, row: AIUsageRow) {
-        pinNotice = !preferences.layout.togglePin(metric.id, provider: row.id)
+        pinNotice = !preferences.layout.togglePin(metric.id, provider: row.rowID)
     }
 
     private func share(_ row: AIUsageRow) {
         let metrics = visibleMetrics(row, onDemand: false)
-            + (preferences.layout.expanded.contains(row.id) ? visibleMetrics(row, onDemand: true) : [])
+            + (preferences.layout.expanded.contains(row.rowID) ? visibleMetrics(row, onDemand: true) : [])
         let card = AIUsageShareCard(row: row, metrics: metrics, layout: preferences.layout, now: Date(),
                                     concealed: model.isConcealing)
         guard let png = card.png(appearance: colorScheme) else {
@@ -123,22 +123,22 @@ struct AIUsageCardView: View {
                 }
             }
             .contentShape(Rectangle())
-            .draggable("provider:\(row.id)")
-            .dropDestination(for: String.self) { items, _ in return dropProvider(items, target: row.id) }
+            .draggable("provider:\(row.rowID)")
+            .dropDestination(for: String.self) { items, _ in return dropProvider(items, target: row.rowID) }
             .contextMenu {
                 if let label = row.accountLabel {
-                    Button(L("Hide login %@", label)) { preferences.setVisibility(row.id, visible: false) }
+                    Button(L("Hide login %@", label)) { preferences.setVisibility(row.rowID, visible: false) }
                 } else {
-                    Button(L("Hide provider")) { preferences.setVisibility(row.id, visible: false) }
+                    Button(L("Hide provider")) { preferences.setVisibility(row.rowID, visible: false) }
                 }
                 Button(L("Share screenshot")) { share(row) }
-                Button(L("Refresh %@", row.pinName)) { model.refreshNow(providerID: row.id) }
-                Button(L("Customize…")) { customize(row.id) }
+                Button(L("Refresh %@", row.pinName)) { model.refreshNow(providerID: row.rowID) }
+                Button(L("Customize…")) { customize(row.rowID) }
                 Button(L("Reset provider customization…")) {
-                    resetProvider = row.id
+                    resetProvider = row.rowID
                     confirmingReset = true
                 }
-                providerMoves(row.id)
+                providerMoves(row.rowID)
             }
             ForEach(AIUsageFormatting.detailLines(snapshot: row.snapshot, accounts: row.accounts, now: now), id: \.self) { line in
                 Text(line).font(SymairaTypography.caption).foregroundStyle(.secondary)
@@ -153,20 +153,20 @@ struct AIUsageCardView: View {
             ForEach(visibleMetrics(row, onDemand: false)) { metric in
                 metricRow(metric, row: row, now: now)
             }
-            if preferences.layout.expanded.contains(row.id) {
+            if preferences.layout.expanded.contains(row.rowID) {
                 if !visibleMetrics(row, onDemand: true).isEmpty { Divider() }
                 ForEach(visibleMetrics(row, onDemand: true)) { metric in
                     metricRow(metric, row: row, now: now)
                 }
                 HStack {
-                    ForEach(AIUsageProviderLink.links(for: row.id)) { link in
+                    ForEach(AIUsageProviderLink.links(for: row.rowID)) { link in
                         Link(link.title, destination: link.url).font(SymairaTypography.caption)
                     }
                 }
             }
-            if !visibleMetrics(row, onDemand: true).isEmpty || !AIUsageProviderLink.links(for: row.id).isEmpty {
-                Button(preferences.layout.expanded.contains(row.id) ? L("Show less") : L("Show on-demand metrics")) {
-                    toggle(row.id, in: &preferences.layout.expanded)
+            if !visibleMetrics(row, onDemand: true).isEmpty || !AIUsageProviderLink.links(for: row.rowID).isEmpty {
+                Button(preferences.layout.expanded.contains(row.rowID) ? L("Show less") : L("Show on-demand metrics")) {
+                    toggle(row.rowID, in: &preferences.layout.expanded)
                 }.font(SymairaTypography.caption)
             }
             if let snapshot = row.snapshot {
@@ -202,7 +202,7 @@ struct AIUsageCardView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(metric.meter.label)
-                if preferences.layout.pins[row.id]?.contains(metric.id) == true {
+                if preferences.layout.pins[row.rowID]?.contains(metric.id) == true {
                     SymairaIconView(.favorite, size: 14)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L("Pinned to menu bar"))
@@ -231,15 +231,15 @@ struct AIUsageCardView: View {
         .draggable(metric.id)
         .dropDestination(for: String.self) { items, _ in return dropMetric(items, target: metric.id, row: row) }
         .contextMenu {
-            Button(preferences.layout.pins[row.id]?.contains(metric.id) == true ? L("Unstar") : L("Star for menu bar")) {
+            Button(preferences.layout.pins[row.rowID]?.contains(metric.id) == true ? L("Unstar") : L("Star for menu bar")) {
                 star(metric, row: row)
             }
             Button(L("Hide metric")) { preferences.layout.hidden.insert(metric.id) }
             Button(preferences.layout.onDemand.contains(metric.id) ? L("Always visible") : L("Show on demand")) {
                 toggle(metric.id, in: &preferences.layout.onDemand)
             }
-            Button(L("Refresh %@", row.pinName)) { model.refreshNow(providerID: row.id) }
-            Button(L("Customize…")) { customize(row.id) }
+            Button(L("Refresh %@", row.pinName)) { model.refreshNow(providerID: row.rowID) }
+            Button(L("Customize…")) { customize(row.rowID) }
             metricMoves(metric.id, row: row)
         }
     }
@@ -286,14 +286,14 @@ struct AIUsageCardView: View {
                                 HStack {
                                     Toggle(L("Show login %@", row.accountLabel ?? ""), isOn: accountVisibilityBinding(row))
                                     Spacer()
-                                    Button(L("Reset")) { preferences.setVisibility(row.id, visible: nil) }
-                                        .disabled(preferences.displayVisibility[row.id] == nil)
+                                    Button(L("Reset")) { preferences.setVisibility(row.rowID, visible: nil) }
+                                        .disabled(preferences.displayVisibility[row.rowID] == nil)
                                         .help(L("Reset login visibility"))
-                                    Button(selectedProvider == row.id ? L("Close metrics") : L("Metrics…")) {
-                                        selectedProvider = selectedProvider == row.id ? nil : row.id
+                                    Button(selectedProvider == row.rowID ? L("Close metrics") : L("Metrics…")) {
+                                        selectedProvider = selectedProvider == row.rowID ? nil : row.rowID
                                     }
                                 }
-                                if selectedProvider == row.id {
+                                if selectedProvider == row.rowID {
                                     metricSection(row, onDemand: false)
                                     metricSection(row, onDemand: true)
                                 }
@@ -320,7 +320,7 @@ struct AIUsageCardView: View {
             guard preferences.displayAllowReorder, let id = items.first,
                   model.metrics(for: row).contains(where: { $0.id == id }) else { return false }
             if onDemand { preferences.layout.onDemand.insert(id) } else { preferences.layout.onDemand.remove(id) }
-            preferences.layout.metricOrder[row.id] = model.metrics(for: row).map(\.id).filter { $0 != id } + [id]
+            preferences.layout.metricOrder[row.rowID] = model.metrics(for: row).map(\.id).filter { $0 != id } + [id]
             return true
         }
     }
@@ -330,7 +330,7 @@ struct AIUsageCardView: View {
             HStack {
                 Text(metric.meter.label)
                 Spacer()
-                Button(preferences.layout.pins[row.id]?.contains(metric.id) == true ? L("Unstar") : L("Star")) {
+                Button(preferences.layout.pins[row.rowID]?.contains(metric.id) == true ? L("Unstar") : L("Star")) {
                     star(metric, row: row)
                 }.help(L("Pin up to two metrics per provider"))
                 metricMoves(metric.id, row: row)
@@ -416,8 +416,8 @@ struct AIUsageCardView: View {
 
     private func accountVisibilityBinding(_ row: AIUsageRow) -> Binding<Bool> {
         Binding(get: {
-            preferences.displayVisibility[row.id] ?? preferences.displayVisibility[row.providerID] ?? true
-        }, set: { preferences.setVisibility(row.id, visible: $0) })
+            preferences.displayVisibility[row.rowID] ?? preferences.displayVisibility[row.providerID] ?? true
+        }, set: { preferences.setVisibility(row.rowID, visible: $0) })
     }
 
     private func metricBinding(_ id: String, hidden: Bool) -> Binding<Bool> {

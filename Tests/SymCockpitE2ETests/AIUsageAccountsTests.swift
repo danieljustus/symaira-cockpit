@@ -174,6 +174,23 @@ final class AIUsageAccountsTests: XCTestCase {
     }
 
     @MainActor
+    func testDuplicateRowIdentitiesAreKeptWithUniquePresentationKeys() {
+        let (preferences, _, _) = preferences()
+        preferences.enabledProviders = ["claude"]
+        let model = AIUsageViewModel(providers: [AccountFixtureProvider(id: "claude", name: "Claude")],
+                                     preferences: preferences, fetch: { _, _ in [] })
+        model.apply([
+            .init(providerID: "claude", snapshot: snapshot(used: 10), error: nil, accountLabel: "claude-a"),
+            .init(providerID: "claude", snapshot: snapshot(used: 90), error: nil, accountLabel: "claude-a"),
+        ])
+        XCTAssertEqual(model.rows.count, 2, "a duplicate row is kept, not silently dropped")
+        XCTAssertEqual(model.rows.map(\.rowID), ["claude@claude-a", "claude@claude-a"],
+                       "the Brain-derived identity stays unchanged until Brain gives stable variant ids")
+        XCTAssertEqual(Set(model.rows.map(\.id)).count, 2, "presentation keys disambiguate the two rows")
+        XCTAssertEqual(model.visibleRows.map { $0.snapshot?.meters.first?.used }, [10, 90])
+    }
+
+    @MainActor
     func testResetAccountAndProviderCustomizationKeepSiblingRowsSeparate() {
         let (preferences, _, _) = preferences()
         let a = AIUsageMetric.metrics(snapshot: snapshot(used: 10), rowID: "claude@claude-a")[0]
