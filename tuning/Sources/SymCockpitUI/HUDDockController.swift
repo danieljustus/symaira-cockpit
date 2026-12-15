@@ -450,10 +450,11 @@ final class HUDDockController: NSObject {
             isDragging = true
             collapseWork?.cancel()
             collapseWork = nil
-            // Parked while travelling: an open card following the pointer
-            // across the screen obscures what is underneath it, and the user is
-            // choosing a place, not reading numbers.
-            setPresentation(.collapsed)
+            // The view folds to `dock.travelPresentation` while `drag.isActive`
+            // instead of the controller rebuilding its root view mid-gesture.
+            // Collapsing a side dock to its parked 7 pt clear sliver here
+            // shrank the gesture's view out from under the pointer (#465).
+            // The parked state is committed in `dragEnded`.
         }
         updateHitRegion(point)
     }
@@ -465,6 +466,9 @@ final class HUDDockController: NSObject {
     /// makes an accidental drag harmless.
     private func dragEnded(at point: CGPoint) {
         isDragging = false
+        // Park now that the gesture is over; while it was moving the view
+        // showed `dock.travelPresentation` without replacing its root view.
+        setPresentation(.collapsed)
         if let screen = Self.hostScreen(),
            let target = HUDDockLayout.nearestDock(to: point, on: Self.screenMetrics(screen)),
            target != dockPreferences.dock {

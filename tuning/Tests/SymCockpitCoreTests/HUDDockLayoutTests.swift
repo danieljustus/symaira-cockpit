@@ -463,6 +463,77 @@ final class HUDDockLayoutTests: XCTestCase {
         XCTAssertNotNil(HUDDockLayout.peekFrame(.right(.center), on: externalScreen()))
     }
 
+    // MARK: - Drag travel
+
+    /// A side dock must travel in its visible peek body, not collapse to the
+    /// 7 pt parked sliver mid-drag (#465). The notch keeps its wide strip.
+    func testAnEdgeDockTravelsAsItsPeekDropBodyWhileTheNotchTravelsParked() {
+        let metrics = notchedScreen()
+        XCTAssertEqual(HUDDock.notch.travelPresentation, .collapsed)
+        for dock in HUDDock.edgeCases {
+            XCTAssertEqual(dock.travelPresentation, .peek, dock.storageKey)
+            let travel = HUDDockLayout.frame(dock, on: metrics, presentation: dock.travelPresentation)!
+            let parked = HUDDockLayout.collapsedFrame(dock, on: metrics)!
+            XCTAssertEqual(travel.width, HUDDockLayout.edgePeekWidth, dock.storageKey)
+            XCTAssertEqual(travel.height, HUDDockLayout.edgePeekHeight, dock.storageKey)
+            XCTAssertGreaterThan(travel.width, parked.width * 4, dock.storageKey)
+            if dock.isRightEdge {
+                XCTAssertEqual(travel.maxX, parked.maxX, accuracy: 0.001, dock.storageKey)
+            } else {
+                XCTAssertEqual(travel.minX, parked.minX, accuracy: 0.001, dock.storageKey)
+            }
+        }
+    }
+
+    /// The release pipeline a side-dock drag uses: pointer pull to release,
+    /// then `nearestDock`. It re-docks at the notch and the opposite side, and
+    /// finds nothing in the middle of the display.
+    func testADragFromASideDockReleasesIntoTheNotchOrAnotherEdge() {
+        let metrics = notchedScreen()
+        let startFrame = HUDDockLayout.peekFrame(.left(.center), on: metrics)!
+        let start = CGPoint(x: startFrame.midX, y: startFrame.midY)
+        let targets: [(HUDDock, CGPoint)] = [
+            (.notch, CGPoint(x: HUDDockLayout.collapsedFrame(.notch, on: metrics)!.midX,
+                             y: HUDDockLayout.collapsedFrame(.notch, on: metrics)!.midY)),
+            (.right(.center), CGPoint(x: HUDDockLayout.collapsedFrame(.right(.center), on: metrics)!.midX,
+                                      y: HUDDockLayout.collapsedFrame(.right(.center), on: metrics)!.midY)),
+            (.left(.top), CGPoint(x: HUDDockLayout.collapsedFrame(.left(.top), on: metrics)!.midX,
+                                  y: HUDDockLayout.collapsedFrame(.left(.top), on: metrics)!.midY)),
+        ]
+        for (targetDock, targetPoint) in targets {
+            // HUDDockView reports the drag in stage coordinates (y down).
+            let translation = CGSize(
+                width: targetPoint.x - start.x,
+                height: -(targetPoint.y - start.y)
+            )
+            let release = HUDDragPhysics.release(
+                translation: translation,
+                predictedEndTranslation: translation
+            )
+            XCTAssertTrue(release.detaches, targetDock.storageKey)
+            let drop = CGPoint(
+                x: start.x + release.dropTranslation.width,
+                y: start.y - release.dropTranslation.height
+            )
+            XCTAssertEqual(
+                HUDDockLayout.nearestDock(to: drop, on: metrics),
+                targetDock,
+                "drop toward \(targetDock.storageKey)"
+            )
+        }
+
+        let short = HUDDragPhysics.release(
+            translation: CGSize(width: 10, height: 0),
+            predictedEndTranslation: CGSize(width: 11, height: 0)
+        )
+        XCTAssertFalse(short.detaches)
+        XCTAssertEqual(short.dropTranslation, .zero)
+        XCTAssertNil(HUDDockLayout.nearestDock(
+            to: CGPoint(x: metrics.frame.midX, y: metrics.frame.midY),
+            on: metrics
+        ))
+    }
+
     // MARK: - Hit testing
 
     /// The region the stage accepts clicks in must never shrink as the HUD

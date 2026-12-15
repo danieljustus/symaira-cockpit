@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+- HUD drag from a screen side (#465): starting a drag on a peeking side dock no
+  longer collapses it to the 7 pt parked sliver mid-gesture, which left the HUD
+  stuck at the edge. Side docks travel in their visible 62 × 148 peek drop body
+  (the shape the #375 drop stages are drawn and tested on), the notch keeps its
+  wide parked strip, and drags are still rebuilt into the parked state only when
+  the gesture ends. Releasing re-docks via `HUDDockLayout.nearestDock` at the
+  notch or another side, and a release away from every dock springs back.
+
 ## [0.16.0] (2026-12-14)
 
 ### Added

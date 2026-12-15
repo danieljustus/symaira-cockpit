@@ -44,6 +44,17 @@ public enum HUDDock: Equatable, Hashable, Sendable, CaseIterable {
 
     public var isEdge: Bool { self != .notch }
 
+    /// What the HUD shows while the pointer drags it between docks.
+    ///
+    /// The notch keeps its wide parked strip. An edge dock must travel at
+    /// ``HUDPresentation/peek``: its parked shape is a 7 pt clear sliver, so
+    /// collapsing to it mid-drag shrinks the gesture's view out from under the
+    /// pointer, hides the drop stages (#375) and leaves nothing that reads as
+    /// the HUD following the pointer (#465).
+    public var travelPresentation: HUDPresentation {
+        isEdge ? .peek : .collapsed
+    }
+
     /// Whether the dock hangs on the trailing edge. Drives which way the
     /// expanded card grows and which side its corners are rounded on.
     public var isRightEdge: Bool {

@@ -74,7 +74,7 @@ struct HUDDockView: View {
                 .position(x: target.midX, y: target.midY)
                 .offset(drag.offset)
                 .animation(HUDMotion.dock, value: dock)
-                .animation(presentationMotion, value: presentation)
+                .animation(presentationMotion, value: shownPresentation)
                 // Two curves for one value: while the gesture is live the HUD
                 // tracks the pointer, and the moment it is released the same
                 // property springs home. Choosing the animation from
@@ -104,7 +104,7 @@ struct HUDDockView: View {
         let global = HUDDockLayout.frame(
             dock,
             on: metrics,
-            presentation: presentation,
+            presentation: shownPresentation,
             contentHeight: HUDDockLayout.expandedContentHeight(for: itemLayout, dock: dock)
         ) ?? .zero
         return CGRect(
@@ -118,7 +118,7 @@ struct HUDDockView: View {
     /// Shoulder width for the presentation being drawn. Only the notch dock has
     /// shoulders; the edge docks answer zero and never ask.
     private var shoulderWidth: CGFloat {
-        let width = switch presentation {
+        let width = switch shownPresentation {
         case .collapsed: NotchLayout.shoulderWidth(metrics)
         case .peek, .expanded: NotchLayout.peekShoulderWidth(metrics)
         }
@@ -149,7 +149,21 @@ struct HUDDockView: View {
     /// Opening the card is a longer gesture than peeking, and using one curve
     /// for both made the peek feel slow.
     private var presentationMotion: Animation {
-        presentation == .expanded ? HUDMotion.expand : HUDMotion.peek
+        shownPresentation == .expanded ? HUDMotion.expand : HUDMotion.peek
+    }
+
+    /// The presentation actually drawn. While the gesture is live the HUD
+    /// travels in its dock's travel shape — the notch strip or the edge peek
+    /// body — so an edge dock does not collapse to the clear 7 pt sliver and
+    /// rebuild under the pointer mid-drag (#465).
+    private var shownPresentation: HUDPresentation {
+        Self.drawnPresentation(presentation, dragging: drag.isActive, dock: dock)
+    }
+
+    /// The presentation the view draws. Exposed to tests so the drag-travel
+    /// rule can be asserted without driving a SwiftUI gesture.
+    static func drawnPresentation(_ presentation: HUDPresentation, dragging: Bool, dock: HUDDock) -> HUDPresentation {
+        dragging ? dock.travelPresentation : presentation
     }
 
     /// Stage coordinates back to the global screen space the controller and
@@ -173,7 +187,7 @@ struct HUDDockView: View {
                     notchWidth: notchWidth,
                     shoulderWidth: shoulderWidth,
                     menuBarHeight: menuBarHeight,
-                    presentation: presentation,
+                    presentation: shownPresentation,
                     openPanel: openPanel,
                     openCockpit: openCockpit,
                     openCockpitTitle: openCockpitTitle,
@@ -245,7 +259,7 @@ struct HUDDockView: View {
     /// competing with these tightly packed readings.
     private var edge: some View {
         Group {
-            switch presentation {
+            switch shownPresentation {
             case .collapsed:
                 // Nothing fits in seven points, and the sliver's job parked is
                 // to be mistaken for the bezel anyway.
@@ -260,12 +274,12 @@ struct HUDDockView: View {
             // Filled rather than clipped, like the notch: pulled off the edge
             // the neck reaches outside the frame, back to the screen edge.
             edgeLiquidShape
-                .fill(presentation == .expanded ? SymairaTheme.surfaceOpaque(for: colorScheme) : HUDBezel.black)
+                .fill(shownPresentation == .expanded ? SymairaTheme.surfaceOpaque(for: colorScheme) : HUDBezel.black)
                 .overlay {
                     // Only the inward edges are drawn. A line along the screen
                     // edge would trace the outline of a window, which is the
                     // one thing this must never look like.
-                    let line = presentation == .expanded ? SymairaTheme.line(for: colorScheme) : Color.clear
+                    let line = shownPresentation == .expanded ? SymairaTheme.line(for: colorScheme) : Color.clear
                     let width: CGFloat = contrast == .increased ? 2 : 1
                     if liquid == .resting {
                         edgeShape.strokeBorder(line, lineWidth: width)
@@ -291,7 +305,7 @@ struct HUDDockView: View {
     /// notch dock gets at the top of the display, for the same reason. See
     /// ``HUDBezelShape``.
     private var edgeShape: HUDBezelShape {
-        let innerRadius: CGFloat = switch presentation {
+        let innerRadius: CGFloat = switch shownPresentation {
         case .collapsed: 5
         case .peek: SymairaRadius.control
         case .expanded: SymairaRadius.panel
@@ -333,7 +347,7 @@ struct HUDDockView: View {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .animation(HUDMotion.peek, value: presentation)
+        .animation(HUDMotion.peek, value: shownPresentation)
     }
 
     /// Expanded: every item the user placed, plus the actions.
