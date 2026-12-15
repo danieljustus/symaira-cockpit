@@ -110,6 +110,42 @@ final class AIUsageInteractionTests: XCTestCase {
     }
 
     @MainActor
+    func testAccountVisibilityToggleHidesAndShowsOneLoginWithoutSibling() async throws {
+        _ = NSApplication.shared
+        let preferences = preferences()
+        preferences.enabledProviders = ["p"]
+        let model = AIUsageViewModel(providers: [UsageFixtureProvider(id: "p")], preferences: preferences,
+            fetch: { _, _ in XCTFail("Passive interaction host must not fetch"); return [] })
+        model.apply([
+            .init(providerID: "p", snapshot: .init(providerID: "p", meters: [
+                .init(label: "Weekly", used: 25, unit: .percent)
+            ], source: "fixture"), error: nil, accountLabel: "login-a"),
+            .init(providerID: "p", snapshot: .init(providerID: "p", meters: [
+                .init(label: "Weekly", used: 50, unit: .percent)
+            ], source: "fixture"), error: nil, accountLabel: "login-b"),
+        ])
+        let view = AIUsageCardView(model: model).padding().environment(\.accessibilityEnabled, true)
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.isReleasedWhenClosed = false
+        window.setContentSize(NSSize(width: 620, height: 700))
+        window.orderFront(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(100))
+        try press(L("Customize…"), in: window)
+        try await Task.sleep(for: .milliseconds(100))
+        try press(L("Show login login-a"), in: window)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(preferences.displayVisibility["p@login-a"], false)
+        XCTAssertNil(preferences.displayVisibility["p@login-b"], "the sibling's visibility is untouched")
+        XCTAssertEqual(model.visibleRows.map(\.id), ["p@login-b"])
+        try press(L("Show login login-a"), in: window)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(preferences.displayVisibility["p@login-a"], true)
+        XCTAssertNil(preferences.displayVisibility["p@login-b"])
+        XCTAssertEqual(model.visibleRows.map(\.id), ["p@login-a", "p@login-b"])
+    }
+
+    @MainActor
     func testCustomizeAndStarActivateInMountedProductionCard() async throws {
         _ = NSApplication.shared
         let preferences = preferences()

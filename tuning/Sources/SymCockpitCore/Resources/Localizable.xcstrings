@@ -9331,6 +9331,16 @@
         }
       }
     },
+    "Reset login visibility": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login-Sichtbarkeit zurücksetzen"
+          }
+        }
+      }
+    },
     "Reset provider customization…": {
       "localizations": {
         "de": {
@@ -10337,6 +10347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weniger anzeigen"
+          }
+        }
+      }
+    },
+    "Show login %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login %@ anzeigen"
           }
         }
       }

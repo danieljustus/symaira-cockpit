@@ -284,8 +284,11 @@ struct AIUsageCardView: View {
                         ForEach(accountRows) { row in
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    Text(L("Login %@", row.accountLabel ?? ""))
+                                    Toggle(L("Show login %@", row.accountLabel ?? ""), isOn: accountVisibilityBinding(row))
                                     Spacer()
+                                    Button(L("Reset")) { preferences.setVisibility(row.id, visible: nil) }
+                                        .disabled(preferences.displayVisibility[row.id] == nil)
+                                        .help(L("Reset login visibility"))
                                     Button(selectedProvider == row.id ? L("Close metrics") : L("Metrics…")) {
                                         selectedProvider = selectedProvider == row.id ? nil : row.id
                                     }
@@ -409,6 +412,12 @@ struct AIUsageCardView: View {
 
     private func visibilityBinding(_ id: String) -> Binding<Bool> {
         Binding(get: { preferences.displayVisibility[id] != false }, set: { preferences.setVisibility(id, visible: $0) })
+    }
+
+    private func accountVisibilityBinding(_ row: AIUsageRow) -> Binding<Bool> {
+        Binding(get: {
+            preferences.displayVisibility[row.id] ?? preferences.displayVisibility[row.providerID] ?? true
+        }, set: { preferences.setVisibility(row.id, visible: $0) })
     }
 
     private func metricBinding(_ id: String, hidden: Bool) -> Binding<Bool> {
