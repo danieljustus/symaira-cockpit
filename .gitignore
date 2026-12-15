@@ -43,3 +43,7 @@ ARCHITEKTUR.md
 
 # Rust
 /target
+
+# Python bytecode caches
+__pycache__/
+*.py[co]
