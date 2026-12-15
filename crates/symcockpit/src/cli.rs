@@ -234,8 +234,8 @@ fn tune(app: &App, args: &[String]) -> Action {
 
 // ------------------------------------------------------------------ the areas
 
-/// First words the areas own. A word v0.12 owns (`processes`) only counts
-/// when a longer area path matches.
+/// First words the areas own. A word v0.12 owns (`processes`, `ai-usage`)
+/// only counts when a longer area path matches.
 fn area_family(args: &[String]) -> Option<&'static str> {
     let (_, stripped) = extract_data_dir(args).ok()?;
     let first = args.first()?;

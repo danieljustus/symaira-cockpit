@@ -1,0 +1,67 @@
+{
+  "properties": {
+    "created_at": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "expires_in_s": {
+      "type": "number"
+    },
+    "id": {
+      "type": "string"
+    },
+    "item_count": {
+      "type": "number"
+    },
+    "items": {
+      "items": {
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "clears": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ends_at": {
+            "type": "string"
+          },
+          "grant_id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "resets_left": {
+            "type": "number"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "total_bytes": {
+      "type": "number"
+    }
+  },
+  "type": "object"
+}

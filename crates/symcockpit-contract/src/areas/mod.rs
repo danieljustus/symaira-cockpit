@@ -2,6 +2,7 @@
 //! `specs()`; [`all`] chains them in a fixed order and the register appends
 //! the result to the v0.12 commands. A new area is one module, one line here.
 
+pub mod ai_usage;
 pub mod audio;
 pub mod bluetooth;
 pub mod clipboard;
@@ -25,6 +26,7 @@ pub fn all() -> Vec<CommandSpec> {
         processes::specs(),
         clipboard::specs(),
         vault::specs(),
+        ai_usage::specs(),
     ]
     .concat()
 }

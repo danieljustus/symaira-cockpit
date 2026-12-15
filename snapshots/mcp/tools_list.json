@@ -596,6 +596,34 @@
         "type": "object"
       },
       "name": "plan_kill_process"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Dry-run a Claude rate-limit reset grant with Brain and record a plan that spends it. The plan names the exact account and limit family; nothing is spent until confirm_plan runs it.",
+      "inputSchema": {
+        "properties": {
+          "grant_id": {
+            "description": "Reset grant id from the Claude reset grants block (snapshot.reset_grants.grants[].id). The plan is read with a dry run and spends nothing; confirm_plan spends exactly this grant.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "Provider that issued the reset grant. Claude is the only provider Brain reports reset grants for.",
+            "enum": [
+              "claude"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "grant_id"
+        ],
+        "type": "object"
+      },
+      "name": "plan_claim_reset"
     }
   ]
 }

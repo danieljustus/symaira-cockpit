@@ -200,7 +200,7 @@ fn tools_list_equals_the_recorded_v012_result() {
     assert_eq!(v012_part(&listed), expected);
     assert_eq!(v012_part(&tools_list(&tools(false))), expected);
     // 26 from v0.12, then the tools of the areas.
-    assert_eq!(listed["tools"].as_array().unwrap().len(), 50);
+    assert_eq!(listed["tools"].as_array().unwrap().len(), 51);
 }
 
 /// The tools of the newer areas, as listed, against `snapshots/mcp/tools_list.json`.
