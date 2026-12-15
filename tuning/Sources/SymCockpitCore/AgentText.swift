@@ -100,9 +100,6 @@ public enum AgentText {
         case "write.changed": return L("The fans or the charge limit changed since the plan was made.")
         case "fan.readback_mismatch": return L("The write returned, but the fans do not read back as asked.")
         case "command.no_longer_risky": return L("The command is unknown or no longer risky.")
-        case "ai_usage.claim.invalid_ends_at": return L("Plan item with an invalid ends_at.")
-        case "ai_usage.claim.invalid_identity": return L("Plan item with an invalid claim identity.")
-        case "ai_usage.claim.changed": return L("The reset grant, login or limit family changed since the plan was made.")
         case "kill.changed": return L("PID %@ now belongs to another process (%@).", s0(), s1())
         case "kill.not_running": return L("No longer running.")
         case "kill.not_permitted": return L("Not permitted: %@.", s0())
@@ -153,7 +150,6 @@ public enum AgentText {
         case "ai_usage.symbrain_bad_json": return L("symbrain usage returned invalid JSON.")
         case "ai_usage.symbrain_schema": return L("symbrain usage returned an unsupported schema version.")
         case "ai_usage.symbrain_too_old": return L("Installed symbrain is too old for provider-specific refresh; update symbrain.")
-        case "ai_usage.claim_invalid_value": return L("symbrain usage returned an invalid claim-reset value.")
         case "ai_usage.symbrain_invalid_value": return L("symbrain usage returned an invalid %@ value.", s0())
 
         // Other area errors
@@ -223,8 +219,6 @@ public enum AgentText {
         case "symbrain usage returned invalid JSON": return L("symbrain usage returned invalid JSON.")
         case "symbrain usage returned an unsupported schema version":
             return L("symbrain usage returned an unsupported schema version.")
-        case "symbrain usage returned an invalid claim-reset value":
-            return L("symbrain usage returned an invalid claim-reset value.")
         default: return nil
         }
     }

@@ -137,15 +137,6 @@ pub fn message_code(message: &str) -> Option<MessageCode> {
     if message == "the command is unknown or no longer risky" {
         return Some(MessageCode::new("command.no_longer_risky"));
     }
-    if message == "plan item with an invalid ends_at" {
-        return Some(MessageCode::new("ai_usage.claim.invalid_ends_at"));
-    }
-    if message == "plan item with an invalid claim identity" {
-        return Some(MessageCode::new("ai_usage.claim.invalid_identity"));
-    }
-    if message == "the reset grant, login or limit family changed since the plan was made" {
-        return Some(MessageCode::new("ai_usage.claim.changed"));
-    }
     if let Some(rest) = message.strip_prefix("pid ")
         && let Some((pid, rest)) = rest.split_once(" now belongs to another process (")
         && let Some(name) = rest.strip_suffix(')')
@@ -349,9 +340,6 @@ pub fn message_code(message: &str) -> Option<MessageCode> {
     }
     if message.starts_with("Installed symbrain is too old for provider-specific refresh") {
         return Some(MessageCode::new("ai_usage.symbrain_too_old"));
-    }
-    if message == "symbrain usage returned an invalid claim-reset value" {
-        return Some(MessageCode::new("ai_usage.claim_invalid_value"));
     }
     if let Some(field) = message
         .strip_prefix("symbrain usage returned an invalid ")

@@ -8371,26 +8371,6 @@
         }
       }
     },
-    "Plan item with an invalid claim identity.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planeintrag mit ungültiger Claim-Identität."
-          }
-        }
-      }
-    },
-    "Plan item with an invalid ends_at.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planeintrag mit ungültigem ends_at."
-          }
-        }
-      }
-    },
     "Plan item without action or target.": {
       "localizations": {
         "de": {
@@ -12081,16 +12061,6 @@
         }
       }
     },
-    "The reset grant, login or limit family changed since the plan was made.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Zurücksetzungs-Kontingent, der Login oder die Limit-Familie hat sich seit dem Erstellen des Plans geändert."
-          }
-        }
-      }
-    },
     "The running fan helper is from an older version, so the target is not applied yet. Turn the helper off and on in Preferences, or restart your Mac.": {
       "localizations": {
         "de": {
@@ -13937,16 +13907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "symbrain usage hat einen ungültigen Wert für %@ geliefert."
-          }
-        }
-      }
-    },
-    "symbrain usage returned an invalid claim-reset value.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "symbrain usage hat einen ungültigen Claim-Reset-Wert geliefert."
           }
         }
       }
