@@ -44,7 +44,7 @@ jobs:
         run: swift package resolve --only-use-versions-from-resolved-file
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           languages: swift
           build-mode: manual
