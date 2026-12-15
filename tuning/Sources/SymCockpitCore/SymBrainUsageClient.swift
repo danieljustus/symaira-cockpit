@@ -189,27 +189,95 @@ public enum SymBrainUsageError: Error, LocalizedError, Sendable, Equatable {
     }
 }
 
-/// Executes `symbrain` without a shell using the shared bounded runner's
-/// PATH-first resolution and managed-install fallbacks. Tests inject a runner
-/// or place a fixture executable first on PATH; removing PATH entries alone
-/// does not isolate an installed Brain.
+/// Executes the Brain usage CLI without a shell using the shared bounded
+/// runner's PATH-first resolution and managed-install fallbacks. Tests inject a
+/// runner or place a fixture executable first on PATH; removing PATH entries
+/// alone does not isolate an installed Brain.
+///
+/// The auto mode (the default bare `symbrain` or `symaira`) resolves `symaira`
+/// first and runs `symaira agents <args>`; it falls back to the deprecated
+/// `symbrain` alias only when `symaira` is absent. An explicit path or any
+/// other binary name runs that executable unchanged.
 public struct ProcessSymBrainCommandRunner: SymBrainCommandRunner, Sendable {
     public let binaryName: String
     public let timeout: TimeInterval
+    /// `nil` uses the standard managed-install fallbacks; tests pass `[]` to
+    /// keep a real `/opt/homebrew/bin/symaira` out of the resolution.
+    public let fallbackDirectories: [String]?
 
-    public init(binaryName: String = "symbrain", timeout: TimeInterval = 30) {
+    public init(binaryName: String = "symbrain", timeout: TimeInterval = 30,
+                fallbackDirectories: [String]? = nil) {
         self.binaryName = binaryName
         self.timeout = timeout
+        self.fallbackDirectories = fallbackDirectories
+    }
+
+    /// `SYMBRAIN_USAGE_*` flags with a Brain `SYMAIRA_AGENTS_USAGE_*` alias
+    /// (`env_alias.rs` USER_FACING). Flags without an alias keep the old name.
+    static let symairaUsageEnvironmentAliases: [(String, String)] = [
+        ("SYMBRAIN_USAGE_CLAUDE_HISTORY", "SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY"),
+        ("SYMBRAIN_USAGE_CODEX_HISTORY", "SYMAIRA_AGENTS_USAGE_CODEX_HISTORY"),
+        ("SYMBRAIN_USAGE_DISCOVERY_HELPER", "SYMAIRA_AGENTS_USAGE_DISCOVERY_HELPER"),
+        ("SYMBRAIN_USAGE_GROK_HISTORY", "SYMAIRA_AGENTS_USAGE_GROK_HISTORY"),
+        ("SYMBRAIN_USAGE_OPENCODE_HISTORY", "SYMAIRA_AGENTS_USAGE_OPENCODE_HISTORY"),
+    ]
+
+    private func fallbackList(_ environment: [String: String]) -> [String] {
+        if let fallbackDirectories { return fallbackDirectories }
+        let home = environment["HOME"] ?? ""
+        var directories = ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin"]
+        if !home.isEmpty { directories.append(home + "/.symaira/bin") }
+        return directories
+    }
+
+    private func resolve(_ name: String, environment: [String: String]) -> String? {
+        var seen: Set<String> = []
+        let path = environment["PATH"] ?? ""
+        let dirs = path.split(separator: ":").map(String.init) + fallbackList(environment)
+        for dir in dirs where !dir.isEmpty {
+            let candidate = dir.hasSuffix("/") ? dir + name : dir + "/" + name
+            guard seen.insert(candidate).inserted else { continue }
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: candidate, isDirectory: &isDirectory),
+               !isDirectory.boolValue,
+               FileManager.default.isExecutableFile(atPath: candidate) {
+                return candidate
+            }
+        }
+        return nil
     }
 
     public func run(arguments: [String], environment: [String: String]) throws -> SymBrainCommandResult {
+        let auto = binaryName == "symbrain" || binaryName == "symaira"
+        let executable: String
+        var adaptedArguments = arguments
+        var adaptedEnvironment = environment
+        if auto {
+            if let symaira = resolve("symaira", environment: environment) {
+                executable = symaira
+                if adaptedArguments.first == "usage" {
+                    adaptedArguments.insert("agents", at: 0)
+                }
+                for (old, new) in Self.symairaUsageEnvironmentAliases {
+                    if let value = adaptedEnvironment.removeValue(forKey: old) {
+                        adaptedEnvironment[new] = value
+                    }
+                }
+            } else if let symbrain = resolve("symbrain", environment: environment) {
+                executable = symbrain
+            } else {
+                throw SymBrainUsageError.binaryUnavailable
+            }
+        } else {
+            executable = binaryName
+        }
         let result: BoundedProcessResult
         do {
             result = try SymCockpitHistory.BoundedProcessRunner.run(
-                executable: binaryName,
-                arguments: arguments,
+                executable: executable,
+                arguments: adaptedArguments,
                 timeoutSeconds: timeout,
-                environment: environment
+                environment: adaptedEnvironment
             )
         } catch let error as BoundedProcessRunnerError {
             switch error {
@@ -410,8 +478,11 @@ public struct SymBrainUsageClient: SymBrainUsageClientProtocol, Sendable {
     private func childEnvironment(selection: Set<String>?, grokHistoryEnabled: Bool, opencodeHistoryEnabled: Bool,
                                   claudeHistoryEnabled: Bool, claudeHistoryOnly: Bool,
                                   codexHistoryEnabled: Bool, codexHistoryOnly: Bool) -> [String: String] {
-        // Strip every inherited history opt-in, including flags for unsupported providers.
-        var result = environment.filter { !($0.key.hasPrefix("SYMBRAIN_USAGE_") && $0.key.contains("_HISTORY")) }
+        // Strip every inherited history opt-in in both spellings, including flags for unsupported providers.
+        var result = environment.filter {
+            let usageFlag = $0.key.hasPrefix("SYMBRAIN_USAGE_") || $0.key.hasPrefix("SYMAIRA_AGENTS_USAGE_")
+            return !(usageFlag && $0.key.contains("_HISTORY"))
+        }
         if codexHistoryEnabled, selection?.contains("codex") == true {
             result["SYMBRAIN_USAGE_CODEX_HISTORY"] = "1"
             if codexHistoryOnly { result["SYMBRAIN_USAGE_CODEX_HISTORY_ONLY"] = "1" }

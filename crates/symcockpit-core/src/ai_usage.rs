@@ -240,7 +240,11 @@ pub fn child_environment(
 ) -> BTreeMap<String, String> {
     let mut env: BTreeMap<String, String> = inherited
         .iter()
-        .filter(|(k, _)| !(k.starts_with("SYMBRAIN_USAGE_") && k.contains("_HISTORY")))
+        .filter(|(k, _)| {
+            let usage_flag =
+                k.starts_with("SYMBRAIN_USAGE_") || k.starts_with("SYMAIRA_AGENTS_USAGE_");
+            !(usage_flag && k.contains("_HISTORY"))
+        })
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     for id in HISTORY_PROVIDERS {
@@ -967,6 +971,8 @@ mod tests {
             ("ZAI_API_KEY", ""),
             ("SYMBRAIN_USAGE_CLAUDE_HISTORY", "1"),
             ("SYMBRAIN_USAGE_GROK_HISTORY_ONLY", "1"),
+            ("SYMAIRA_AGENTS_USAGE_CODEX_HISTORY", "1"),
+            ("SYMAIRA_AGENTS_USAGE_OPENCODE_HISTORY", "1"),
             ("SYMBRAIN_USAGE_OTHER", "keep"),
         ]
         .map(|(k, v)| (k.to_owned(), v.to_owned()))

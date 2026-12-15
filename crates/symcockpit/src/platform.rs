@@ -1,6 +1,7 @@
-//! Production wiring: the real process environment, the bounded `symbrain`
-//! runner and the system time zone. Areas that need hardware extend
-//! [`app`] (or build their own [`App`]) with their handlers and ports.
+//! Production wiring: the real process environment, the bounded usage runner
+//! (`symaira agents`, falling back to the deprecated `symbrain` alias) and the
+//! system time zone. Areas that need hardware extend [`app`] (or build their
+//! own [`App`]) with their handlers and ports.
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -131,9 +132,116 @@ pub fn run_bounded(
     })
 }
 
-/// Runs `symbrain` without a shell, with a deadline and a bounded output.
+/// `SYMBRAIN_USAGE_*` flags that also have a `SYMAIRA_AGENTS_USAGE_*` spelling
+/// (Brain's `env_alias.rs` USER_FACING list). Flags without an alias (the
+/// `_HISTORY_ONLY` markers) keep their old spelling because Brain reads no
+/// other name for them.
+const SYMAIRA_USAGE_ENV_ALIASES: [(&str, &str); 5] = [
+    (
+        "SYMBRAIN_USAGE_CLAUDE_HISTORY",
+        "SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY",
+    ),
+    (
+        "SYMBRAIN_USAGE_CODEX_HISTORY",
+        "SYMAIRA_AGENTS_USAGE_CODEX_HISTORY",
+    ),
+    (
+        "SYMBRAIN_USAGE_DISCOVERY_HELPER",
+        "SYMAIRA_AGENTS_USAGE_DISCOVERY_HELPER",
+    ),
+    (
+        "SYMBRAIN_USAGE_GROK_HISTORY",
+        "SYMAIRA_AGENTS_USAGE_GROK_HISTORY",
+    ),
+    (
+        "SYMBRAIN_USAGE_OPENCODE_HISTORY",
+        "SYMAIRA_AGENTS_USAGE_OPENCODE_HISTORY",
+    ),
+];
+
+/// What the usage command resolved to: the new unified binary or the legacy
+/// alias.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum UsageBinary {
+    Symaira,
+    Symbrain,
+}
+
+/// Resolves the usage executable: `symaira` first, `symbrain` only when
+/// `symaira` is absent. The legacy binary field is honoured when it is not the
+/// default `symbrain` name.
+fn resolve_usage_binary(
+    binary: &str,
+    env: &BTreeMap<String, String>,
+    fallback: Option<Vec<String>>,
+) -> Option<(PathBuf, UsageBinary)> {
+    let candidates = |name: &str| match &fallback {
+        Some(dirs) => candidates_in(name, env, dirs.clone()),
+        None => executable_candidates(name, env),
+    };
+    if binary != "symbrain" {
+        return candidates(binary)
+            .into_iter()
+            .next()
+            .map(|path| (path, UsageBinary::Symbrain));
+    }
+    if let Some(path) = candidates("symaira").into_iter().next() {
+        return Some((path, UsageBinary::Symaira));
+    }
+    candidates("symbrain")
+        .into_iter()
+        .next()
+        .map(|path| (path, UsageBinary::Symbrain))
+}
+
+fn candidates_in(
+    name: &str,
+    env: &BTreeMap<String, String>,
+    fallback: Vec<String>,
+) -> Vec<PathBuf> {
+    let path = env.get("PATH").cloned().unwrap_or_default();
+    let mut seen = std::collections::BTreeSet::new();
+    path.split(':')
+        .filter(|d| !d.is_empty())
+        .map(str::to_owned)
+        .chain(fallback)
+        .map(|dir| Path::new(&dir).join(name))
+        .filter(|candidate| seen.insert(candidate.clone()) && is_executable(candidate))
+        .collect()
+}
+
+/// The argv and environment in the spelling the resolved binary expects.
+/// `symaira` takes the same usage argv behind `agents` and prefers the new
+/// `SYMAIRA_AGENTS_USAGE_*` names.
+fn adapt_usage_invocation(
+    binary: UsageBinary,
+    args: &[String],
+    env: &BTreeMap<String, String>,
+) -> (Vec<String>, BTreeMap<String, String>) {
+    if binary == UsageBinary::Symbrain {
+        return (args.to_vec(), env.clone());
+    }
+    let mut argv = Vec::with_capacity(args.len() + 1);
+    if args.first().is_some_and(|a| a == "usage") {
+        argv.push("agents".to_owned());
+    }
+    argv.extend(args.iter().cloned());
+    let mut adapted = env.clone();
+    for (old, new) in SYMAIRA_USAGE_ENV_ALIASES {
+        if let Some(value) = adapted.remove(old) {
+            adapted.insert(new.to_owned(), value);
+        }
+    }
+    (argv, adapted)
+}
+
+/// Runs `symaira agents` without a shell, with a deadline and a bounded
+/// output; falls back to `symbrain` only when `symaira` is not installed.
 pub struct SymbrainRunner {
     pub binary: String,
+    /// `None`: the production PATH and managed-install fallbacks. Tests pass
+    /// an explicit list (often empty) to keep `/opt/homebrew/bin` out.
+    pub fallback_dirs: Option<Vec<String>>,
 }
 
 impl UsageRunner for SymbrainRunner {
@@ -142,8 +250,10 @@ impl UsageRunner for SymbrainRunner {
         args: &[String],
         env: &BTreeMap<String, String>,
     ) -> Result<CommandOutput, UsageError> {
-        let path = resolve_executable(&self.binary, env).ok_or(UsageError::BinaryUnavailable)?;
-        run_bounded(&path, args, env, TIMEOUT).map_err(|failure| match failure {
+        let (path, binary) = resolve_usage_binary(&self.binary, env, self.fallback_dirs.clone())
+            .ok_or(UsageError::BinaryUnavailable)?;
+        let (argv, adapted_env) = adapt_usage_invocation(binary, args, env);
+        run_bounded(&path, &argv, &adapted_env, TIMEOUT).map_err(|failure| match failure {
             RunFailure::Launch(_) => UsageError::BinaryUnavailable,
             RunFailure::TimedOut => UsageError::CommandFailed(-1),
         })
@@ -284,6 +394,7 @@ pub fn app() -> App {
             fan_control: None,
             usage_runner: Box::new(SymbrainRunner {
                 binary: "symbrain".into(),
+                fallback_dirs: None,
             }),
             vault_entry_paths: BTreeMap::new(),
             local_time: Box::new(local_time),
@@ -316,6 +427,90 @@ mod tests {
             local_time(f64::MAX).len(),
             0,
             "out-of-range timestamps give an empty string, not a panic"
+        );
+    }
+
+    fn fake_usage_binary(dir: &Path, name: &str) -> PathBuf {
+        let path = dir.join(name);
+        std::fs::write(
+            &path,
+            "#!/bin/sh\nprintf 'bin=%s\\n' \"$0\"\nprintf 'args=%s\\n' \"$*\"\nprintf 'new=%s\\n' \"${SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY-unset}\"\nprintf 'old=%s\\n' \"${SYMBRAIN_USAGE_CLAUDE_HISTORY-unset}\"\nprintf 'only=%s\\n' \"${SYMBRAIN_USAGE_CLAUDE_HISTORY_ONLY-unset}\"\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    fn usage_env(dir: &Path) -> BTreeMap<String, String> {
+        BTreeMap::from([
+            ("PATH".to_owned(), dir.display().to_string()),
+            ("SYMBRAIN_USAGE_CLAUDE_HISTORY".to_owned(), "1".to_owned()),
+            (
+                "SYMBRAIN_USAGE_CLAUDE_HISTORY_ONLY".to_owned(),
+                "1".to_owned(),
+            ),
+        ])
+    }
+
+    #[test]
+    fn usage_runs_symaira_agents_when_both_binaries_exist() {
+        let tmp = tempfile::tempdir().unwrap();
+        fake_usage_binary(tmp.path(), "symaira");
+        fake_usage_binary(tmp.path(), "symbrain");
+        let runner = SymbrainRunner {
+            binary: "symbrain".into(),
+            fallback_dirs: Some(Vec::new()),
+        };
+        let out = runner
+            .run(
+                &["usage".into(), "--output".into(), "json".into()],
+                &usage_env(tmp.path()),
+            )
+            .unwrap();
+        assert_eq!(out.status, 0);
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains("/symaira\n"), "{text}");
+        assert!(text.contains("args=agents usage --output json\n"), "{text}");
+        assert!(text.contains("new=1\n"), "{text}");
+        assert!(text.contains("old=unset\n"), "{text}");
+        assert!(
+            text.contains("only=1\n"),
+            "flags without an alias keep their old spelling: {text}"
+        );
+    }
+
+    #[test]
+    fn usage_falls_back_to_symbrain_when_symaira_is_absent() {
+        let tmp = tempfile::tempdir().unwrap();
+        fake_usage_binary(tmp.path(), "symbrain");
+        let runner = SymbrainRunner {
+            binary: "symbrain".into(),
+            fallback_dirs: Some(Vec::new()),
+        };
+        let out = runner
+            .run(
+                &["usage".into(), "--output".into(), "json".into()],
+                &usage_env(tmp.path()),
+            )
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains("/symbrain\n"), "{text}");
+        assert!(text.contains("args=usage --output json\n"), "{text}");
+        assert!(text.contains("new=unset\n"), "{text}");
+        assert!(text.contains("old=1\n"), "{text}");
+        assert!(text.contains("only=1\n"), "{text}");
+    }
+
+    #[test]
+    fn usage_without_either_binary_is_not_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let runner = SymbrainRunner {
+            binary: "symbrain".into(),
+            fallback_dirs: Some(Vec::new()),
+        };
+        assert_eq!(
+            runner.run(&["usage".into()], &usage_env(tmp.path())).err(),
+            Some(symcockpit_core::ai_usage::UsageError::BinaryUnavailable)
         );
     }
 

@@ -34,4 +34,52 @@ final class ProcessCommandRunnerAdapterTests: XCTestCase {
             XCTAssertEqual(error as? SymBrainUsageError, .commandFailed(-1))
         }
     }
+
+    private func fakeBrainBinaries(_ names: [String]) throws -> (URL, [String: String]) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("brain-fakes-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let script = "#!/bin/sh\nprintf 'bin=%s\\n' \"$0\"\nprintf 'args=%s\\n' \"$*\"\nprintf 'new=%s\\n' \"${SYMAIRA_AGENTS_USAGE_CLAUDE_HISTORY-unset}\"\nprintf 'old=%s\\n' \"${SYMBRAIN_USAGE_CLAUDE_HISTORY-unset}\"\nprintf 'only=%s\\n' \"${SYMBRAIN_USAGE_CLAUDE_HISTORY_ONLY-unset}\"\n"
+        for name in names {
+            let file = dir.appendingPathComponent(name)
+            try Data(script.utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        }
+        return (dir, ["PATH": dir.path, "SYMBRAIN_USAGE_CLAUDE_HISTORY": "1",
+                      "SYMBRAIN_USAGE_CLAUDE_HISTORY_ONLY": "1"])
+    }
+
+    func testSymBrainAdapterRunsSymairaAgentsWhenBothExist() throws {
+        let (dir, env) = try fakeBrainBinaries(["symaira", "symbrain"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let runner = ProcessSymBrainCommandRunner(timeout: 5, fallbackDirectories: [])
+        let result = try runner.run(arguments: ["usage", "--output", "json"], environment: env)
+        let text = String(decoding: result.standardOutput, as: UTF8.self)
+        XCTAssertTrue(text.contains("/symaira\n"), text)
+        XCTAssertTrue(text.contains("args=agents usage --output json\n"), text)
+        XCTAssertTrue(text.contains("new=1\n"), text)
+        XCTAssertTrue(text.contains("old=unset\n"), text)
+        XCTAssertTrue(text.contains("only=1\n"), text)
+    }
+
+    func testSymBrainAdapterFallsBackToSymbrainOnlyWhenSymairaIsAbsent() throws {
+        let (dir, env) = try fakeBrainBinaries(["symbrain"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let runner = ProcessSymBrainCommandRunner(timeout: 5, fallbackDirectories: [])
+        let result = try runner.run(arguments: ["usage", "--output", "json"], environment: env)
+        let text = String(decoding: result.standardOutput, as: UTF8.self)
+        XCTAssertTrue(text.contains("/symbrain\n"), text)
+        XCTAssertTrue(text.contains("args=usage --output json\n"), text)
+        XCTAssertTrue(text.contains("new=unset\n"), text)
+        XCTAssertTrue(text.contains("old=1\n"), text)
+        XCTAssertTrue(text.contains("only=1\n"), text)
+    }
+
+    func testSymBrainAdapterWithoutEitherBinaryIsNotInstalled() throws {
+        let (dir, env) = try fakeBrainBinaries([])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let runner = ProcessSymBrainCommandRunner(timeout: 5, fallbackDirectories: [])
+        XCTAssertThrowsError(try runner.run(arguments: ["usage"], environment: env)) { error in
+            XCTAssertEqual(error as? SymBrainUsageError, .binaryUnavailable)
+        }
+    }
 }
