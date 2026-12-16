@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.1] (2026-12-16)
+
 ### Fixed
 - The HUD's Keep awake switch keeps the screen on (#487). It held only the system
   awake, which changes nothing while the Mac is on power or another app already holds
