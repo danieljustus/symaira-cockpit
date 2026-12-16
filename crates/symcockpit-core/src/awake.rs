@@ -218,7 +218,10 @@ impl KeepAwakeCoordinator {
         }))
     }
 
-    /// Starts a session; while one is active the call returns it unchanged.
+    /// Starts a session. While one is active the call returns it unchanged,
+    /// except that a request to keep the display awake upgrades a system-only
+    /// session in place (same start and expiry): otherwise a switch that only
+    /// held the system would silently swallow the display choice (#487).
     pub fn begin(
         &self,
         duration: Option<f64>,
@@ -234,7 +237,21 @@ impl KeepAwakeCoordinator {
         }
         let mut inner = self.0.inner.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(existing) = inner.session.as_ref().filter(|s| s.active) {
-            return Ok(existing.clone());
+            if !prevent_display_sleep || existing.prevent_display_sleep {
+                return Ok(existing.clone());
+            }
+            // Take the display assertion before dropping the old one, so the
+            // Mac is never left without either.
+            let token = self
+                .0
+                .port
+                .create(PowerAssertionType::PreventDisplaySleep, reason)?;
+            if let Some(old) = inner.token.replace(token) {
+                self.0.port.release(old);
+            }
+            let session = inner.session.as_mut().expect("checked above");
+            session.prevent_display_sleep = true;
+            return Ok(session.clone());
         }
         let kind = if prevent_display_sleep {
             PowerAssertionType::PreventDisplaySleep
@@ -520,6 +537,27 @@ mod tests {
         c.end();
         assert_eq!(port.released.lock().unwrap().as_slice(), [123]);
         assert!(!c.is_active() && !c.status().active);
+    }
+
+    #[test]
+    fn a_display_request_upgrades_a_system_only_session() {
+        let (c, port) = coordinator();
+        let s = c.begin(Some(60.0), false, "hud").unwrap();
+        let up = c.begin(None, true, "panel").unwrap();
+        assert!(up.active && up.prevent_display_sleep);
+        assert_eq!((up.started_at, up.expires_at), (s.started_at, s.expires_at));
+        assert_eq!(
+            port.created.lock().unwrap().as_slice(),
+            [
+                (PowerAssertionType::PreventSystemSleep, "hud".to_owned()),
+                (PowerAssertionType::PreventDisplaySleep, "panel".to_owned()),
+            ]
+        );
+        assert_eq!(port.released.lock().unwrap().as_slice(), [123]);
+        // A later system-only request does not downgrade it.
+        assert_eq!(c.begin(None, false, "x").unwrap(), up);
+        c.end();
+        assert_eq!(port.released.lock().unwrap().as_slice(), [123, 124]);
     }
 
     #[test]

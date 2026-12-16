@@ -7,6 +7,10 @@
   awake, which changes nothing while the Mac is on power or another app already holds
   off idle sleep, so the display still turned off and locked. It now keeps display and
   system awake, like Caffeine; the panel still offers the system-only choice and durations.
+- Asking for the display to stay awake while a system-only keep-awake session runs now
+  upgrades that session (#487). Before, the running session was returned unchanged, so
+  "Keep display awake" from the panel did nothing while the HUD switch was on, and the
+  screen saver still started.
 
 ## [0.17.0] (2026-12-15)
 
