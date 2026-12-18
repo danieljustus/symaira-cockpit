@@ -9,7 +9,7 @@ options:
 packages:
   symaira-corekit:
     url: https://github.com/danieljustus/symaira-corekit.git
-    exactVersion: 0.31.3
+    exactVersion: 0.31.4
   history:
     path: ../history
 
