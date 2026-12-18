@@ -27,7 +27,7 @@ serde_json.workspace = true
 # Archives are only listed, never unpacked: no compression features. Stored/deflated
 # data is never decoded; zip reads the central directory, tar skips entry bodies, 7z
 # needs LZMA for its (usually compressed) header, which `sevenz-rust2` always includes.
-zip = { version = "=9.9.0", default-features = false }
+zip = { version = "=9.10.0", default-features = false }
 tar = { version = "=0.4.47", default-features = false }
 sevenz-rust2 = { version = "=0.28.0", default-features = false }
 
